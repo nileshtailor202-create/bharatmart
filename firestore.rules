@@ -20,12 +20,13 @@ service cloud.firestore {
         || (signedIn() && resource.data.sellerId == request.auth.uid)
         || isAdmin();
 
-      allow create: if signedIn()
-        && request.resource.data.sellerId == request.auth.uid
-        && isApprovedSeller(request.auth.uid)
-        && request.resource.data.status == 'pending'
-        && request.resource.data.price is number
-        && request.resource.data.price > 0;
+      allow create: if isAdmin()
+        || (signedIn()
+          && request.resource.data.sellerId == request.auth.uid
+          && isApprovedSeller(request.auth.uid)
+          && request.resource.data.status == 'pending'
+          && request.resource.data.price is number
+          && request.resource.data.price > 0);
 
       // Product approval, edits and deletion are admin-only.
       allow update, delete: if isAdmin();
