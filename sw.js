@@ -1,4 +1,4 @@
-const CACHE_NAME = "bharatmart-v3";
+const CACHE_NAME = "bharatmart-v4";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();

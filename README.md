@@ -4,7 +4,9 @@ BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript and Fi
 
 ## Current app features
 
-- Product browsing, categories, search, wishlist and cart
+- Mobile-first storefront with refreshed shopping header, promotional hero, trust strip, category browsing and product cards
+- Product browsing, categories, search, price sorting, wishlist and cart
+- Optional public HTTPS product image URLs for admin and seller product submissions (emoji fallback remains available)
 - Firebase email/password login and account creation
 - Seller application and product submission for admin approval
 - Admin product, seller and order management
@@ -35,6 +37,7 @@ Do not replace the rules with test mode or public read/write access. Test custom
 ## Important deployment notes
 
 - The Firebase web config in `index.html` identifies the Firebase project; it is not a service-account credential. Never put Firebase Admin SDK private keys or service-account JSON in client-side files.
-- The app currently supports Cash on Delivery only. Online payments, shipment integrations, real product-image uploads, and production-grade order notifications need separate provider setup and testing.
+- The app currently supports Cash on Delivery only. Online payments, shipment integrations, direct device photo uploads, and production-grade order notifications need separate provider setup and testing.
+- Product photos currently use an optional publicly reachable HTTPS image URL. This is not a file-upload feature; configure Firebase Storage and its security rules before enabling direct photo uploads.
 - The app's admin identity is currently tied to the Firebase Auth UID configured as `ADMIN_UID` in `index.html` and mirrored in `firestore.rules`. Keep these values synchronized.
 - This repository uses a static PWA structure. A Firebase CLI `firebase.json` deployment configuration is not currently present.
