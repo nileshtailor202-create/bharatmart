@@ -1,17 +1,83 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isAdmin() { return signedIn() && request.auth.uid == 'PASTE_ADMIN_UID_HERE'; }
-    match /products/{id} {
-      allow read: if resource.data.status == 'approved' || (signedIn() && resource.data.sellerUid == request.auth.uid) || isAdmin();
-      allow create: if signedIn() && request.resource.data.sellerUid == request.auth.uid && request.resource.data.status == 'pending';
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // Must match ADMIN_UID in index.html. Never trust a client-supplied role.
+    function isAdmin() {
+      return signedIn() && request.auth.uid == '75DjndtGTyTvmX2zwMoHxVoHyn42';
+    }
+
+    function isApprovedSeller(uid) {
+      return exists(/databases/$(database)/documents/sellers/$(uid))
+        && get(/databases/$(database)/documents/sellers/$(uid)).data.status == 'approved';
+    }
+
+    match /products/{productId} {
+      allow read: if resource.data.status == 'approved'
+        || (signedIn() && resource.data.sellerId == request.auth.uid)
+        || isAdmin();
+
+      allow create: if signedIn()
+        && request.resource.data.sellerId == request.auth.uid
+        && isApprovedSeller(request.auth.uid)
+        && request.resource.data.status == 'pending'
+        && request.resource.data.price is number
+        && request.resource.data.price > 0;
+
+      // Product approval, edits and deletion are admin-only.
       allow update, delete: if isAdmin();
     }
-    match /sellers/{id} {
-      allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid && request.resource.data.status == 'pending';
+
+    match /sellers/{sellerId} {
+      allow read: if isAdmin()
+        || (signedIn() && sellerId == request.auth.uid);
+
+      allow create: if signedIn()
+        && sellerId == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending';
+
+      // A seller may correct a still-pending application, but cannot approve
+      // themselves or change the document's owner.
+      allow update: if isAdmin()
+        || (signedIn()
+          && sellerId == request.auth.uid
+          && resource.data.uid == request.auth.uid
+          && resource.data.status == 'pending'
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.status == 'pending');
+
+      allow delete: if isAdmin();
+    }
+
+    match /orders/{orderId} {
+      // Customers can see only their own orders; admins can manage all orders.
+      allow read: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if signedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.customerName is string
+        && request.resource.data.phone is string
+        && request.resource.data.address is string
+        && request.resource.data.items is list
+        && request.resource.data.items.size() > 0
+        && request.resource.data.total is number
+        && request.resource.data.total > 0
+        && request.resource.data.paymentMethod == 'COD'
+        && request.resource.data.paymentStatus == 'Pending'
+        && request.resource.data.status == 'नया';
+
+      // Only the trusted admin can change order status or remove an order.
       allow update, delete: if isAdmin();
+    }
+
+    // Deny access to every collection not explicitly listed above.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
