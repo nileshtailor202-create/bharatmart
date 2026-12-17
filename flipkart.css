@@ -1,0 +1,72 @@
+/* BharatMart Flipkart-style storefront layer — visual only, existing app logic untouched */
+:root{--blue:#2874f0;--navy:#172337;--yellow:#ffe500;--bg:#f1f3f6;--line:#e7eaf0}
+html{scroll-padding-top:120px}
+body{background:var(--bg);font-family:Inter,Roboto,Arial,sans-serif;color:#212121}
+.topnote{background:#1553ad;padding:5px 10px;font-size:10px}
+header{background:#2874f0!important;box-shadow:0 2px 8px #102a5630}
+.head{max-width:1280px;grid-template-columns:minmax(125px,.7fr) minmax(0,1.8fr) auto;gap:14px;padding:10px 16px 7px}
+.brand{font-size:25px!important;font-style:italic;letter-spacing:-1px}
+.tagline{font-size:10px}
+.head-actions{gap:8px}
+.iconbtn{border-radius:3px;background:#ffffff18;border:1px solid #ffffff55;padding:8px 12px}
+.switcher{max-width:1280px;padding:0 16px 8px}
+.switch{border-radius:3px;padding:7px 13px;font-size:12px}
+.switch.active{color:#2874f0;background:#fff}
+.searchrow{max-width:1280px;padding:2px 16px 12px;gap:0}
+.searchrow input{border-radius:3px 0 0 3px;padding:12px 15px;box-shadow:0 1px 4px #0002}
+.searchrow button{border-radius:0 3px 3px 0;background:#fff;color:#2874f0;padding:0 20px}
+main{max-width:1280px;padding:12px 16px 90px}
+#homeView .catstrip{display:flex;justify-content:space-around;gap:0;background:#fff;padding:13px 8px 10px;margin:0 0 12px;border-radius:2px;box-shadow:0 1px 3px #00000012}
+#homeView .cat{flex:1 0 78px;max-width:120px;border:0;border-radius:0;background:transparent;box-shadow:none;padding:4px}
+#homeView .cat .emoji{width:58px;height:58px;background:#f5f8ff;border-radius:50%;font-size:30px;margin-bottom:7px}
+#homeView .cat span:last-child{font-size:12px;color:#212121}
+#homeView .trust-strip{display:none}
+#homeView .hero{min-height:205px;border-radius:2px;margin-bottom:12px;padding:25px 30px;background:linear-gradient(105deg,#092b62,#1769e8 58%,#76c6ff);box-shadow:none}
+#homeView .hero h1{font-size:clamp(25px,4vw,38px);font-weight:800}
+#homeView .hero p{font-size:14px;line-height:1.55}
+#homeView .hero .btn{border-radius:2px;background:#ffe500;color:#172337;padding:11px 22px}
+#homeView .heroart{font-size:76px}
+#homeView .promo-row{gap:12px;margin:12px 0}
+#homeView .promo{border-radius:2px;min-height:100px;border:0;box-shadow:0 1px 4px #00000012}
+#homeView .sectiontitle{background:#fff;padding:15px 16px 11px;margin:12px 0 0;border-bottom:1px solid #eee}
+#homeView .sectiontitle h2{font-size:19px;color:#212121}
+#homeView #productGrid,#homeView #trendingGrid,#homeView #newGrid{background:#fff;padding:12px;gap:12px}
+.card{border-radius:2px;border:1px solid #f0f0f0;box-shadow:none;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 5px 18px #00000018}
+.productpic{height:175px;background:#fff;border-radius:0}
+.productpic img{padding:12px}
+.cardbody{padding:12px}
+.pname{font-size:13px;color:#212121}
+.rating{font-size:11px}
+.price{font-size:18px;color:#212121}
+.cardactions button{border-radius:2px}
+.cardactions button:first-child{background:#ffe500;color:#172337}
+.cardactions button:last-child{background:#2874f0;color:#fff}
+.bottomnav{background:#fff;border-top:1px solid #ddd;box-shadow:0 -2px 8px #00000012}
+.navbtn{font-size:10px}
+.navbtn.active{color:#2874f0}
+.sectiontitle,.promo,.card,.cat{animation:bmShelfIn .35s ease both}
+@keyframes bmShelfIn{from{opacity:.75;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(max-width:699px){
+ .head{grid-template-columns:1fr auto;padding:9px 12px 6px;gap:8px}
+ .brand{font-size:22px!important}
+ .head-actions .iconbtn{font-size:11px;padding:7px 8px}
+ .switcher{padding:0 12px 7px}
+ .searchrow{padding:2px 12px 10px}
+ main{padding:9px 9px 88px}
+ #homeView .catstrip{justify-content:flex-start;overflow-x:auto;scroll-snap-type:x proximity}
+ #homeView .cat{flex:0 0 78px;scroll-snap-align:start}
+ #homeView .cat .emoji{width:52px;height:52px;font-size:27px}
+ #homeView .hero{min-height:168px;padding:17px 16px}
+ #homeView .hero h1{font-size:22px}
+ #homeView .hero p{font-size:12px}
+ #homeView .heroart{font-size:45px}
+ #homeView .sectiontitle{padding:12px 10px 9px}
+ #homeView .sectiontitle h2{font-size:17px}
+ #homeView #productGrid,#homeView #trendingGrid,#homeView #newGrid{padding:8px;gap:8px}
+ .productpic{height:140px}
+ .cardbody{padding:9px}
+ .cardactions{gap:5px}
+ .cardactions button{font-size:10px;padding:8px 3px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
