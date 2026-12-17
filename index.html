@@ -28,6 +28,45 @@ main{padding-top:15px}.hero{min-height:190px;border-radius:18px;background:linea
 .cat{border:1px solid #edf0f5;box-shadow:0 4px 12px #102a560a;transition:transform .18s,box-shadow .18s}.cat:active{transform:scale(.97)}.cat .emoji{background:linear-gradient(145deg,#eaf2ff,#f6f9ff)}.card{border:1px solid #e9eef5;border-radius:14px;box-shadow:0 4px 14px #102a5609;transition:transform .18s,box-shadow .18s}.card:hover{transform:translateY(-2px);box-shadow:0 9px 22px #102a5615}.productpic{height:154px;background:linear-gradient(145deg,#fff,#edf4ff);font-size:58px;overflow:hidden}.productpic img{width:100%;height:100%;object-fit:contain;padding:10px;background:#fff}.cardbody{padding:11px}.pname{font-size:13px;height:36px}.rating{font-size:11px}.price{font-size:18px}.cardactions button{padding:9px 4px;font-size:11px}.cardactions button:first-child{background:#fff4c2}.cardactions button:last-child{background:#1769e8;color:#fff}
 .detail-layout{box-shadow:0 5px 18px #102a560d;border:1px solid #e9eef5}.detail-visual{overflow:hidden;background:#fff;border:1px solid #edf0f5}.detail-visual img{width:100%;height:100%;max-height:340px;object-fit:contain}.trust-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.trust-item{background:#fff;border:1px solid #e9eef5;border-radius:10px;padding:10px 8px;text-align:center;font-size:11px;font-weight:700;color:#34445d}.trust-item span{display:block;font-size:19px;margin-bottom:3px}.sortrow{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:8px 0 12px;color:var(--muted);font-size:12px}.sortrow select{border:1px solid #dce4ef;background:#fff;border-radius:8px;padding:8px;color:var(--text)}.bottomnav{box-shadow:0 -5px 20px #14274b12;backdrop-filter:blur(12px)}.navbtn.active{color:#1769e8}.panel,.menu-list,.cart-total{box-shadow:0 4px 14px #102a5608;border:1px solid #e9eef5}
 @media(max-width:520px){.hero{min-height:162px}.heroart{font-size:45px}.productpic{height:142px}.trust-item{font-size:10px;padding:8px 3px}.brand{font-size:21px}}
+
+/* BharatMart premium storefront: motion, depth and responsive polish */
+:root{--bm-blue:#1769e8;--bm-navy:#092b62;--bm-gold:#ffd814;--bm-shadow:0 10px 28px rgba(14,48,100,.10)}
+html{scroll-behavior:smooth;scroll-padding-top:110px}
+body{overflow-x:hidden}
+header{backdrop-filter:saturate(145%) blur(12px);transition:box-shadow .25s}
+header.scrolled{box-shadow:0 7px 24px #092b6230}
+.brand{display:inline-block;transform-origin:left center;animation:bmBrandIn .7s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bmBrandIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
+.searchrow input{transition:box-shadow .2s,transform .2s}
+.searchrow input:focus{box-shadow:0 0 0 4px #ffd81455;transform:translateY(-1px)}
+.hero{position:relative;isolation:isolate;overflow:hidden;box-shadow:var(--bm-shadow);animation:bmHeroIn .65s ease both}
+.hero:after{content:"";position:absolute;z-index:-1;width:260px;height:260px;border-radius:50%;right:-70px;top:-110px;background:#ffffff16;box-shadow:0 0 0 35px #ffffff0b,0 0 0 70px #ffffff08}
+.heroart{animation:bmFloat 3.4s ease-in-out infinite;transform-origin:center}
+@keyframes bmFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
+@keyframes bmHeroIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.cat,.promo,.card,.trust-item{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.cat:hover,.promo:hover,.trust-item:hover{transform:translateY(-3px);box-shadow:0 10px 24px #102a5619}
+.card{animation:bmCardIn .45s both}
+@keyframes bmCardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.productpic img{transition:transform .35s ease}
+.card:hover .productpic img{transform:scale(1.055)}
+.cardactions button,.btn,.navbtn,.iconbtn{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
+.cardactions button:active,.btn:active,.navbtn:active,.iconbtn:active{transform:scale(.95)}
+#cartCount,.cart-count,.count-badge{transition:transform .2s}
+.bm-pop{animation:bmPop .35s cubic-bezier(.2,.8,.2,1)}
+@keyframes bmPop{0%{transform:scale(.7)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
+.toast.show{animation:bmToast .28s ease both}
+@keyframes bmToast{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.bm-reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
+.bm-reveal.bm-visible{opacity:1;transform:none}
+.bm-dots{display:flex;gap:6px;align-items:center;margin-top:12px}
+.bm-dot{width:7px;height:7px;border:0;border-radius:20px;padding:0;background:#ffffff80;transition:width .25s,background .25s}
+.bm-dot.active{width:22px;background:#fff}
+.bm-top{position:fixed;right:15px;bottom:88px;z-index:35;width:42px;height:42px;border:0;border-radius:50%;background:#1769e8;color:white;font-size:19px;box-shadow:0 6px 18px #092b6240;opacity:0;pointer-events:none;transform:translateY(8px);transition:.2s}
+.bm-top.show{opacity:1;pointer-events:auto;transform:none}
+@media(max-width:520px){.bm-top{bottom:84px;right:12px}.hero:after{right:-125px}.catstrip{scroll-snap-type:x proximity}.cat{scroll-snap-align:start}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 </style>
 </head>
 <body>
@@ -152,5 +191,37 @@ function loadProducts(){let query=isAdmin()?db.collection("products"):db.collect
 try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();fbReady=true;auth.onAuthStateChanged(async u=>{currentUser=u;renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
 updateCounts();renderAll();renderCartPage();renderWishlistPage();
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.log("SW",e)));
+</script>
+
+<script>
+/* BharatMart micro-interactions and rotating campaign banners */
+(function(){
+  const $=id=>document.getElementById(id);
+  const hero=$("heroTitle"),copy=$("heroText"),art=$("heroArt"),panel=document.querySelector(".hero");
+  const campaigns=[
+    ["हर खरीदारी में बचत!","मोबाइल, फैशन, इलेक्ट्रॉनिक्स और घर का सामान — सब एक जगह।","🛍️📦"],
+    ["आज की डील्स, शानदार कीमतें!","अपनी पसंद के प्रोडक्ट खोजें और खरीदारी का मज़ा लें।","🏷️✨"],
+    ["भारत की अपनी ऑनलाइन शॉपिंग","घर बैठे आसान खरीदारी — BharatMart के साथ।","🇮🇳💙"],
+    ["नए प्रोडक्ट, नई खुशियाँ!","हर दिन कुछ नया खोजें और अपनी Wishlist सजाएँ।","🎁🛒"]
+  ];
+  if(hero&&copy&&art&&panel&& !window.matchMedia("(prefers-reduced-motion: reduce)").matches){
+    let index=0;
+    const dots=document.createElement("div");dots.className="bm-dots";dots.setAttribute("aria-label","बैनर स्लाइड");
+    campaigns.forEach((_,i)=>{const b=document.createElement("button");b.className="bm-dot"+(i===0?" active":"");b.type="button";b.setAttribute("aria-label","बैनर "+(i+1));b.addEventListener("click",()=>show(i));dots.appendChild(b)});
+    panel.querySelector("div")?.appendChild(dots);
+    function show(i){index=i;hero.animate([{opacity:.45,transform:"translateY(4px)"},{opacity:1,transform:"none"}],{duration:280,easing:"ease-out"});hero.textContent=campaigns[i][0];copy.textContent=campaigns[i][1];art.textContent=campaigns[i][2];[...dots.children].forEach((d,n)=>d.classList.toggle("active",n===i));}
+    window.setInterval(()=>show((index+1)%campaigns.length),4800);
+  }
+  const top=document.createElement("button");top.className="bm-top";top.type="button";top.textContent="↑";top.setAttribute("aria-label","ऊपर जाएँ");top.addEventListener("click",()=>window.scrollTo({top:0,behavior:"smooth"}));document.body.appendChild(top);
+  const header=document.querySelector("header");
+  function scrollFX(){const y=window.scrollY;if(top)top.classList.toggle("show",y>420);if(header)header.classList.toggle("scrolled",y>20)}
+  window.addEventListener("scroll",scrollFX,{passive:true});scrollFX();
+  if("IntersectionObserver" in window){
+    const io=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add("bm-visible");io.unobserve(e.target)}}),{threshold:.08});
+    const reveal=()=>document.querySelectorAll(".sectiontitle,.promo,.trust-item,.card,.cat").forEach(el=>{if(!el.classList.contains("bm-reveal")){el.classList.add("bm-reveal");io.observe(el)}});
+    reveal();new MutationObserver(reveal).observe(document.body,{childList:true,subtree:true});
+  }
+  document.addEventListener("click",e=>{const b=e.target.closest("#headCart,#cartOpen,[data-add],.cardactions button");if(!b)return;const count=$("cartCount");if(count){count.classList.remove("bm-pop");void count.offsetWidth;count.classList.add("bm-pop")}});
+})();
 </script>
 </body></html>
