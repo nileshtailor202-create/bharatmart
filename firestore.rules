@@ -5,47 +5,31 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    // Must match ADMIN_UID in index.html. Never trust a client-supplied role.
+    // Keep this UID aligned with the trusted admin account in Firebase Auth.
     function isAdmin() {
-      return signedIn() && request.auth.uid == '75DjndtGTyTvmX2zwMoHxVoHyn42';
+      return signedIn()
+        && request.auth.uid == '75DjndtGTyTvmX2zwMoHxVoHyn42';
     }
 
-    function isApprovedSeller(uid) {
+    function sellerApproved(uid) {
       return exists(/databases/$(database)/documents/sellers/$(uid))
         && get(/databases/$(database)/documents/sellers/$(uid)).data.status == 'approved';
     }
 
-    match /products/{productId} {
-      allow read: if resource.data.status == 'approved'
-        || (signedIn() && resource.data.sellerId == request.auth.uid)
-        || isAdmin();
-
-      allow create: if isAdmin()
-        || (signedIn()
-          && request.resource.data.sellerId == request.auth.uid
-          && isApprovedSeller(request.auth.uid)
-          && request.resource.data.status == 'pending'
-          && request.resource.data.price is number
-          && request.resource.data.price > 0);
-
-      // Product approval, edits and deletion are admin-only.
-      allow update, delete: if isAdmin();
-    }
-
     match /sellers/{sellerId} {
-      allow read: if isAdmin()
-        || (signedIn() && sellerId == request.auth.uid);
-
       allow create: if signedIn()
-        && sellerId == request.auth.uid
+        && request.auth.uid == sellerId
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'pending';
 
-      // A seller may correct a still-pending application, but cannot approve
-      // themselves or change the document's owner.
+      allow read: if isAdmin()
+        || (signedIn() && request.auth.uid == sellerId);
+
+      // A seller may edit their own pending application, but cannot change
+      // its owner or promote themselves to approved.
       allow update: if isAdmin()
         || (signedIn()
-          && sellerId == request.auth.uid
+          && request.auth.uid == sellerId
           && resource.data.uid == request.auth.uid
           && resource.data.status == 'pending'
           && request.resource.data.uid == request.auth.uid
@@ -54,13 +38,35 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /products/{productId} {
+      allow read: if isAdmin()
+        || resource.data.status == 'approved'
+        || (signedIn() && resource.data.sellerId == request.auth.uid);
+
+      allow create: if isAdmin()
+        || (signedIn()
+          && request.resource.data.sellerId == request.auth.uid
+          && request.resource.data.status == 'pending'
+          && request.resource.data.name is string
+          && request.resource.data.name.size() > 0
+          && request.resource.data.price is number
+          && request.resource.data.price > 0
+          && sellerApproved(request.auth.uid));
+
+      // Product approval, editing and deletion remain admin-only.
+      allow update, delete: if isAdmin();
+    }
+
     match /orders/{orderId} {
-      // Customers can see only their own orders; admins can manage all orders.
       allow read: if isAdmin()
         || (signedIn() && resource.data.userId == request.auth.uid);
 
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll([
+          'userId', 'customerName', 'phone', 'address', 'items', 'total',
+          'paymentMethod', 'paymentStatus', 'status', 'createdAt'
+        ])
         && request.resource.data.customerName is string
         && request.resource.data.phone is string
         && request.resource.data.address is string
@@ -76,7 +82,45 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
-    // Deny access to every collection not explicitly listed above.
+    match /reviews/{reviewId} {
+      allow read: if true;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'userId', 'productId', 'rating', 'text'
+        ])
+        && request.resource.data.keys().hasAll([
+          'userId', 'productId', 'rating', 'text'
+        ])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.productId is string
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 500
+        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
+        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.status == 'approved';
+
+      // Review authors may edit only the rating and text; ownership and
+      // product association stay unchanged.
+      allow update: if signedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.productId == resource.data.productId
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['rating', 'text'])
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.text is string
+        && request.resource.data.text.size() <= 500;
+
+      allow delete: if isAdmin()
+        || (signedIn() && resource.data.userId == request.auth.uid);
+    }
+
+    // Everything not explicitly allowed above is denied.
     match /{document=**} {
       allow read, write: if false;
     }
