@@ -277,3 +277,43 @@ body:not(.bm-home-active) main{padding-top:0}
 #myOrdersPage{padding:0 1px}
 #ordersView .order-track-card{border-radius:10px;padding:13px;margin:10px 0;background:#fff}
 #ordersView .cancel-order-btn{margin-top:10px;border-radius:7px}
+
+/* Dedicated account pages and Flipkart-style product details */
+.view.active{animation:bmPageEnter .22s ease both}
+@keyframes bmPageEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.bm-page-actions{display:grid;gap:9px;padding:12px}
+.bm-detail-profile{display:flex;align-items:center;gap:13px;padding:18px 14px;background:#fff;border-radius:10px;margin:10px 0}
+.bm-big-avatar{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:#eaf1ff;font-size:30px}
+.bm-detail-profile strong,.bm-detail-profile small{display:block}.bm-detail-profile strong{font-size:16px}.bm-detail-profile small{font-size:11px;color:#778398;margin-top:4px;overflow-wrap:anywhere}
+.bm-detail-list{background:#fff;border-radius:10px;padding:0 14px;border:1px solid #edf0f4}
+.bm-detail-list>div{display:flex;flex-direction:column;gap:5px;padding:13px 0;border-bottom:1px solid #f0f2f5}
+.bm-detail-list>div:last-child{border-bottom:0}.bm-detail-list small{font-size:10px;color:#8993a3}.bm-detail-list strong{font-size:13px;color:#303744}.bm-detail-list em{font-size:10px;font-style:normal;color:#16864b}
+.bm-form-page{margin:10px 0;padding:15px;background:#fff;border:1px solid #e8ebf0;border-radius:10px}
+.bm-form-page h3{font-size:15px;margin:0 0 4px}
+.bm-form-page input,.bm-form-page textarea{border:1px solid #dbe2ec;border-radius:8px;padding:12px;background:#fff;width:100%}
+.bm-address-card,.bm-coupon-card,.bm-user-review,.bm-security-card,.bm-feature-card,.bm-help-card{background:#fff;border:1px solid #e8ebf0;border-radius:10px;padding:14px;margin:10px 0;box-shadow:0 2px 8px #102a5608}
+.bm-address-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:9px}.bm-address-card strong{font-size:13px}.bm-address-card small{display:block;color:#7a879a;font-size:11px;margin-top:4px}.bm-address-card p{font-size:12px;line-height:1.5;color:#48566b;margin:8px 0 10px}
+.bm-text-danger{border:0;background:#fff0f0;color:#b42318;padding:6px 10px;border-radius:6px;font-size:11px}
+.bm-coupon-card{display:flex;align-items:flex-start;gap:13px}.bm-coupon-icon{display:grid;place-items:center;flex:0 0 46px;height:46px;background:#fff4d7;border-radius:10px;font-size:25px}
+.bm-coupon-card strong,.bm-coupon-card small{display:block}.bm-coupon-card strong{font-size:16px;letter-spacing:.5px}.bm-coupon-card small{font-size:10px;color:#7d899a;margin-top:3px}.bm-coupon-card p{font-size:11px;color:#647187;line-height:1.5}.bm-status-muted{display:inline-block;background:#f2f4f7;color:#667085;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:700}
+.bm-user-review strong{font-size:13px}.bm-user-review p{font-size:12px;color:#4a586d;line-height:1.5}
+.bm-security-card strong{font-size:14px}.bm-security-card p,.bm-feature-card p{font-size:12px;color:#667085;line-height:1.6}.bm-security-card .btn{margin-top:10px}
+.bm-feature-card{text-align:center;padding:24px 17px}.bm-feature-icon{font-size:40px;margin-bottom:10px}.bm-feature-card h3{font-size:17px;margin:5px 0}.bm-feature-card p{max-width:430px;margin:8px auto 14px}
+.bm-help-card h3{font-size:15px;margin:0 0 8px}.bm-help-card details{border-top:1px solid #edf0f4;padding:13px 0}.bm-help-card summary{font-size:12px;font-weight:700;color:#303744;cursor:pointer}.bm-help-card details p{font-size:11px;line-height:1.5;color:#667085;margin:10px 0 0}
+.bm-product-page{background:#fff;border:1px solid #e8ebf0;border-radius:10px;overflow:hidden;box-shadow:0 2px 10px #102a5608}
+.bm-product-gallery{background:#fff;padding:10px}.bm-product-main-image{position:relative;min-height:270px;display:grid;place-items:center;border-radius:9px;background:#f7f8fa;overflow:hidden;font-size:90px}
+.bm-product-main-image img{width:100%;height:280px;object-fit:contain;padding:16px;background:#fff}.bm-product-main-image .badge{z-index:2}
+.bm-gallery-dots{display:flex;justify-content:center;gap:5px;padding:9px 0 2px}.bm-gallery-dots span{width:6px;height:6px;border-radius:50%;background:#d7deea}.bm-gallery-dots .active{background:#2874f0;width:18px;border-radius:8px}
+.bm-product-info{padding:12px 14px 16px;border-top:1px solid #f0f2f5}.bm-product-info h2{font-size:19px;line-height:1.4;margin:10px 0 5px;color:#242a34}.bm-product-price{font-size:26px;font-weight:900;margin-top:10px;color:#212121}
+.bm-price-old{display:flex;align-items:center;gap:10px;margin-top:5px}.bm-price-old del{font-size:13px;color:#8b95a4}.bm-price-old strong{font-size:12px;color:#16864b}
+.bm-tax-note{font-size:10px;color:#7c8797;margin:7px 0 12px}
+.bm-product-highlights{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0}
+.bm-product-highlights>div{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:9px 4px;border:1px solid #edf0f4;border-radius:8px;font-size:19px}
+.bm-product-highlights span{font-size:9px;color:#667085}
+.bm-delivery-check{background:#f6f8fb;border-radius:8px;padding:12px;margin:12px 0}.bm-delivery-check strong{font-size:12px}.bm-delivery-check p,.bm-delivery-check small{display:block;font-size:10px;color:#6c788a;margin:5px 0 0}
+.bm-product-action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.bm-product-action-row button{min-height:46px;border-radius:8px;font-size:13px}
+.bm-product-action-row .btn.blue{background:#ffdf00;color:#212121}.bm-product-wish{margin-top:8px;width:100%;border:1px solid #dce4ef;border-radius:8px;padding:11px;background:#fff;color:#2874f0;font-weight:700}
+.bm-product-description{padding:14px;border-top:8px solid #f1f3f6}.bm-product-description h3{font-size:14px;margin:0 0 8px}.bm-product-description p{font-size:12px;color:#59677b;line-height:1.6}.bm-product-description small{font-size:10px;color:#8993a3}
+.card[data-detail]{cursor:pointer}.card[data-detail]:active{transform:scale(.99)}
+#ordersView,#accountDetailsView,#accountEditView,#addressesView,#couponsView,#reviewsView,#securityView,#financeView,#walletView,#helpView,#returnsView,#recentProductsView,#featureDetailView{padding:0 9px 18px}
+#ordersView .bm-subhead,#accountDetailsView .bm-subhead,#accountEditView .bm-subhead,#addressesView .bm-subhead,#couponsView .bm-subhead,#reviewsView .bm-subhead,#securityView .bm-subhead,#financeView .bm-subhead,#walletView .bm-subhead,#helpView .bm-subhead,#returnsView .bm-subhead,#recentProductsView .bm-subhead,#featureDetailView .bm-subhead{margin:0 -9px 10px}
