@@ -78,8 +78,15 @@ service cloud.firestore {
         && request.resource.data.paymentStatus == 'Pending'
         && request.resource.data.status == 'नया';
 
-      // Only the trusted admin can change order status or remove an order.
-      allow update, delete: if isAdmin();
+      // Admin manages orders. A customer may cancel only their own new order,
+      // and may change no field other than status.
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.userId == request.auth.uid
+          && resource.data.status == 'नया'
+          && request.resource.data.status == 'रद्द'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+      allow delete: if isAdmin();
     }
 
     match /reviews/{reviewId} {
