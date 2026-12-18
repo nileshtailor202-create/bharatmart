@@ -53,8 +53,23 @@ service cloud.firestore {
           && request.resource.data.price > 0
           && sellerApproved(request.auth.uid));
 
-      // Product approval, editing and deletion remain admin-only.
-      allow update, delete: if isAdmin();
+      // Admin can moderate any listing. A seller can edit only their own
+      // listing fields; sellerId and approval status cannot be changed by them.
+      allow update: if isAdmin()
+        || (signedIn()
+          && resource.data.sellerId == request.auth.uid
+          && request.resource.data.sellerId == request.auth.uid
+          && request.resource.data.status == resource.data.status
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'name', 'category', 'description', 'price', 'mrp', 'oldPrice',
+            'stock', 'imageUrl', 'emoji', 'updatedAt'
+          ]));
+
+      // Sellers may remove only their own unapproved/rejected listing.
+      allow delete: if isAdmin()
+        || (signedIn()
+          && resource.data.sellerId == request.auth.uid
+          && resource.data.status in ['pending', 'rejected']);
     }
 
     match /orders/{orderId} {
