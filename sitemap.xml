@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://nileshtailor202-create.github.io/bharatmart/</loc>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/mobile.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/electronics.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/fashion.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/home-kitchen.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/beauty.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/grocery.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://nileshtailor202-create.github.io/bharatmart/toys.html</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
 </urlset>
