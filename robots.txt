@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin-dashboard.html
+Disallow: /seller-dashboard.html
+Disallow: /delivery-dashboard.html
+
+Sitemap: https://nileshtailor202-create.github.io/bharatmart/sitemap.xml
