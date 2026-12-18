@@ -164,6 +164,11 @@ main{padding-top:12px}
 <section class="view" id="categoriesView"><div class="sectiontitle"><h2>सभी कैटेगरी</h2></div><div id="allCats" class="grid"></div><div class="sectiontitle"><h2 id="catProductTitle">लोकप्रिय प्रोडक्ट</h2></div><div class="sortrow"><label for="sortProducts">क्रम:</label><select id="sortProducts"><option value="recommended">सुझाए गए</option><option value="price-low">कीमत: कम से ज्यादा</option><option value="price-high">कीमत: ज्यादा से कम</option><option value="name">नाम A–Z</option></select></div><div id="categoryProducts" class="grid"></div></section>
 <section class="view" id="dealsView"><div class="bm-pagebar"><div><small>BHARATMART SPECIAL</small><h2>आज की बेहतरीन डील्स</h2></div><span>🏷️</span></div><div class="bm-deal-note">लोकप्रिय ऑफर और कम कीमत वाले प्रोडक्ट एक जगह</div><div id="dealsGrid" class="grid bm-deals-grid"></div></section>
 <section class="view" id="profileView"><div class="profiletop"><div class="avatar">👤</div><div><h2 id="profileName">नमस्ते, ग्राहक!</h2><p id="profileEmail">अपने अकाउंट में लॉगिन करें</p></div><button class="btn" id="profileAuth" style="margin-left:auto">लॉगिन</button></div>
+ <div class="bm-profile-shortcuts">
+ <button class="bm-shortcut" data-action="orders"><span>📦</span><strong>मेरे ऑर्डर</strong></button>
+ <button class="bm-shortcut" data-action="wishlist"><span>♡</span><strong>Wishlist</strong></button>
+ <button class="bm-shortcut" data-action="cart"><span>🛒</span><strong>कार्ट</strong></button>
+ </div>
  <div class="menu-list">
  <button class="menu-item" data-action="orders"><span class="mi">📦</span><span><strong>मेरे ऑर्डर</strong><small>ऑर्डर और उनकी स्थिति देखें</small></span><span class="arrow">›</span></button>
  <button class="menu-item" data-action="wishlist"><span class="mi">❤️</span><span><strong>मेरी विशलिस्ट</strong><small>पसंदीदा प्रोडक्ट</small></span><span class="arrow">›</span></button>
@@ -176,10 +181,6 @@ main{padding-top:12px}
  <button class="menu-item" data-action="seller"><span class="mi">🏪</span><span><strong>Seller Zone</strong><small>अपनी दुकान और प्रोडक्ट मैनेज करें</small></span><span class="arrow">›</span></button>
  <button class="menu-item" data-action="admin"><span class="mi">🔐</span><span><strong>Admin Panel</strong><small>केवल एडमिन अकाउंट के लिए</small></span><span class="arrow">›</span></button>
  <button class="menu-item" data-action="logout"><span class="mi">🚪</span><span><strong>लॉगआउट</strong><small>अपने अकाउंट से बाहर निकलें</small></span><span class="arrow">›</span></button>
- </div><div class="bm-profile-shortcuts">
- <button class="bm-shortcut" data-action="orders"><span>📦</span><strong>मेरे ऑर्डर</strong></button>
- <button class="bm-shortcut" data-action="wishlist"><span>♡</span><strong>Wishlist</strong></button>
- <button class="bm-shortcut" data-action="cart"><span>🛒</span><strong>कार्ट</strong></button>
  </div></section>
 <section class="view" id="cartView"><div class="pagehead"><h2>🛒 मेरा कार्ट</h2></div><div id="cartPageItems"></div><div id="cartPageSummary"></div></section>
 <section class="view" id="wishlistView"><div class="pagehead"><h2>❤️ मेरी विशलिस्ट</h2></div><div id="wishlistPageItems" class="grid"></div></section>
