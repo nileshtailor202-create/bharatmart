@@ -121,3 +121,9 @@ button{ -webkit-tap-highlight-color:transparent }
   .cardactions button{font-size:10px;min-height:38px}
 }
 @media(prefers-reduced-motion:reduce){#homeView .heroart{animation:none}}
+
+/* Delivery details and courier tracking controls */
+.tracking-edit{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.tracking-edit input{flex:1;min-width:150px;padding:9px 10px;border:1px solid #d8e0ec;border-radius:7px;background:#fff;color:var(--text)}
+.tracking-edit button{white-space:nowrap}
+@media(max-width:420px){.tracking-edit{align-items:stretch}.tracking-edit button{width:100%}}
