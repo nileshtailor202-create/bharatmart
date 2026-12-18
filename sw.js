@@ -1,4 +1,4 @@
-const CACHE_NAME = "bharatmart-v8";
+const CACHE_NAME = "bharatmart-v9";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -6,7 +6,8 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then((cache) => cache.addAll([
       "./",
       "./index.html",
-      "./manifest.json"
+      "./manifest.json",
+      "./flipkart.css"
     ]))
   );
 });
