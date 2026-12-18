@@ -48,3 +48,27 @@ STEP 5 — Test
 LIMITATION
 - Starter app ke demo products sirf sample hain; unhe real inventory na samjhein.
 - Product approval, seller approval aur real user data ke liye Firebase setup required hai.
+
+
+MARKETPLACE UPGRADE (December 2026)
+
+New files:
+- marketplace-enhancements.js — Product comparison (up to 3 products), supported-browser voice search, price filters, feature hub, Trending / New Arrivals / Festival collection pages.
+- delivery-dashboard.html — Delivery Partner login/application and assigned-order status updates.
+- admin-delivery.js — Admin approval of delivery partners and assignment of orders.
+- seller-bulk-import.js — CSV bulk product listing for approved sellers.
+
+IMPORTANT FIREBASE STEP:
+1. Firebase Console खोलें: https://console.firebase.google.com/
+2. BharatMart project > Firestore Database > Rules खोलें।
+3. Repository की firestore.rules file का पूरा latest content Rules editor में paste करें और Publish दबाएँ।
+4. Admin dashboard में Orders खोलें। Delivery Partner application approve करें, फिर order को approved partner से assign करें। Assign होने पर नया order Processing में चला जाएगा।
+5. Seller Dashboard > Bulk Upload में दिए गए CSV template के format में products import करें। सभी imported products Admin approval के बाद ही live होंगे।
+
+CURRENT INTEGRATION LIMITS:
+- Store checkout अभी Cash on Delivery तक सीमित है। UPI/cards/EMI/BNPL के लिए payment gateway, server-side order verification और webhook configuration चाहिए।
+- Courier API, automatic shipping labels, live GPS, SMS/WhatsApp/email notifications, wallet ledger, cashback, seller payout/commission settlement, return pickup और automated refunds अभी third-party provider तथा trusted backend setup के बिना active नहीं हैं।
+- Voice Search केवल उन browsers में चलेगा जिनमें Web Speech API उपलब्ध है।
+- Product comparison और price filters storefront catalog पर काम करते हैं। Demo products sample हैं; demo items से वास्तविक orders नहीं बनते।
+- CSV bulk import केवल logged-in और Admin-approved Seller account से किया जा सकता है।
+- Delivery Partner approval/assignment के लिए ऊपर दी गई नई Firestore Rules publish करना जरूरी है। Repository में rules file बदलने से Firebase Console के live rules अपने-आप publish नहीं होते।
