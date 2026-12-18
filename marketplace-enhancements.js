@@ -53,13 +53,13 @@
     section.id = id;
     section.innerHTML = '<div class="bm-subhead"><button class="bm-back" data-bm-back>‹</button><div><small>BHARATMART</small><h2>' + title + '</h2></div></div>' +
       '<div class="bm-collection-hero"><h2>' + title + '</h2><p>' + subtitle + '</p></div><div id="' + contentId + '"></div>';
-    main.insertBefore(section, document.querySelector(".bottomnav"));
+    main.appendChild(section);
     section.querySelector("[data-bm-back]").addEventListener("click", () => window.showView("profileView"));
     return section;
   }
 
   function getProducts() {
-    return Array.isArray(window.products) ? window.products : [];
+    return typeof products !== "undefined" && Array.isArray(products) ? products : [];
   }
   function productById(id) { return getProducts().find((p) => p.id === id); }
   function persistCompare() {
@@ -225,7 +225,7 @@
       const min = Number($("bmMinPrice").value || 0);
       const max = Number($("bmMaxPrice").value || 0);
       if (max && max < min) return window.toast("अधिकतम कीमत, न्यूनतम कीमत से कम नहीं हो सकती।");
-      const current = Array.isArray(window.products) ? window.products : [];
+      const current = typeof products !== "undefined" && Array.isArray(products) ? products : [];
       products?.querySelectorAll(".card[data-detail]").forEach((node) => {
         const p = current.find((x) => x.id === node.dataset.detail);
         const price = Number(p?.price || 0);
