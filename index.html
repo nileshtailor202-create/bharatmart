@@ -1,177 +1,3 @@
-<!doctype html>
-<html lang="hi">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2874f0"><meta name="description" content="BharatMart - आपकी अपनी ऑनलाइन शॉपिंग और ग्रोसरी ऐप">
-<link rel="manifest" href="manifest.json">
-<title>BharatMart — Online Shopping</title>
-<style>
-:root{--blue:#2874f0;--navy:#102a56;--yellow:#ffdf36;--orange:#ff9f00;--bg:#f1f3f6;--text:#172337;--muted:#65748b;--line:#e5eaf2;--green:#138a52}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,system-ui,sans-serif;padding-bottom:76px}button,input,select,textarea{font:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
-.topnote{background:#0d2550;color:#fff;text-align:center;padding:6px 10px;font-size:11px}
-header{background:var(--blue);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px #14274b22}.head{max-width:1100px;margin:auto;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}.brand{font-size:22px;font-weight:900;letter-spacing:-.5px}.brand span{color:var(--yellow)}.tagline{font-size:10px;opacity:.9;margin-top:2px}.head-actions{display:flex;gap:7px}.iconbtn{border:0;border-radius:10px;background:#ffffff20;color:white;padding:8px 10px;font-size:13px}.switcher{display:flex;gap:7px;padding:0 12px 10px;max-width:1100px;margin:auto}.switch{border:1px solid #ffffff80;background:#ffffff20;color:white;border-radius:20px;padding:8px 14px;font-weight:700}.switch.active{background:#fff;color:var(--blue)}.searchrow{max-width:1100px;margin:auto;padding:0 12px 10px;display:flex;gap:6px}.searchrow input{min-width:0;flex:1;border:0;border-radius:9px;padding:12px;background:#fff}.searchrow button{border:0;border-radius:9px;background:var(--yellow);color:#18233a;padding:0 15px;font-weight:800}
-main{max-width:1100px;margin:auto;padding:12px}.view{display:none}.view.active{display:block}.sectiontitle{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:18px 0 10px}.sectiontitle h2{font-size:18px;margin:0}.smalllink{border:0;background:transparent;color:var(--blue);font-weight:700}
-.catstrip{display:flex;gap:10px;overflow:auto;padding:5px 1px 12px;scrollbar-width:thin}.cat{flex:0 0 76px;border:0;background:#fff;border-radius:13px;padding:10px 5px;text-align:center;box-shadow:0 2px 7px #14274b0a;color:var(--text)}.cat .emoji{display:grid;place-items:center;background:#eef4ff;width:43px;height:43px;border-radius:50%;margin:0 auto 7px;font-size:23px}.cat span:last-child{font-size:11px;font-weight:700}
-.hero{border-radius:16px;overflow:hidden;background:linear-gradient(115deg,#173c87,#2874f0 60%,#65b4ff);color:white;min-height:168px;padding:20px;display:flex;align-items:center;justify-content:space-between;gap:10px}.hero h1{font-size:24px;line-height:1.15;margin:0 0 8px}.hero p{font-size:13px;line-height:1.4;margin:0 0 13px;max-width:440px}.heroart{font-size:54px;filter:drop-shadow(0 7px 5px #102a5633)}.btn{border:0;border-radius:9px;padding:10px 13px;font-weight:800;background:var(--yellow);color:#172337}.btn.blue{background:var(--blue);color:#fff}.btn.light{background:#eef4ff;color:var(--blue)}.btn.danger{background:#ffe8e8;color:#a02020}.btn:disabled{opacity:.5;cursor:not-allowed}
-.promo-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.promo{border-radius:12px;padding:13px;background:#fff;min-height:92px;display:flex;align-items:center;justify-content:space-between;gap:8px}.promo strong{display:block;font-size:14px;margin-bottom:4px}.promo small{color:var(--muted);font-size:11px}.promo .big{font-size:34px}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.card{background:#fff;border:1px solid #edf0f5;border-radius:12px;overflow:hidden;min-width:0;box-shadow:0 2px 7px #102a5607}.productpic{height:118px;background:linear-gradient(145deg,#f7faff,#e9f1ff);display:grid;place-items:center;font-size:54px;position:relative}.badge{position:absolute;left:7px;top:7px;background:#138a52;color:#fff;font-size:9px;border-radius:4px;padding:4px 5px}.heart{position:absolute;right:7px;top:5px;border:0;background:#fff;color:#e34d65;border-radius:50%;width:28px;height:28px;font-size:17px}.cardbody{padding:9px}.pname{font-size:12px;line-height:1.35;height:32px;overflow:hidden;font-weight:700}.rating{font-size:10px;color:var(--green);margin:5px 0}.price{font-size:16px;font-weight:900}.oldprice{font-size:10px;color:#7b8799;text-decoration:line-through;margin-left:4px}.discount{font-size:10px;color:var(--green);font-weight:700}.cardactions{display:flex;gap:5px;margin-top:8px}.cardactions button{flex:1;border:0;border-radius:7px;padding:7px 3px;font-size:10px;font-weight:800;background:var(--yellow)}.cardactions button:last-child{background:#edf3ff;color:var(--blue)}
-.empty,.notice{background:#fff;border-radius:12px;padding:20px;text-align:center;color:var(--muted);font-size:13px}.panel{background:#fff;border-radius:13px;padding:15px;margin:10px 0}.profiletop{display:flex;align-items:center;gap:12px;background:linear-gradient(110deg,#2874f0,#153d88);border-radius:14px;color:#fff;padding:18px}.avatar{width:55px;height:55px;border-radius:50%;background:#fff;color:var(--blue);display:grid;place-items:center;font-size:27px}.profiletop h2{margin:0 0 4px;font-size:18px}.profiletop p{margin:0;font-size:12px;opacity:.9}.menu-list{background:#fff;border-radius:12px;overflow:hidden;margin-top:12px}.menu-item{width:100%;display:flex;align-items:center;gap:12px;padding:14px;border:0;border-bottom:1px solid var(--line);background:#fff;text-align:left;color:var(--text)}.menu-item:last-child{border-bottom:0}.menu-item .mi{font-size:21px;width:28px;text-align:center}.menu-item .arrow{margin-left:auto;color:#8a96a8}.menu-item strong{font-size:13px;display:block}.menu-item small{font-size:11px;color:var(--muted)}
-.invitebox{background:linear-gradient(130deg,#fff6d5,#fff);padding:22px;border-radius:15px;text-align:center}.invitebox .gift{font-size:56px}.invitebox h2{margin:7px 0}.invitebox p{font-size:13px;color:var(--muted);line-height:1.5}.form{display:grid;gap:10px}.form input,.form select,.form textarea{width:100%;padding:11px;border:1px solid #d8e0ec;border-radius:8px;background:#fff}.form label{font-size:12px;font-weight:700;display:block;margin-bottom:4px}.twocol{display:grid;grid-template-columns:1fr 1fr;gap:9px}.bottomnav{position:fixed;bottom:0;left:0;right:0;z-index:30;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:5px 5px calc(5px + env(safe-area-inset-bottom));box-shadow:0 -3px 12px #14274b0c}.navbtn{border:0;background:transparent;color:#66748a;padding:5px 2px;font-size:10px;font-weight:700;display:grid;gap:3px;justify-items:center}.navbtn .ni{font-size:21px}.navbtn.active{color:var(--blue)}.toast{position:fixed;left:50%;bottom:85px;transform:translateX(-50%);background:#15233c;color:#fff;padding:11px 16px;border-radius:9px;font-size:12px;z-index:80;display:none;max-width:90%;box-shadow:0 4px 20px #0003}.toast.show{display:block}.modalback{position:fixed;inset:0;background:#07152e88;z-index:60;display:none;align-items:flex-end;justify-content:center}.modalback.show{display:flex}.modal{background:#fff;width:min(620px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:17px}.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.modalhead h2{font-size:18px;margin:0}.close{border:0;background:#eef2f8;border-radius:50%;width:34px;height:34px;font-size:19px}.lineitem{display:flex;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);align-items:center}.lineitem .liemoji{font-size:32px}.lineitem .liinfo{flex:1;min-width:0}.lineitem strong{font-size:13px}.lineitem small{display:block;color:var(--muted);margin-top:4px}.qty{display:flex;align-items:center;gap:8px}.qty button{border:1px solid #d8e0ec;background:#fff;border-radius:6px;width:25px;height:25px}.footer{text-align:center;color:#78869a;font-size:11px;padding:24px 0}
-@media(max-width:760px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.productpic{height:110px}.hero h1{font-size:22px}}
-@media(max-width:520px){.head{grid-template-columns:1fr auto}.brand{font-size:20px}.head-actions .iconbtn{padding:7px 8px;font-size:12px}.hero{min-height:150px;padding:16px}.hero h1{font-size:21px}.heroart{font-size:43px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.productpic{height:135px}.pname{font-size:13px;height:34px}.price{font-size:17px}.promo-row{gap:7px}.promo{padding:10px}.promo strong{font-size:12px}.promo .big{font-size:29px}.sectiontitle h2{font-size:17px}main{padding:10px}.twocol{grid-template-columns:1fr}}
-.hidden{display:none!important}.bottomnav{grid-template-columns:repeat(5,1fr)}.detail-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;background:#fff;border-radius:14px;padding:16px}.detail-visual{min-height:220px;border-radius:12px;background:linear-gradient(145deg,#f4f8ff,#e6efff);display:grid;place-items:center;font-size:90px}.detail-price{font-size:27px;font-weight:900}.pagehead{display:flex;align-items:center;gap:10px;margin:8px 0 14px}.pagehead h2{margin:0;font-size:20px}.backbtn{border:0;border-radius:8px;background:#fff;padding:9px 12px;color:var(--blue);font-weight:800}.statuspill{display:inline-block;border-radius:20px;padding:4px 9px;background:#fff4c2;color:#755500;font-size:11px;font-weight:800}.seller-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cart-total{background:#fff;border-radius:12px;padding:15px;margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:10px}.fullbtn{width:100%;margin-top:10px}@media(max-width:520px){.detail-layout,.seller-grid{grid-template-columns:1fr}.detail-visual{min-height:170px;font-size:75px}}
-
-/* BharatMart storefront refresh */
-:root{--blue:#1769e8;--navy:#092b62;--yellow:#ffd814;--bg:#f4f6f9;--text:#172337;--muted:#68778d;--line:#e4eaf2;--green:#16864b}
-body{background:#f4f6f9;font-family:Inter,Arial,system-ui,sans-serif}.topnote{background:#092b62;letter-spacing:.15px}header{background:linear-gradient(110deg,#1457c5,#287df0)}.head{padding-top:13px;padding-bottom:12px}.brand{font-size:24px;letter-spacing:-.8px}.searchrow input{box-shadow:0 2px 8px #082c6520}.searchrow input:focus{outline:2px solid #ffda35}
-main{padding-top:15px}.hero{min-height:190px;border-radius:18px;background:linear-gradient(112deg,#092b62 0%,#1769e8 58%,#69b7ff 100%);box-shadow:0 9px 24px #164d9925}.hero h1{font-size:clamp(23px,4vw,32px);letter-spacing:-.5px}.hero p{font-size:14px;max-width:460px}.heroart{font-size:64px}.promo{border:1px solid #e9eef5;box-shadow:0 4px 14px #14274b08}.sectiontitle{margin-top:22px}.sectiontitle h2{font-size:19px;letter-spacing:-.25px}
-.cat{border:1px solid #edf0f5;box-shadow:0 4px 12px #102a560a;transition:transform .18s,box-shadow .18s}.cat:active{transform:scale(.97)}.cat .emoji{background:linear-gradient(145deg,#eaf2ff,#f6f9ff)}.card{border:1px solid #e9eef5;border-radius:14px;box-shadow:0 4px 14px #102a5609;transition:transform .18s,box-shadow .18s}.card:hover{transform:translateY(-2px);box-shadow:0 9px 22px #102a5615}.productpic{height:154px;background:linear-gradient(145deg,#fff,#edf4ff);font-size:58px;overflow:hidden}.productpic img{width:100%;height:100%;object-fit:contain;padding:10px;background:#fff}.cardbody{padding:11px}.pname{font-size:13px;height:36px}.rating{font-size:11px}.price{font-size:18px}.cardactions button{padding:9px 4px;font-size:11px}.cardactions button:first-child{background:#fff4c2}.cardactions button:last-child{background:#1769e8;color:#fff}
-.detail-layout{box-shadow:0 5px 18px #102a560d;border:1px solid #e9eef5}.detail-visual{overflow:hidden;background:#fff;border:1px solid #edf0f5}.detail-visual img{width:100%;height:100%;max-height:340px;object-fit:contain}.trust-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.trust-item{background:#fff;border:1px solid #e9eef5;border-radius:10px;padding:10px 8px;text-align:center;font-size:11px;font-weight:700;color:#34445d}.trust-item span{display:block;font-size:19px;margin-bottom:3px}.sortrow{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:8px 0 12px;color:var(--muted);font-size:12px}.sortrow select{border:1px solid #dce4ef;background:#fff;border-radius:8px;padding:8px;color:var(--text)}.bottomnav{box-shadow:0 -5px 20px #14274b12;backdrop-filter:blur(12px)}.navbtn.active{color:#1769e8}.panel,.menu-list,.cart-total{box-shadow:0 4px 14px #102a5608;border:1px solid #e9eef5}
-@media(max-width:520px){.hero{min-height:162px}.heroart{font-size:45px}.productpic{height:142px}.trust-item{font-size:10px;padding:8px 3px}.brand{font-size:21px}}
-
-/* BharatMart premium storefront: motion, depth and responsive polish */
-:root{--bm-blue:#1769e8;--bm-navy:#092b62;--bm-gold:#ffd814;--bm-shadow:0 10px 28px rgba(14,48,100,.10)}
-html{scroll-behavior:smooth;scroll-padding-top:110px}
-body{overflow-x:hidden}
-header{backdrop-filter:saturate(145%) blur(12px);transition:box-shadow .25s}
-header.scrolled{box-shadow:0 7px 24px #092b6230}
-.brand{display:inline-block;transform-origin:left center;animation:bmBrandIn .7s cubic-bezier(.2,.8,.2,1) both}
-@keyframes bmBrandIn{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}
-.searchrow input{transition:box-shadow .2s,transform .2s}
-.searchrow input:focus{box-shadow:0 0 0 4px #ffd81455;transform:translateY(-1px)}
-.hero{position:relative;isolation:isolate;overflow:hidden;box-shadow:var(--bm-shadow);animation:bmHeroIn .65s ease both}
-.hero:after{content:"";position:absolute;z-index:-1;width:260px;height:260px;border-radius:50%;right:-70px;top:-110px;background:#ffffff16;box-shadow:0 0 0 35px #ffffff0b,0 0 0 70px #ffffff08}
-.heroart{animation:bmFloat 3.4s ease-in-out infinite;transform-origin:center}
-@keyframes bmFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-9px) rotate(3deg)}}
-@keyframes bmHeroIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-.cat,.promo,.card,.trust-item{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
-.cat:hover,.promo:hover,.trust-item:hover{transform:translateY(-3px);box-shadow:0 10px 24px #102a5619}
-.card{animation:bmCardIn .45s both}
-@keyframes bmCardIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
-.productpic img{transition:transform .35s ease}
-.card:hover .productpic img{transform:scale(1.055)}
-.cardactions button,.btn,.navbtn,.iconbtn{transition:transform .16s ease,filter .16s ease,box-shadow .16s ease}
-.cardactions button:active,.btn:active,.navbtn:active,.iconbtn:active{transform:scale(.95)}
-#cartCount,.cart-count,.count-badge{transition:transform .2s}
-.bm-pop{animation:bmPop .35s cubic-bezier(.2,.8,.2,1)}
-@keyframes bmPop{0%{transform:scale(.7)}70%{transform:scale(1.18)}100%{transform:scale(1)}}
-.toast.show{animation:bmToast .28s ease both}
-@keyframes bmToast{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
-.bm-reveal{opacity:0;transform:translateY(14px);transition:opacity .55s ease,transform .55s ease}
-.bm-reveal.bm-visible{opacity:1;transform:none}
-.bm-dots{display:flex;gap:6px;align-items:center;margin-top:12px}
-.bm-dot{width:7px;height:7px;border:0;border-radius:20px;padding:0;background:#ffffff80;transition:width .25s,background .25s}
-.bm-dot.active{width:22px;background:#fff}
-.bm-top{position:fixed;right:15px;bottom:88px;z-index:35;width:42px;height:42px;border:0;border-radius:50%;background:#1769e8;color:white;font-size:19px;box-shadow:0 6px 18px #092b6240;opacity:0;pointer-events:none;transform:translateY(8px);transition:.2s}
-.bm-top.show{opacity:1;pointer-events:auto;transform:none}
-@media(max-width:520px){.bm-top{bottom:84px;right:12px}.hero:after{right:-125px}.catstrip{scroll-snap-type:x proximity}.cat{scroll-snap-align:start}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
-
-
-/* Flipkart-inspired BharatMart mobile storefront */
-.bm-flip-style{display:none}
-@media(min-width:700px){
-  body{background:#f1f3f6}
-  main{max-width:1280px;padding:16px 20px}
-  .head,.switcher,.searchrow{max-width:1280px}
-  .grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
-}
-header{background:#2874f0!important}
-.head{max-width:1280px;padding:12px 16px 8px;grid-template-columns:minmax(145px,.7fr) minmax(220px,1.7fr) auto;align-items:center;gap:16px}
-.head>div:first-child{min-width:0}
-.brand{font-size:25px!important;font-style:italic;letter-spacing:-1px;color:#fff}
-.brand span{color:#ffe500}
-.tagline{font-size:10px;letter-spacing:.15px}
-.head-actions{justify-content:flex-end}
-.iconbtn{background:#ffffff18;border:1px solid #ffffff45;border-radius:5px;font-weight:700}
-.searchrow{padding:2px 16px 12px;max-width:1280px}
-.searchrow input{border-radius:3px;padding:12px 15px;box-shadow:0 2px 5px #0002}
-.searchrow button{border-radius:3px;background:#fff;color:#2874f0;padding:0 20px}
-.switcher{max-width:1280px;padding:0 16px 9px}
-.switch{border-radius:3px;padding:7px 13px}
-main{padding-top:12px}
-#homeView .catstrip{background:#fff;border-radius:3px;padding:14px 12px 12px;gap:0;justify-content:space-around;margin-bottom:12px;box-shadow:0 1px 3px #00000012}
-#homeView .cat{flex:1 0 78px;max-width:110px;border:0;border-radius:0;box-shadow:none;padding:5px 4px;background:transparent}
-#homeView .cat .emoji{width:62px;height:62px;border-radius:50%;background:#f5f8ff;font-size:31px;margin-bottom:8px}
-#homeView .cat span:last-child{font-size:12px;color:#212121}
-#homeView .trust-strip{order:4;margin:12px 0}
-#homeView .hero{border-radius:3px;min-height:220px;padding:26px 30px;background:linear-gradient(105deg,#092b62 0%,#1769e8 54%,#71c5ff 100%);box-shadow:none;margin-bottom:12px}
-#homeView .hero h1{font-size:clamp(25px,4vw,38px);font-weight:800}
-#homeView .hero p{font-size:15px}
-#homeView .hero .btn{border-radius:2px;background:#ffe500;color:#172337;padding:11px 22px}
-#homeView .heroart{font-size:76px}
-#homeView .promo-row{margin:12px 0;gap:12px}
-#homeView .promo{border-radius:3px;min-height:105px;border:0;box-shadow:0 1px 4px #00000012}
-#homeView .sectiontitle{background:#fff;padding:16px 16px 12px;margin:12px 0 0;border-bottom:1px solid #eee}
-#homeView .sectiontitle h2{font-size:20px;color:#212121}
-#homeView #productGrid,#homeView #trendingGrid,#homeView #newGrid{background:#fff;padding:12px;gap:12px}
-.card{border-radius:2px;border:1px solid #f0f0f0;box-shadow:none;transition:box-shadow .2s,transform .2s}
-.card:hover{transform:translateY(-3px);box-shadow:0 5px 18px #00000018}
-.productpic{height:175px;border-radius:0;background:#fff}
-.productpic img{padding:12px}
-.cardbody{padding:12px}
-.pname{font-size:13px;color:#212121;height:36px}
-.rating{font-size:11px}
-.price{font-size:18px;color:#212121}
-.cardactions button{border-radius:2px}
-.bottomnav{background:#fff;border-top:1px solid #ddd}
-.navbtn.active{color:#2874f0}
-@media(max-width:699px){
- .head{grid-template-columns:1fr auto;gap:8px;padding:10px 12px 6px}
- .head-actions .iconbtn{font-size:12px;padding:7px 9px}
- .searchrow{padding:2px 12px 10px}
- .switcher{padding:0 12px 8px}
- #homeView .catstrip{justify-content:flex-start;overflow-x:auto}
- #homeView .cat{flex:0 0 78px}
- #homeView .cat .emoji{width:54px;height:54px;font-size:27px}
- #homeView .hero{min-height:174px;padding:17px 16px}
- #homeView .heroart{font-size:44px}
- #homeView .hero h1{font-size:22px}
- #homeView .hero p{font-size:12px}
- #homeView .sectiontitle{padding:13px 10px 10px}
- #homeView .sectiontitle h2{font-size:17px}
- #homeView #productGrid,#homeView #trendingGrid,#homeView #newGrid{padding:9px;gap:8px}
- .productpic{height:140px}
- .cardbody{padding:9px}
-}
-
-</style>
-<link rel="stylesheet" href="flipkart.css?v=8">
-</head>
-<body class="bm-home-active">
-<div class="topnote">🇮🇳 BharatMart · आपकी अपनी शॉपिंग और ग्रोसरी ऐप</div>
-<header>
- <div class="head">
-  <div><div class="brand">Bharat<span>Mart</span> 🛍️</div><div class="tagline">खुशियों की खरीदारी, घर बैठे</div></div>
-  <div class="head-actions"><button class="iconbtn" id="headWish" aria-label="Wishlist">♡ <span id="wishCount">0</span></button></div>
- </div>
- <div class="switcher"><button class="switch active" data-mode="shop">🛍️ BharatMart</button><button class="switch" data-mode="grocery">🥦 Grocery</button></div>
- <div class="bm-location"><span class="bm-location-icon">⌂</span><span><small>डिलीवरी लोकेशन</small><strong>अपना पता चेकआउट पर भरें</strong></span><span class="bm-location-arrow">›</span></div>
- <form class="searchrow" id="searchForm"><input id="searchInput" placeholder="🔍 मोबाइल, स्पीकर, कपड़े और बहुत कुछ खोजें" aria-label="प्रोडक्ट खोजें"><button>खोजें</button></form>
-</header>
-<main>
-<section class="view active" id="homeView">
- <div class="catstrip" id="quickCats"></div>
- <div class="trust-strip"><div class="trust-item"><span>🚚</span>आसान डिलीवरी</div><div class="trust-item"><span>🔒</span>सुरक्षित ऑर्डर</div><div class="trust-item"><span>💙</span>भारत का अपना स्टोर</div></div>
- <section class="hero"><div><h1 id="heroTitle">हर खरीदारी में बचत!</h1><p id="heroText">मोबाइल, फैशन, इलेक्ट्रॉनिक्स और घर का सामान — सब एक जगह।</p><button class="btn" id="heroShop">अभी खरीदारी करें →</button></div><div class="heroart" id="heroArt">🛍️📦</div></section>
- <div class="promo-row"><div class="promo"><div><strong>आज के शानदार ऑफर</strong><small>पसंदीदा चीज़ें खोजें</small></div><div class="big">🏷️</div></div><div class="promo"><div><strong>आपके लिए चुना गया</strong><small>पसंद के अनुसार सुझाव</small></div><div class="big">✨</div></div></div>
- <div class="sectiontitle"><h2 id="recommendTitle">आपके लिए सुझाव</h2><button class="smalllink" id="seeAll">सभी देखें →</button></div>
- <div id="productGrid" class="grid"></div>
- <div class="sectiontitle"><h2>🔥 ट्रेंडिंग प्रोडक्ट</h2></div><div id="trendingGrid" class="grid"></div>
- <div class="sectiontitle"><h2>🆕 नए और लोकप्रिय</h2></div><div id="newGrid" class="grid"></div>
- <div class="footer">© BharatMart · सुरक्षित खरीदारी करें</div>
-</section>
-<section class="view" id="categoriesView">
- <div class="bm-subhead"><button class="bm-back" data-go-home>‹</button><div><small>BHARATMART</small><h2>सभी कैटेगरी</h2></div></div>
- <div id="allCats" class="grid"></div>
-</section>
-<section class="view" id="categoryDetailView">
- <div class="bm-subhead"><button class="bm-back" id="categoryBack">‹</button><div><small>SHOP BY CATEGORY</small><h2 id="categoryPageTitle">कैटेगरी</h2></div></div>
- <div class="bm-category-banner"><span id="categoryPageEmoji">🛍️</span><div><strong id="categoryPageSubtitle">अपनी पसंद के प्रोडक्ट देखें</strong><small id="categoryPageCount">प्रोडक्ट खोजें और चुनें</small></div></div>
- <div class="sortrow"><label for="categoryPageSort">क्रम:</label><select id="categoryPageSort"><option value="recommended">सुझाए गए</option><option value="price-low">कीमत: कम से ज्यादा</option><option value="price-high">कीमत: ज्यादा से कम</option><option value="name">नाम A–Z</option></select></div>
- <div id="categoryPageProducts" class="grid"></div>
-</section>
-<section class="view" id="dealsView"><div class="bm-subhead"><button class="bm-back" data-go-home>‹</button><div><small>BHARATMART SPECIAL</small><h2>बेहतरीन डील</h2></div></div><div class="bm-pagebar"><div><small>BHARATMART SPECIAL</small><h2>आज की बेहतरीन डील्स</h2></div><span>🏷️</span></div><div class="bm-deal-note">लोकप्रिय ऑफर और कम कीमत वाले प्रोडक्ट एक जगह</div><div id="dealsGrid" class="grid bm-deals-grid"></div></section>
 <section class="view" id="profileView">
  <div class="bm-account-head">
   <div><small>MY BHARATMART</small><h2 id="profileName">नमस्ते, ग्राहक!</h2><p id="profileEmail">अपने अकाउंट में लॉगिन करें</p></div>
@@ -209,8 +35,21 @@ main{padding-top:12px}
   <button class="bm-menu-row" data-action="logout"><span>↪</span><span><strong>Logout</strong><small>अपने अकाउंट से बाहर निकलें</small></span><b>›</b></button>
  </section><div class="bm-account-version">BharatMart · सुरक्षित खरीदारी</div>
 </section>
-<section class="view" id="ordersView"><div class="bm-subhead"><button class="bm-back" id="ordersBack">‹</button><div><small>YOUR BHARATMART</small><h2>मेरे ऑर्डर</h2></div></div><div id="myOrdersPage"><div class="empty">आपके ऑर्डर यहाँ दिखेंगे।</div></div></section>
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+<section class="view" id="ordersView"><div class="bm-subhead"><button class="bm-back" id="ordersBack">‹</button><div><small>YOUR BHARATMART</small><h2>मेरे ऑर्डर</h2></div></div><div id="myOrdersPage"><div class="empty">आपके ऑर्डर यहाँ दिखेंगे।</div></div></section>
 <section class="view" id="accountDetailsView">
  <div class="bm-subhead"><button class="bm-back" data-account-back="profileView">‹</button><div><small>MY PROFILE</small><h2>Account Details</h2></div></div>
  <div id="accountDetailsContent"></div>
@@ -265,6 +104,7 @@ main{padding-top:12px}
  <div class="bm-subhead"><button class="bm-back" data-account-back="profileView">‹</button><div><small>BHARATMART FEATURE</small><h2 id="featurePageTitle">Feature</h2></div></div>
  <div id="featurePageContent"></div>
 </section>
+
 
 <section class="view" id="cartView"><div class="bm-subhead"><button class="bm-back" data-go-home>‹</button><div><small>YOUR SHOPPING BAG</small><h2>मेरा कार्ट</h2></div></div><div id="cartPageItems"></div><div id="cartPageSummary"></div></section>
 <section class="view" id="wishlistView"><div class="bm-subhead"><button class="bm-back" data-go-home>‹</button><div><small>SAVED FOR LATER</small><h2>मेरी Wishlist</h2></div></div><div id="wishlistPageItems" class="grid"></div></section>
