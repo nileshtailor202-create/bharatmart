@@ -16,6 +16,31 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/sellers/$(uid)).data.status == 'approved';
     }
 
+    function deliveryApproved(uid) {
+      return exists(/databases/$(database)/documents/deliveryAgents/$(uid))
+        && get(/databases/$(database)/documents/deliveryAgents/$(uid)).data.status == 'approved';
+    }
+
+    match /deliveryAgents/{agentId} {
+      allow create: if signedIn()
+        && request.auth.uid == agentId
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.phone is string
+        && request.resource.data.city is string;
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == agentId);
+      allow update: if isAdmin()
+        || (signedIn()
+          && request.auth.uid == agentId
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'pending'
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'city', 'vehicleType']));
+      allow delete: if isAdmin();
+    }
+
     match /sellers/{sellerId} {
       allow create: if signedIn()
         && request.auth.uid == sellerId
@@ -74,7 +99,9 @@ service cloud.firestore {
 
     match /orders/{orderId} {
       allow read: if isAdmin()
-        || (signedIn() && resource.data.userId == request.auth.uid);
+        || (signedIn() && resource.data.userId == request.auth.uid)
+        || (signedIn() && deliveryApproved(request.auth.uid)
+          && resource.data.deliveryAgentId == request.auth.uid);
 
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
@@ -100,7 +127,15 @@ service cloud.firestore {
           && resource.data.userId == request.auth.uid
           && resource.data.status == 'नया'
           && request.resource.data.status == 'रद्द'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']));
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+        || (signedIn()
+          && deliveryApproved(request.auth.uid)
+          && resource.data.deliveryAgentId == request.auth.uid
+          && resource.data.status in ['प्रोसेसिंग', 'भेज दिया']
+          && request.resource.data.status in ['भेज दिया', 'डिलीवर']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveryNote', 'deliveryUpdatedAt'])
+          && request.resource.data.deliveryNote is string
+          && request.resource.data.deliveryUpdatedAt is timestamp);
       allow delete: if isAdmin();
     }
 
