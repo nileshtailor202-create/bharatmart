@@ -128,4 +128,5 @@ function csv(name,rows){const content=rows.map(r=>r.map(x=>'"'+String(x??"").rep
 $("exportOrders").onclick=()=>csv("bharatmart-orders.csv",[["Order ID","Customer","Phone","Total","Payment","Status"],...orders.map(o=>[o.id,o.customerName,o.phone,o.total,o.paymentMethod,o.status])]);
 $("exportAnalytics").onclick=()=>csv("bharatmart-products.csv",[["Product ID","Name","Category","Price","Stock","Status"],...products.map(p=>[p.id,p.name,p.category,p.price,p.stock,p.status])]);
 firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(gate);
-</script></body></html>
+</script><script src="./admin-delivery.js?v=1"></script>
+</body></html>
