@@ -378,3 +378,15 @@ button:active,.btn:active{transform:scale(.975)}
  .view.active,.card[data-detail] .badge,.bm-big-avatar,#homeView .heroart,#homeView .promo .big,.navbtn.active .ni,.bm-product-main-image img,.order-track-card,.toast.show,.modalback.show .modal{animation:none!important}
  *,*:before,*:after{scroll-behavior:auto!important;transition:none!important}
 }
+
+/* Cart badge and interactive feedback */
+#navCartCount.bm-pop{animation:bmCountPop .36s cubic-bezier(.2,.9,.25,1.4)}
+@keyframes bmCountPop{0%{transform:scale(.55)}55%{transform:scale(1.32)}100%{transform:scale(1)}}
+.brand-logo{animation:bmLogoArrive .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bmLogoArrive{from{opacity:0;transform:translateY(-5px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+.bm-coin-card{cursor:pointer}
+.bm-account-shortcuts button:hover,.bm-finance-item:hover,.bm-menu-row:hover{background:#f7faff}
+.bm-product-gallery{position:relative}
+.bm-product-main-image .badge{animation:bmBadgeShine 3.8s ease-in-out infinite}
+.bm-status-muted{transition:background .2s ease,color .2s ease}
+.bm-address-card:active,.bm-coupon-card:active{transform:scale(.99)}
