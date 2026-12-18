@@ -74,3 +74,18 @@ main{max-width:1280px;padding:12px 16px 90px}
 /* Product reviews */
 .review-panel{margin-top:16px;background:#fff;border:1px solid #e7edf5;border-radius:12px;padding:16px;box-shadow:0 3px 14px #102a5609}
 .review-panel h3{font-size:15px;margin:16px 0 9px}.review-form{display:grid;gap:9px;max-width:560px}.review-form label{font-size:12px;font-weight:800}.review-form select,.review-form textarea{width:100%;border:1px solid #dce4ef;border-radius:8px;padding:10px;background:#fff;color:#172337}.review-form textarea{resize:vertical}.review-form .btn{justify-self:start}.review-item{padding:12px 0;border-bottom:1px solid #edf0f5}.review-item:last-child{border-bottom:0}.review-stars{color:#e9a500;font-size:17px;letter-spacing:2px}.review-item p{font-size:13px;line-height:1.5;margin:5px 0;color:#33445d}.review-item small,.review-note{font-size:11px;color:#68778d}
+
+/* Customer order tracking timeline */
+.order-track-card{background:#fff;border:1px solid #e4eaf2;border-radius:12px;padding:14px;margin:12px 0;box-shadow:0 3px 12px #12294a08}
+.order-track-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid #edf1f6}
+.order-track-head strong{display:block;font-size:13px;color:#172337}.order-track-head small{display:block;color:#758197;font-size:11px;margin-top:4px}
+.track-steps{display:flex;align-items:flex-start;justify-content:space-between;gap:4px;padding:18px 2px 14px;position:relative}
+.track-step{display:flex;flex:1;min-width:0;align-items:center;flex-direction:column;gap:6px;position:relative;text-align:center}
+.track-step:not(:last-child):after{content:"";height:2px;background:#dfe5ed;position:absolute;top:8px;left:calc(50% + 11px);width:calc(100% - 22px)}
+.track-step.done:not(:last-child):after{background:#168c50}
+.track-dot{width:18px;height:18px;border-radius:50%;border:2px solid #cbd4e0;background:#fff;color:#fff;display:grid;place-items:center;font-size:10px;z-index:1}
+.track-step.done .track-dot{background:#168c50;border-color:#168c50}
+.track-step small{font-size:10px;color:#778398;white-space:nowrap}.track-step.done small{color:#168c50;font-weight:700}
+.track-cancel{margin:14px 0;padding:10px;border-radius:8px;background:#fff0f0;color:#b42318;font-size:12px;font-weight:700}
+.order-track-items{font-size:12px;color:#4b5b72;line-height:1.5;margin:4px 0 12px}
+.order-track-meta{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #f0f2f6;font-size:11px;color:#69778c}.order-track-meta strong{font-size:13px;color:#172337}
