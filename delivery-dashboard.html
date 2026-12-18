@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123d86"><title>BharatMart Delivery Partner</title>
+<style>
+:root{font-family:Inter,Arial,sans-serif;color:#19283e;background:#f3f6fb}*{box-sizing:border-box}body{margin:0}header{background:linear-gradient(110deg,#092b62,#2874f0);color:#fff;padding:17px 20px;display:flex;align-items:center;justify-content:space-between;gap:10px}header strong{font-size:20px}header small{display:block;opacity:.8;font-size:11px}.wrap{max-width:1000px;margin:22px auto;padding:0 14px}.panel{background:#fff;border:1px solid #e4eaf2;border-radius:15px;padding:18px;margin:12px 0;box-shadow:0 5px 18px #17345c0b}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.field{display:grid;gap:5px;margin:10px 0}.field label{font-size:12px;font-weight:800}.field input,.field select{width:100%;padding:12px;border:1px solid #d8e1ee;border-radius:9px;background:#fff}.btn{border:0;border-radius:9px;padding:11px 15px;background:#1769e8;color:#fff;font-weight:800;cursor:pointer}.btn.secondary{background:#edf3ff;color:#1769e8}.btn:disabled{opacity:.5}.muted{color:#67768b;font-size:12px;line-height:1.6}.status{padding:12px;border-radius:10px;background:#fff6d9;color:#735600;font-size:13px}.order{border:1px solid #e5ebf3;border-radius:12px;padding:14px;margin:10px 0}.order h3{margin:0 0 8px}.meta{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #eef1f6;font-size:13px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hidden{display:none!important}.topline{display:flex;justify-content:space-between;align-items:center;gap:10px}.tag{background:#eef4ff;color:#185ec5;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:800}@media(max-width:600px){.grid{grid-template-columns:1fr}header{padding:14px}.wrap{margin:12px auto}.panel{padding:14px}}
+</style>
+</head>
+<body>
+<header><div><strong>🇮🇳 BharatMart</strong><small>Delivery Partner Hub</small></div><button class="btn secondary hidden" id="logoutBtn">Logout</button></header>
+<main class="wrap">
+<section id="authPanel" class="panel">
+<h2>Delivery Partner Login</h2><p class="muted">पहले से registered delivery partner अपने Firebase Email/Password से login करें। नया partner आवेदन भी यहीं से कर सकता है।</p>
+<form id="loginForm"><div class="field"><label>Email</label><input id="email" type="email" required autocomplete="username"></div><div class="field"><label>Password</label><input id="password" type="password" minlength="6" required autocomplete="current-password"></div><div class="actions"><button class="btn">Login</button><button class="btn secondary" type="button" id="showApply">नया आवेदन</button></div></form><p id="authMessage" class="muted"></p>
+</section>
+<section id="applyPanel" class="panel hidden">
+<div class="topline"><h2>Delivery Partner आवेदन</h2><button class="btn secondary" id="backLogin" type="button">Back</button></div>
+<form id="applyForm">
+<div class="grid"><div class="field"><label>पूरा नाम</label><input id="agentName" required maxlength="80"></div><div class="field"><label>मोबाइल नंबर</label><input id="agentPhone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"></div><div class="field"><label>शहर</label><input id="agentCity" required maxlength="60"></div><div class="field"><label>वाहन</label><select id="vehicleType"><option value="Bike">Bike</option><option value="Scooter">Scooter</option><option value="Cycle">Cycle</option><option value="Other">Other</option></select></div></div>
+<div class="field"><label>Email</label><input id="applyEmail" type="email" required></div><div class="field"><label>Password (कम से कम 6 अक्षर)</label><input id="applyPassword" type="password" minlength="6" required></div>
+<button class="btn">आवेदन भेजें</button></form><p class="muted">आवेदन पहले Pending रहेगा। Admin approval के बाद ही assigned deliveries दिखाई देंगी।</p>
+</section>
+<section id="pendingPanel" class="panel hidden"><h2>आवेदन की स्थिति</h2><div id="pendingStatus" class="status">जाँच जारी है…</div><p class="muted">Admin approval के बाद assigned orders इस पोर्टल में दिखेंगे।</p><button class="btn secondary" id="refreshBtn">Refresh</button></section>
+<section id="dashboardPanel" class="hidden">
+<div class="panel topline"><div><h2 style="margin:0">My Deliveries</h2><p id="agentInfo" class="muted"></p></div><span class="tag" id="orderCount">0 Orders</span></div>
+<div id="ordersList" class="panel"><p class="muted">Assigned deliveries लोड हो रही हैं…</p></div>
+</section>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomain:"bharatmart-26a2f.firebaseapp.com",projectId:"bharatmart-26a2f",storageBucket:"bharatmart-26a2f.firebasestorage.app",messagingSenderId:"858559088379",appId:"1:858559088379:web:66ee91a3b6a2f97659d25e"};
+firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
+const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+let currentUser=null,agent=null;
+function show(which){["authPanel","applyPanel","pendingPanel","dashboardPanel"].forEach(id=>$(id).classList.toggle("hidden",id!==which));$("logoutBtn").classList.toggle("hidden",!currentUser)}
+function message(s){$("authMessage").textContent=s}
+$("showApply").onclick=()=>{show("applyPanel");$("applyEmail").value=$("email").value};
+$("backLogin").onclick=()=>show("authPanel");
+$("loginForm").onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);message("")}catch(err){message("Login नहीं हुआ: "+err.message)}};
+$("applyForm").onsubmit=async e=>{e.preventDefault();const email=$("applyEmail").value.trim(),password=$("applyPassword").value,name=$("agentName").value.trim(),phone=$("agentPhone").value.trim(),city=$("agentCity").value.trim(),vehicleType=$("vehicleType").value;if(!/^[0-9]{10}$/.test(phone))return alert("10 अंकों का मोबाइल नंबर भरें।");try{let cred;try{cred=await auth.createUserWithEmailAndPassword(email,password)}catch(err){if(err.code==="auth/email-already-in-use"){cred=await auth.signInWithEmailAndPassword(email,password)}else throw err}await db.collection("deliveryAgents").doc(cred.user.uid).set({uid:cred.user.uid,email,name,phone,city,vehicleType,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("applyForm").reset();message("आवेदन भेज दिया गया है। Admin approval बाकी है।");}catch(err){alert("आवेदन सेव नहीं हुआ: "+err.message)}};
+$("logoutBtn").onclick=()=>auth.signOut();
+$("refreshBtn").onclick=loadAgent;
+async function loadAgent(){
+ if(!currentUser)return;try{const snap=await db.collection("deliveryAgents").doc(currentUser.uid).get();if(!snap.exists){show("applyPanel");$("applyEmail").value=currentUser.email||"";return}agent=snap.data();if(agent.status!=="approved"){show("pendingPanel");$("pendingStatus").textContent="Status: "+(agent.status||"pending")+" · Admin approval के बाद काम शुरू होगा।";return}show("dashboardPanel");$("agentInfo").textContent=(agent.name||"Delivery Partner")+" · "+(agent.city||"");const q=await db.collection("orders").where("deliveryAgentId","==",currentUser.uid).get();const orders=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));$("orderCount").textContent=orders.length+" Orders";$("ordersList").innerHTML=orders.map(o=>{const items=(o.items||[]).map(x=>esc(x.name)+" × "+Number(x.quantity||1)).join("<br>");const next=o.status==="डिलीवर"?"":o.status==="भेज दिया"?"डिलीवर":"भेज दिया";return '<article class="order"><div class="topline"><h3>Order #'+esc(o.id.slice(0,9).toUpperCase())+'</h3><span class="tag">'+esc(o.status||"नया")+'</span></div><div class="meta"><span>Customer</span><strong>'+esc(o.customerName||"—")+'</strong></div><div class="meta"><span>Phone</span><strong>'+esc(o.phone||"—")+'</strong></div><div class="meta"><span>Address</span><strong>'+esc(o.address||"—")+', '+esc(o.pincode||"")+'</strong></div><div class="meta"><span>Items</span><strong>'+items+'</strong></div><div class="meta"><span>Payment</span><strong>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</strong></div>'+(o.trackingId?'<div class="meta"><span>Tracking ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(next?'<div class="actions"><button class="btn" data-update-status="'+esc(o.id)+'" data-next-status="'+next+'">Mark '+next+'</button></div>':'<p class="status">Delivery complete</p>')+'</article>'}).join("")||'<div class="status">अभी कोई delivery assign नहीं हुई है। Admin से संपर्क करें।</div>';}catch(err){show("pendingPanel");$("pendingStatus").textContent="डेटा नहीं खुला: "+err.message}}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-update-status]");if(!b)return;b.disabled=true;try{await db.collection("orders").doc(b.dataset.updateStatus).update({status:b.dataset.nextStatus,deliveryNote:b.dataset.nextStatus==="डिलीवर"?"Delivered by partner":"Shipment handed to customer route",deliveryUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadAgent()}catch(err){b.disabled=false;alert("Status update नहीं हुआ: "+err.message)}});
+auth.onAuthStateChanged(async user=>{currentUser=user;if(!user){agent=null;show("authPanel");return}await loadAgent()});
+</script>
+</body></html>
