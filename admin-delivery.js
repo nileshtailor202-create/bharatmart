@@ -28,7 +28,7 @@ function renderAssignments(){
  if(!choices.length)el.insertAdjacentHTML("afterbegin",'<div class="notice">पहले कम से कम एक Delivery Partner application approve करें।</div>');
 }
 async function load(){
- if(!window.auth||!window.db||!isAdminUser(auth.currentUser))return;
+ if(typeof auth==="undefined"||typeof db==="undefined"||!isAdminUser(auth.currentUser))return;
  addUI();
  try{
   const [a,o]=await Promise.all([db.collection("deliveryAgents").get(),db.collection("orders").orderBy("createdAt","desc").limit(300).get()]);
@@ -47,5 +47,5 @@ document.addEventListener("click",async e=>{
   await load();
  }catch(err){alert("बदलाव सेव नहीं हुआ: "+err.message)}
 });
-if(window.auth&&auth.onAuthStateChanged)auth.onAuthStateChanged(user=>{if(isAdminUser(user))load()});
+if(typeof auth!=="undefined"&&auth.onAuthStateChanged)auth.onAuthStateChanged(user=>{if(isAdminUser(user))load()});
 })();
