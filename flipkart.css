@@ -270,3 +270,10 @@ body:not(.bm-home-active) main{padding-top:0}
 #cartCount{display:none!important}
 @media(max-width:520px){#allCats .cat{min-height:132px}#allCats .cat .emoji{height:85px;font-size:50px}#categoryPageProducts{gap:8px;padding:8px}#categoryPageProducts .productpic{height:130px}.bm-subhead{min-height:59px}.bottomnav{left:10px;right:10px}}
 @media(min-width:700px){#allCats{grid-template-columns:repeat(4,minmax(0,1fr));max-width:1000px}#categoryPageProducts{grid-template-columns:repeat(4,minmax(0,1fr))}#profileView{max-width:850px;margin:0 auto}}
+
+/* Dedicated order history page */
+#ordersView{padding:0 9px 18px}
+#ordersView .bm-subhead{margin:0 -9px 10px}
+#myOrdersPage{padding:0 1px}
+#ordersView .order-track-card{border-radius:10px;padding:13px;margin:10px 0;background:#fff}
+#ordersView .cancel-order-btn{margin-top:10px;border-radius:7px}
