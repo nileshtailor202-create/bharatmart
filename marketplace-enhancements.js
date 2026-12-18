@@ -160,9 +160,12 @@
         ["🏪","Seller Zone","Start selling on BharatMart","sellerView"],
         ["🛡️","Admin Panel","Marketplace controls","adminView"],
         ["🪙","Wallet & Rewards","Wallet and reward information","walletView"],
+        ["🚚","Delivery Partner","Delivery agent login and assigned orders","deliveryPortal"],
       ];
       $("bmFeaturesContent").innerHTML = '<div class="bm-feature-tiles">' + tiles.map(([icon,title,desc,target]) =>
-        '<button class="bm-feature-tile" type="button" data-bm-go="' + target + '"><span>' + icon + '</span><strong>' + title + '</strong><small>' + desc + '</small></button>'
+        target === "deliveryPortal"
+          ? '<a class="bm-feature-tile" href="./delivery-dashboard.html"><span>' + icon + '</span><strong>' + title + '</strong><small>' + desc + '</small></a>'
+          : '<button class="bm-feature-tile" type="button" data-bm-go="' + target + '"><span>' + icon + '</span><strong>' + title + '</strong><small>' + desc + '</small></button>'
       ).join("") + '</div>';
       $("bmFeaturesContent").dataset.ready = "1";
     }
