@@ -543,9 +543,19 @@ $("addProductForm").onsubmit=async e=>{e.preventDefault();if(!isAdmin())return t
 document.addEventListener("click",async e=>{let d=e.target.closest("[data-delete]");if(!d)return;if(!isAdmin())return toast("Admin अनुमति नहीं");if(!confirm("यह प्रोडक्ट हटाएँ?"))return;try{await db.collection("products").doc(d.dataset.delete).delete();products=products.filter(p=>p.id!==d.dataset.delete);renderAll();renderAdminProducts();toast("प्रोडक्ट हट गया")}catch(err){toast("हटा नहीं: "+err.message)}});
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-save-tracking]");if(!b)return;if(!isAdmin())return toast("Admin अनुमति नहीं");const id=b.dataset.saveTracking,input=document.querySelector('[data-tracking-input="'+id+'"]'),trackingId=(input?.value||"").trim();if(!trackingId)return toast("कूरियर ट्रैकिंग नंबर भरें");b.disabled=true;try{await db.collection("orders").doc(id).update({trackingId});toast("ट्रैकिंग नंबर सेव हो गया");await renderAdminOrders()}catch(err){b.disabled=false;toast("ट्रैकिंग सेव नहीं हुई: "+err.message)}});
 document.addEventListener("change",async e=>{let s=e.target.closest("[data-order]");if(!s)return;if(!isAdmin())return toast("Admin अनुमति नहीं");s.disabled=true;try{await db.collection("orders").doc(s.dataset.order).update({status:s.value});toast("ऑर्डर स्टेटस अपडेट हुआ");await renderAdminOrders()}catch(err){toast("अपडेट नहीं हुआ: "+err.message);s.disabled=false}});
-function loadProducts(){let query=isAdmin()?db.collection("products"):db.collection("products").where("status","==","approved");return query.get().then(s=>{let cloud=s.docs.map(d=>({id:d.id,...d.data()}));products=[...cloud,...demo];renderAll();renderWishlistPage();renderCartPage();renderRecentProducts();if(isAdmin())renderAdminProducts()}).catch(e=>{console.warn(e);products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("डेमो प्रोडक्ट दिख रहे हैं; Firebase उत्पाद लोड नहीं हुए")})}
+function loadProducts(){let query=isAdmin()?db.collection("products"):db.collection("products").where("status","==","approved");return query.get().then(s=>{let cloud=s.docs.map(d=>({id:d.id,...d.data()}));products=[...cloud,...demo];renderAll();if(category)renderCategoryPage();renderWishlistPage();renderCartPage();renderRecentProducts();if(isAdmin())renderAdminProducts()}).catch(e=>{console.warn(e);products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("डेमो प्रोडक्ट दिख रहे हैं; Firebase उत्पाद लोड नहीं हुए")})}
 try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();fbReady=true;auth.onAuthStateChanged(async u=>{currentUser=u;renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
 updateCounts();renderAll();renderCartPage();renderWishlistPage();
+// SEO category deep links: open the matching live category inside the storefront.
+const categorySlugs={mobile:"मोबाइल",electronics:"इलेक्ट्रॉनिक्स",fashion:"फैशन","home-kitchen":"घर और किचन",beauty:"ब्यूटी",grocery:"Grocery",toys:"खिलौने"};
+const requestedCategory=new URLSearchParams(location.search).get("category");
+if(requestedCategory&&categorySlugs[requestedCategory]){
+  category=categorySlugs[requestedCategory];
+  mode=category==="Grocery"?"grocery":"shop";
+  document.querySelectorAll(".switch").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));
+  renderCategoryPage();
+  showView("categoryDetailView");
+}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(e=>console.log("SW",e)));
 </script>
 
