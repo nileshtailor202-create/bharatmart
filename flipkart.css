@@ -89,3 +89,35 @@ main{max-width:1280px;padding:12px 16px 90px}
 .track-cancel{margin:14px 0;padding:10px;border-radius:8px;background:#fff0f0;color:#b42318;font-size:12px;font-weight:700}
 .order-track-items{font-size:12px;color:#4b5b72;line-height:1.5;margin:4px 0 12px}
 .order-track-meta{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-top:1px solid #f0f2f6;font-size:11px;color:#69778c}.order-track-meta strong{font-size:13px;color:#172337}
+
+
+/* v3 storefront polish: clearer hierarchy, touch targets and small-screen product cards */
+:root{color-scheme:light}
+button{ -webkit-tap-highlight-color:transparent }
+#homeView .catstrip{overscroll-behavior-x:contain}
+#homeView .cat{min-height:88px}
+#homeView .cat:focus-visible,.navbtn:focus-visible,.cardactions button:focus-visible{outline:3px solid #ffdf36;outline-offset:2px}
+#homeView .hero{position:relative;isolation:isolate;overflow:hidden}
+#homeView .hero:after{content:"";position:absolute;z-index:-1;width:250px;height:250px;right:-75px;top:-130px;border:28px solid #ffffff14;border-radius:50%;box-shadow:0 0 0 28px #ffffff0a}
+#homeView .heroart{filter:drop-shadow(0 8px 8px #061d4a35);animation:bmHeroFloat 3.6s ease-in-out infinite}
+@keyframes bmHeroFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-7px) rotate(3deg)}}
+#homeView .promo{position:relative;overflow:hidden}
+#homeView .promo .big{transition:transform .25s ease}
+#homeView .promo:active .big{transform:scale(1.14) rotate(-5deg)}
+#homeView .sectiontitle h2{font-weight:800}
+.card{overflow:hidden}
+.card .heart{z-index:2;box-shadow:0 1px 5px #0002}
+.cardactions button{min-height:36px;font-weight:800}
+.bottomnav{padding-bottom:calc(6px + env(safe-area-inset-bottom))}
+@media(max-width:520px){
+  #homeView .catstrip{margin-left:-1px;margin-right:-1px}
+  #homeView .hero{border-radius:4px}
+  #homeView .heroart{font-size:40px}
+  #homeView .promo{min-height:88px;padding:10px}
+  #homeView .promo strong{font-size:12px}
+  #homeView .promo small{font-size:10px}
+  .card .productpic{height:132px}
+  .card .pname{min-height:34px}
+  .cardactions button{font-size:10px;min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){#homeView .heroart{animation:none}}
