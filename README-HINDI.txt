@@ -72,3 +72,13 @@ CURRENT INTEGRATION LIMITS:
 - Product comparison और price filters storefront catalog पर काम करते हैं। Demo products sample हैं; demo items से वास्तविक orders नहीं बनते।
 - CSV bulk import केवल logged-in और Admin-approved Seller account से किया जा सकता है।
 - Delivery Partner approval/assignment के लिए ऊपर दी गई नई Firestore Rules publish करना जरूरी है। Repository में rules file बदलने से Firebase Console के live rules अपने-आप publish नहीं होते।
+
+
+EXPERIENCE UPGRADE (December 2026)
+- Storefront में persistent Dark/Light Mode, branded splash screen और supported browser में PWA Install button जोड़ा गया।
+- Help Centre में Customer Support Ticket और Returns page में delivered order आधारित Return Request जोड़ा गया।
+- Admin Dashboard में Support & Returns tab जोड़ा गया जहाँ status बदला जा सकता है और customer reply सेव किया जा सकता है।
+- इन दो workflows के लिए firestore.rules में supportTickets और returnRequests की owner/admin scoped security rules जोड़ी गई हैं।
+- IMPORTANT: Firebase Console > Firestore Database > Rules में repository की नई firestore.rules file paste करके Publish करना जरूरी है। GitHub पर rules file बदलने से Firebase के live rules अपने-आप नहीं बदलते।
+- Dark/Light Mode preference storefront, Admin Dashboard और Seller Dashboard में साझा रहती है।
+- ऑनलाइन पेमेंट अभी भी चालू नहीं है; checkout Cash on Delivery तक सीमित है और payment gateway + trusted server setup आवश्यक है।
