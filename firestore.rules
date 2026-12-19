@@ -177,6 +177,55 @@ service cloud.firestore {
         || (signedIn() && resource.data.userId == request.auth.uid);
     }
 
+    match /supportTickets/{ticketId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'name', 'email', 'topic', 'orderId', 'message', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['userId', 'name', 'email', 'topic', 'orderId', 'message', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.topic is string
+        && request.resource.data.orderId is string
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10
+        && request.resource.data.message.size() <= 1500
+        && request.resource.data.status == 'open'
+        && request.resource.data.createdAt is timestamp;
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt'])
+        && request.resource.data.status in ['open', 'in_progress', 'resolved']
+        && request.resource.data.updatedAt is timestamp
+        && (!('adminReply' in request.resource.data) || (request.resource.data.adminReply is string && request.resource.data.adminReply.size() <= 1500));
+      allow delete: if isAdmin();
+    }
+
+    match /returnRequests/{requestId} {
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'name', 'email', 'orderId', 'reason', 'message', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['userId', 'name', 'email', 'orderId', 'reason', 'message', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.email is string
+        && request.resource.data.orderId is string
+        && request.resource.data.reason is string
+        && request.resource.data.message is string
+        && request.resource.data.message.size() >= 10
+        && request.resource.data.message.size() <= 1200
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt is timestamp
+        && exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.userId == request.auth.uid
+        && get(/databases/$(database)/documents/orders/$(request.resource.data.orderId)).data.status == 'डिलीवर';
+      allow read: if isAdmin() || (signedIn() && resource.data.userId == request.auth.uid);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected', 'completed']
+        && request.resource.data.updatedAt is timestamp
+        && (!('adminReply' in request.resource.data) || (request.resource.data.adminReply is string && request.resource.data.adminReply.size() <= 1500));
+      allow delete: if isAdmin();
+    }
+
     // Everything not explicitly allowed above is denied.
     match /{document=**} {
       allow read, write: if false;
