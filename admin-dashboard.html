@@ -17,6 +17,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 @media(max-width:950px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.topbar{padding:0 13px;height:58px}.brand{font-size:16px}.shell{display:block}.sidebar{position:sticky;top:58px;height:auto;padding:8px;background:#fff;z-index:9;border-bottom:1px solid var(--line)}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px;font-size:12px}.nav small{display:none}main{padding:15px 11px}.pagehead h1{font-size:21px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.module-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.span2{grid-column:auto}.login-card{padding:21px}}
 </style>
+<link rel="stylesheet" href="./bharatmart-dashboard.css?v=1">
 </head>
 <body>
 <div id="login" class="login-wrap"><form id="loginForm" class="login-card"><h1>Bharat<span>Mart</span></h1><h2>Admin Login</h2><p class="muted">सिर्फ अधिकृत Admin अकाउंट से प्रवेश करें।</p><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div><button class="btn" style="width:100%">Secure Login</button><p id="loginMsg" class="muted"></p><a href="./" class="muted">← BharatMart पर वापस जाएँ</a></form></div>
@@ -30,6 +31,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <button data-tab="orders">▤ Orders<small>Fulfilment control</small></button>
 <button data-tab="analytics">▥ Analytics<small>Sales & export</small></button>
 <button data-tab="modules">⚙ Advanced modules<small>Integrations & setup</small></button>
+<button data-tab="support">🎧 Support & Returns<small>Customer requests</small></button>
 </nav></aside>
 <main>
 <section id="overview" class="section active">
@@ -86,13 +88,27 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <div class="module"><strong>🔔 Notifications</strong><p>Push, SMS, email and event-based alerts.</p><span class="pill warn">Messaging provider required</span></div>
 </div>
 </section>
+<section id="support" class="section">
+ <div class="pagehead"><div><h1>Support & Returns</h1><p>ग्राहकों की शिकायतें और रिटर्न अनुरोध संभालें।</p></div><button class="btn secondary" id="refreshSupport">↻ Refresh</button></div>
+ <div id="supportRulesNotice" class="notice hidden">Support और Return Requests चालू करने के लिए repository की नई firestore.rules को Firebase Console में Publish करना जरूरी है।</div>
+ <div class="panel">
+  <h3>Customer Support Tickets</h3>
+  <div class="toolbar"><input id="supportSearch" placeholder="ग्राहक, ईमेल या Ticket खोजें"><select id="supportFilter"><option value="all">सभी स्थिति</option><option value="open">Open</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></div>
+  <div class="table-wrap"><table><thead><tr><th>Ticket</th><th>Customer</th><th>Issue</th><th>Message</th><th>Status / Reply</th></tr></thead><tbody id="supportRows"><tr><td colspan="5" class="empty">लोड हो रहा है…</td></tr></tbody></table></div>
+ </div>
+ <div class="panel" style="margin-top:14px">
+  <h3>Return Requests</h3>
+  <div class="table-wrap"><table><thead><tr><th>Request / Order</th><th>Customer</th><th>Reason</th><th>Details</th><th>Status</th></tr></thead><tbody id="returnRows"><tr><td colspan="5" class="empty">लोड हो रहा है…</td></tr></tbody></table></div>
+ </div>
+</section>
+</section>
 </main></div></div>
 <div id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomain:"bharatmart-26a2f.firebaseapp.com",projectId:"bharatmart-26a2f",storageBucket:"bharatmart-26a2f.firebasestorage.app",messagingSenderId:"858559088379",appId:"1:858559088379:web:66ee91a3b6a2f97659d25e"};
 const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
-let auth,db,products=[],sellers=[],orders=[];
+let auth,db,products=[],sellers=[],orders=[],supportTickets=[],returnRequests=[],supportRulesReady=true;
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN"), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display="none",2800)}
 function statusPill(s){const v=String(s||"pending");const cls=v==="approved"||v==="डिलीवर"?"good":v==="rejected"||v==="रद्द"?"bad":"warn";return '<span class="pill '+cls+'">'+esc(v)+'</span>'}
@@ -105,8 +121,15 @@ async function gate(user){if(user&&user.uid===ADMIN_UID){$("login").style.displa
 async function safeGet(collection,query){try{return await query.get()}catch(e){console.warn(collection,e);return null}}
 async function loadAll(){
  $("pendingSummary").textContent="डेटा लोड हो रहा है…";
- const [p,s,o]=await Promise.all([safeGet("products",db.collection("products")),safeGet("sellers",db.collection("sellers")),safeGet("orders",db.collection("orders").orderBy("createdAt","desc").limit(300))]);
+ const [p,s,o,t,r]=await Promise.all([
+  safeGet("products",db.collection("products")),
+  safeGet("sellers",db.collection("sellers")),
+  safeGet("orders",db.collection("orders").orderBy("createdAt","desc").limit(300)),
+  safeGet("supportTickets",db.collection("supportTickets").orderBy("createdAt","desc").limit(250)),
+  safeGet("returnRequests",db.collection("returnRequests").orderBy("createdAt","desc").limit(250))
+ ]);
  products=p?p.docs.map(d=>({id:d.id,...d.data()})):[];sellers=s?s.docs.map(d=>({id:d.id,...d.data()})):[];orders=o?o.docs.map(d=>({id:d.id,...d.data()})):[];
+ supportTickets=t?t.docs.map(d=>({id:d.id,...d.data()})):[];returnRequests=r?r.docs.map(d=>({id:d.id,...d.data()})):[];supportRulesReady=!!t&&!!r;
  renderAll();
 }
 function renderAll(){
@@ -114,19 +137,43 @@ function renderAll(){
  const total=orders.reduce((n,x)=>n+(x.status==="रद्द"?0:Number(x.total||0)),0);$("statRevenue").textContent=money(total);
  $("pendingSummary").innerHTML='<p>Seller approvals: <b>'+sellers.filter(x=>x.status==="pending").length+'</b></p><p>Product approvals: <b>'+products.filter(x=>x.status==="pending").length+'</b></p><p>New orders: <b>'+orders.filter(x=>x.status==="नया").length+'</b></p>';
  $("anApproved").textContent=products.filter(x=>x.status==="approved").length;$("anPending").textContent=products.filter(x=>x.status==="pending").length;$("anCancelled").textContent=orders.filter(x=>x.status==="रद्द").length;$("anAov").textContent=money(orders.length?orders.reduce((n,x)=>n+Number(x.total||0),0)/orders.length:0);
- renderBars();renderProducts();renderSellers();renderOrders();
+ renderBars();renderProducts();renderSellers();renderOrders();renderSupport();
 }
 function renderBars(){const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}const counts=days.map(d=>orders.filter(o=>{const t=o.createdAt?.toDate?.();return t&&t.toDateString()===d.toDateString()}).length);const max=Math.max(1,...counts);$("orderBars").innerHTML=counts.map((n,i)=>'<div class="bar" style="height:'+Math.max(5,n/max*100)+'%"><span>'+days[i].toLocaleDateString("en-IN",{weekday:"short"})+'</span></div>').join("")}
 function renderProducts(){const q=$("productSearch").value.toLowerCase(),f=$("productFilter").value;const rows=products.filter(p=>(f==="all"||p.status===f)&&(!q||(p.name+" "+p.category).toLowerCase().includes(q)));$("productRows").innerHTML=rows.map(p=>'<tr><td><b>'+esc(p.name||"Product")+'</b><br><span class="muted">#'+esc(p.id.slice(0,8))+'</span></td><td>'+esc(p.category||"—")+'</td><td>'+money(p.price)+'</td><td>'+Number(p.stock||0)+'</td><td>'+statusPill(p.status)+'</td><td><div class="actions">'+(p.status!=="approved"?'<button class="btn" data-approve-product="'+esc(p.id)+'">Approve</button>':'')+(p.status!=="rejected"?'<button class="btn secondary" data-reject-product="'+esc(p.id)+'">Reject</button>':'')+'<button class="btn danger" data-delete-product="'+esc(p.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="6" class="empty">कोई Product नहीं मिला।</td></tr>'}
 function renderSellers(){const q=$("sellerSearch").value.toLowerCase(),f=$("sellerFilter").value;const rows=sellers.filter(s=>(f==="all"||s.status===f)&&(!q||((s.name||s.shopName||"")+" "+(s.email||"")).toLowerCase().includes(q)));$("sellerRows").innerHTML=rows.map(s=>'<tr><td><b>'+esc(s.name||s.shopName||"Seller")+'</b><br><span class="muted">#'+esc(s.id.slice(0,8))+'</span></td><td>'+esc(s.email||"—")+'</td><td>'+esc(s.phone||"—")+' / '+esc(s.city||"—")+'</td><td>'+statusPill(s.status)+'</td><td><div class="actions">'+(s.status!=="approved"?'<button class="btn" data-approve-seller="'+esc(s.id)+'">Approve</button>':'')+(s.status!=="rejected"?'<button class="btn secondary" data-reject-seller="'+esc(s.id)+'">Reject</button>':'')+'</div></td></tr>').join("")||'<tr><td colspan="5" class="empty">कोई Seller नहीं मिला।</td></tr>'}
 function renderOrders(){const q=$("orderSearch").value.toLowerCase(),f=$("orderFilter").value;const rows=orders.filter(o=>(f==="all"||o.status===f)&&(!q||(o.id+" "+(o.customerName||"")+" "+(o.phone||"")).toLowerCase().includes(q)));$("orderRows").innerHTML=rows.map(o=>'<tr><td><b>#'+esc(o.id.slice(0,9))+'</b><br><span class="muted">'+(o.createdAt?.toDate?.().toLocaleDateString("en-IN")||"")+'</span></td><td>'+esc(o.customerName||"Customer")+'<br>'+esc(o.phone||"")+'</td><td>'+((o.items||[]).map(x=>esc(x.name)+" × "+Number(x.quantity||1)).join("<br>"))+'</td><td><b>'+money(o.total)+'</b></td><td>'+esc(o.paymentMethod||"COD")+'<br>'+esc(o.paymentStatus||"Pending")+'</td><td><select data-order-status="'+esc(o.id)+'"><option '+(o.status==="नया"?"selected":"")+' value="नया">नया</option><option '+(o.status==="प्रोसेसिंग"?"selected":"")+' value="प्रोसेसिंग">प्रोसेसिंग</option><option '+(o.status==="भेज दिया"?"selected":"")+' value="भेज दिया">भेज दिया</option><option '+(o.status==="डिलीवर"?"selected":"")+' value="डिलीवर">डिलीवर</option><option '+(o.status==="रद्द"?"selected":"")+' value="रद्द">रद्द</option></select></td><td><input style="width:130px;padding:7px;border:1px solid #d9e1ed;border-radius:7px" data-track="'+esc(o.id)+'" value="'+esc(o.trackingId||"")+'" placeholder="Tracking ID"><button class="btn secondary" data-save-track="'+esc(o.id)+'" style="margin-top:5px">Save</button></td></tr>').join("")||'<tr><td colspan="7" class="empty">कोई Order नहीं मिला।</td></tr>'}
+function renderSupport(){
+ const notice=$("supportRulesNotice");if(notice)notice.classList.toggle("hidden",supportRulesReady);
+ const q=($("supportSearch")?.value||"").toLowerCase(),f=$("supportFilter")?.value||"all";
+ const tickets=supportTickets.filter(t=>(f==="all"||t.status===f)&&(!q||[t.id,t.name,t.email,t.topic,t.orderId,t.message].join(" ").toLowerCase().includes(q)));
+ $("supportRows").innerHTML=tickets.map(t=>'<tr><td><b>#'+esc(t.id.slice(0,9))+'</b><br><small>'+((t.createdAt?.toDate?.().toLocaleString("en-IN"))||"")+'</small></td><td>'+esc(t.name||"Customer")+'<br>'+esc(t.email||"")+'</td><td>'+esc(t.topic||"—")+(t.orderId?'<br><small>Order: '+esc(t.orderId)+'</small>':'')+'</td><td>'+esc(t.message||"")+'</td><td><select data-support-status="'+esc(t.id)+'"><option value="open" '+(t.status==="open"?"selected":"")+'>Open</option><option value="in_progress" '+(t.status==="in_progress"?"selected":"")+'>In progress</option><option value="resolved" '+(t.status==="resolved"?"selected":"")+'>Resolved</option></select><textarea data-support-reply="'+esc(t.id)+'" rows="2" placeholder="Admin reply">'+esc(t.adminReply||"")+'</textarea><button class="btn secondary" data-save-support-reply="'+esc(t.id)+'">Reply Save</button></td></tr>').join("")||'<tr><td colspan="5" class="empty">कोई Support Ticket नहीं मिला।</td></tr>';
+ $("returnRows").innerHTML=returnRequests.map(r=>'<tr><td><b>#'+esc(r.id.slice(0,9))+'</b><br><small>Order: '+esc(r.orderId||"—")+'</small></td><td>'+esc(r.name||"Customer")+'<br>'+esc(r.email||"")+'</td><td>'+esc(r.reason||"—")+'</td><td>'+esc(r.message||"")+'</td><td><select data-return-status="'+esc(r.id)+'"><option value="pending" '+(r.status==="pending"?"selected":"")+'>Pending</option><option value="approved" '+(r.status==="approved"?"selected":"")+'>Approved</option><option value="rejected" '+(r.status==="rejected"?"selected":"")+'>Rejected</option><option value="completed" '+(r.status==="completed"?"selected":"")+'>Completed</option></select></td></tr>').join("")||'<tr><td colspan="5" class="empty">कोई Return Request नहीं है।</td></tr>';
+}
 $("productForm").onsubmit=async e=>{e.preventDefault();const price=Number($("pPrice").value),mrp=Number($("pMrp").value)||price;if(price<=0||mrp<price)return toast("MRP, selling price से कम नहीं हो सकती।");try{await db.collection("products").add({name:$("pName").value.trim(),category:$("pCategory").value,price,mrp,oldPrice:mrp,stock:Number($("pStock").value)||0,emoji:$("pEmoji").value.trim()||"📦",imageUrl:$("pImage").value.trim(),status:"approved",createdAt:firebase.firestore.FieldValue.serverTimestamp()});e.target.reset();toast("Product जोड़ दिया गया");await loadAll()}catch(err){toast("Product सेव नहीं हुआ: "+err.message)}};
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-approve-product],[data-reject-product],[data-delete-product],[data-approve-seller],[data-reject-seller],[data-save-track]");if(!b)return;try{if(b.dataset.approveProduct)await db.collection("products").doc(b.dataset.approveProduct).update({status:"approved",reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});if(b.dataset.rejectProduct)await db.collection("products").doc(b.dataset.rejectProduct).update({status:"rejected",reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});if(b.dataset.deleteProduct){if(!confirm("यह Product स्थायी रूप से हटाएँ?"))return;await db.collection("products").doc(b.dataset.deleteProduct).delete()}if(b.dataset.approveSeller)await db.collection("sellers").doc(b.dataset.approveSeller).update({status:"approved",reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});if(b.dataset.rejectSeller)await db.collection("sellers").doc(b.dataset.rejectSeller).update({status:"rejected",reviewedAt:firebase.firestore.FieldValue.serverTimestamp(),reviewedBy:auth.currentUser.uid});if(b.dataset.saveTrack){const id=b.dataset.saveTrack;const input=document.querySelector('[data-track="'+id+'"]');await db.collection("orders").doc(id).update({trackingId:input.value.trim()})}toast("बदलाव सेव हो गया");await loadAll()}catch(err){toast("बदलाव नहीं हुआ: "+err.message)}});
 document.addEventListener("change",async e=>{const s=e.target.closest("[data-order-status]");if(!s)return;try{await db.collection("orders").doc(s.dataset.orderStatus).update({status:s.value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast("Order status अपडेट हुआ");await loadAll()}catch(err){toast("Order update नहीं हुआ: "+err.message)}});
-["productSearch","productFilter"].forEach(id=>$(id).addEventListener("input",renderProducts));["sellerSearch","sellerFilter"].forEach(id=>$(id).addEventListener("input",renderSellers));["orderSearch","orderFilter"].forEach(id=>$(id).addEventListener("input",renderOrders));
+document.addEventListener("change",async e=>{
+ const t=e.target.closest("[data-support-status]"),r=e.target.closest("[data-return-status]");
+ if(!t&&!r)return;
+ try{
+  if(t)await db.collection("supportTickets").doc(t.dataset.supportStatus).update({status:t.value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  if(r)await db.collection("returnRequests").doc(r.dataset.returnStatus).update({status:r.value,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+  toast("Support / Return status अपडेट हुआ");await loadAll();
+ }catch(err){toast("Status अपडेट नहीं हुआ: "+err.message)}
+});
+document.addEventListener("click",async e=>{
+ const b=e.target.closest("[data-save-support-reply]");if(!b)return;
+ const id=b.dataset.saveSupportReply,box=document.querySelector('[data-support-reply="'+id+'"]');
+ try{await db.collection("supportTickets").doc(id).update({adminReply:(box?.value||"").trim(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast("Admin reply सेव हो गया");await loadAll()}
+ catch(err){toast("Reply सेव नहीं हुआ: "+err.message)}
+});
+
+["productSearch","productFilter"].forEach(id=>$(id).addEventListener("input",renderProducts));["sellerSearch","sellerFilter"].forEach(id=>$(id).addEventListener("input",renderSellers));["orderSearch","orderFilter"].forEach(id=>$(id).addEventListener("input",renderOrders));["supportSearch","supportFilter"].forEach(id=>$(id).addEventListener("input",renderSupport));$("refreshSupport").onclick=loadAll;
 function csv(name,rows){const content=rows.map(r=>r.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a"),u=URL.createObjectURL(new Blob(["\ufeff"+content],{type:"text/csv;charset=utf-8"}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 $("exportOrders").onclick=()=>csv("bharatmart-orders.csv",[["Order ID","Customer","Phone","Total","Payment","Status"],...orders.map(o=>[o.id,o.customerName,o.phone,o.total,o.paymentMethod,o.status])]);
 $("exportAnalytics").onclick=()=>csv("bharatmart-products.csv",[["Product ID","Name","Category","Price","Stock","Status"],...products.map(p=>[p.id,p.name,p.category,p.price,p.stock,p.status])]);
 firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(gate);
 </script><script src="./admin-delivery.js?v=1"></script>
+<script src="./bharatmart-dashboard-experience.js?v=1"></script>
 </body></html>
