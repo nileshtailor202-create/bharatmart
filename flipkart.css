@@ -693,3 +693,12 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{
  .bm-account-head{gap:7px!important;padding:17px 11px!important}
  .bm-help,.bm-auth-btn{padding:7px 9px!important;font-size:10px!important}
 }
+
+
+/* Home page: let the complete top header scroll naturally with the page */
+body.bm-home-active header{
+  position:relative!important;
+  top:auto!important;
+  inset-block-start:auto!important;
+  z-index:1!important;
+}
