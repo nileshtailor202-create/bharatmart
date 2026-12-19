@@ -847,3 +847,44 @@ header{background:#2874F0!important;border-bottom:0!important;box-shadow:0 2px 8
 .toast{background:#102A56!important;border:0!important}
 .bm-subhead{background:rgba(255,255,255,.98)!important;border-color:#E5EAF2!important}
 .bm-back{background:#EEF4FF!important;color:#2874F0!important;border-color:#DCE8FB!important}
+
+
+/* BharatMart experience upgrade: original blue/yellow palette retained */
+:root{--bm-yellow:#ffdf36;--bm-blue:#2874f0}
+body{transition:background-color .25s,color .25s}
+.brand-logo-button,.brand-logo{max-width:100%;height:auto}
+.head-actions{align-items:center;flex-wrap:nowrap}
+.head-actions .iconbtn{min-width:38px;min-height:36px;display:inline-flex;align-items:center;justify-content:center;gap:3px}
+.head-actions .bm-install-btn{font-size:11px;white-space:nowrap;padding-inline:9px}
+#homeView .cat{border-radius:16px;transition:transform .2s ease,box-shadow .2s ease}
+#homeView .cat .emoji,#allCats .cat .emoji{border-radius:50%;box-shadow:inset 0 0 0 1px #dbe8fb}
+.bm-account-shortcuts button>span,.bm-finance-item>span:first-child,.bm-menu-row>span:first-child,.bm-feature-icon{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center}
+.card{border-radius:15px;overflow:hidden;transition:transform .2s ease,box-shadow .2s ease}
+.card:active{transform:scale(.985)}
+.card .rating{font-weight:750}
+.bm-support-form-card{margin-top:14px}
+.bm-support-form-card h3{margin-top:0}
+.bm-form-result{margin:0;font-size:12px;font-weight:700;color:#138a52}
+.bm-form-result.error{color:#b42318}
+.bm-pagebar,.bm-category-banner,.bm-collection-hero,.bm-subhead{border-radius:12px}
+.bm-splash{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#2874f0;color:#fff;opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease}
+.bm-splash.hide{opacity:0;visibility:hidden;pointer-events:none}
+.bm-splash-inner{text-align:center;padding:24px;animation:bmSplashIn .45s ease both}
+.bm-splash img{width:min(210px,58vw);max-height:110px;object-fit:contain;padding:10px;background:#fff;border-radius:16px}
+.bm-splash strong{display:block;margin-top:16px;font-size:18px;letter-spacing:.3px}
+.bm-splash small{display:block;margin-top:6px;color:#fffde0}
+@keyframes bmSplashIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+body.bm-dark-theme{background:#111827!important;color:#e8edf6!important;--bg:#111827;--text:#e8edf6;--muted:#a8b3c5;--line:#2c374a}
+body.bm-dark-theme main{color:#e8edf6}
+body.bm-dark-theme .card,body.bm-dark-theme .panel,body.bm-dark-theme .menu-list,body.bm-dark-theme .cart-total,body.bm-dark-theme .bm-account-section,body.bm-dark-theme .bm-coin-card,body.bm-dark-theme .bm-address-card,body.bm-dark-theme .bm-coupon-card,body.bm-dark-theme .bm-security-card,body.bm-dark-theme .bm-feature-card,body.bm-dark-theme .bm-help-card,body.bm-dark-theme .bm-product-page,body.bm-dark-theme .promo,body.bm-dark-theme .trust-item,body.bm-dark-theme .cat,body.bm-dark-theme .bm-subhead{background:#1b2637!important;color:#e8edf6!important;border-color:#334157!important;box-shadow:0 5px 18px #0003!important}
+body.bm-dark-theme .cat .emoji,body.bm-dark-theme .bm-account-shortcuts button>span,body.bm-dark-theme .bm-finance-item>span:first-child,body.bm-dark-theme .bm-menu-row>span:first-child{background:#263a59!important;color:#9fc4ff!important;border-color:#405778!important}
+body.bm-dark-theme .pname,body.bm-dark-theme .sectiontitle h2,body.bm-dark-theme .bm-account-section h3,body.bm-dark-theme .bm-feature-card h3,body.bm-dark-theme .bm-help-card h3,body.bm-dark-theme .menu-item,body.bm-dark-theme .bm-menu-row,body.bm-dark-theme .bm-finance-item{color:#edf3fc!important}
+body.bm-dark-theme .menu-item,body.bm-dark-theme .bm-menu-row,body.bm-dark-theme .bm-finance-item{background:#1b2637!important;border-color:#334157!important}
+body.bm-dark-theme .searchrow input,body.bm-dark-theme input,body.bm-dark-theme select,body.bm-dark-theme textarea{background:#202c3e!important;color:#f2f5fa!important;border-color:#43516a!important}
+body.bm-dark-theme .bottomnav{background:rgba(20,29,43,.97)!important;border-color:#334157!important}
+body.bm-dark-theme .bottomnav .navbtn{color:#b8c5d8}
+body.bm-dark-theme .empty,body.bm-dark-theme .notice{background:#1b2637!important;color:#c3cedd!important;border-color:#334157!important}
+body.bm-dark-theme .bm-back{background:#263a59!important;color:#b9d2ff!important}
+body.bm-dark-theme .sectiontitle{border-color:#334157!important}
+@media(max-width:520px){.head-actions .bm-install-btn{font-size:10px;padding-inline:7px}.head-actions .iconbtn{min-width:34px;padding:6px}}
+@media(prefers-reduced-motion:reduce){.bm-splash-inner{animation:none}.bm-splash{transition:none}}
