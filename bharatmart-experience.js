@@ -1,4 +1,4 @@
-/* BharatMart experience layer: theme, PWA install, splash and support requests. */
+/* BharatMart experience layer: theme, splash and support requests. */
 (function(){
  "use strict";
  const $=id=>document.getElementById(id);
@@ -23,18 +23,6 @@
   window.setTimeout(()=>layer.remove(),1300);
  }
  addSplash();
- let deferredPrompt=null;
- window.addEventListener("beforeinstallprompt",event=>{
-  event.preventDefault();deferredPrompt=event;
-  const b=$("bmInstallApp");if(b){b.hidden=false;b.classList.add("bm-install-ready");b.textContent="⬇ Install"}
- });
- $("bmInstallApp")?.addEventListener("click",async()=>{
-  if(!deferredPrompt){if(window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)return window.toast?.("BharatMart पहले से इंस्टॉल है।");return window.toast?.("Chrome मेन्यू खोलें और 'Install app' या 'Add to Home screen' चुनें।")}
-  const promptEvent=deferredPrompt;deferredPrompt=null;
-  try{await promptEvent.prompt();const choice=await promptEvent.userChoice;if(choice?.outcome==="accepted")window.toast?.("BharatMart इंस्टॉल शुरू हुआ।");}
-  catch(_){window.toast?.("इंस्टॉल विकल्प अभी उपलब्ध नहीं है।")}
- });
- window.addEventListener("appinstalled",()=>{deferredPrompt=null;window.toast?.("BharatMart इंस्टॉल हो गया।")});
 
  async function submitSupport(form){
   const user=typeof currentUser!=="undefined"?currentUser:null;
