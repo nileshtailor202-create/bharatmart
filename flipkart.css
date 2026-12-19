@@ -702,3 +702,10 @@ body.bm-home-active header{
   inset-block-start:auto!important;
   z-index:1!important;
 }
+
+
+/* Premium BharatMart logo lockup */
+.brand-logo-button{display:flex!important;align-items:center!important;justify-content:flex-start!important;width:min(100%,280px)!important;min-width:0!important;padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;line-height:0!important}
+.brand-logo{display:block!important;width:100%!important;max-width:280px!important;height:auto!important;max-height:64px!important;object-fit:contain!important;object-position:left center!important;filter:drop-shadow(0 3px 8px rgba(2,13,33,.28))!important}
+.brand-logo-button:active .brand-logo{transform:scale(.98)!important}
+@media(max-width:699px){.brand-logo-button{width:min(100%,225px)!important}.brand-logo{max-width:225px!important;max-height:54px!important}}
