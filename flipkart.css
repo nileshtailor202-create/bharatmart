@@ -709,3 +709,42 @@ body.bm-home-active header{
 .brand-logo{display:block!important;width:100%!important;max-width:280px!important;height:auto!important;max-height:64px!important;object-fit:contain!important;object-position:left center!important;filter:drop-shadow(0 3px 8px rgba(2,13,33,.28))!important}
 .brand-logo-button:active .brand-logo{transform:scale(.98)!important}
 @media(max-width:699px){.brand-logo-button{width:min(100%,225px)!important}.brand-logo{max-width:225px!important;max-height:54px!important}}
+
+
+/* BharatMart 2026 premium navy-and-gold design system */
+:root{--bm-luxe-navy:#071d43;--bm-luxe-blue:#123d83;--bm-luxe-gold:#d8b45b;--bm-luxe-cream:#fbfaf7;--bm-luxe-ink:#17243a;--bm-luxe-line:#e8e3d8;--bm-luxe-shadow:0 12px 32px rgba(7,29,67,.09)}
+body{background:linear-gradient(180deg,#f7f8fb 0%,#f1f3f7 100%);color:var(--bm-luxe-ink)}
+.topnote{background:linear-gradient(90deg,#061735,#12366d 52%,#061735);color:#f8e9bf;letter-spacing:.35px;font-weight:700;padding:7px 12px}
+header{background:linear-gradient(115deg,#061735 0%,#0b2b61 58%,#174a91 100%)!important;border-bottom:1px solid rgba(216,180,91,.42);box-shadow:0 8px 24px rgba(5,24,57,.2)!important}
+.head{padding-top:14px;padding-bottom:10px}.brand-logo{max-width:min(62vw,280px);filter:drop-shadow(0 4px 9px rgba(0,0,0,.28))}
+.head-actions .iconbtn{border:1px solid rgba(231,204,139,.35)!important;border-radius:50%!important;background:linear-gradient(145deg,rgba(255,255,255,.16),rgba(255,255,255,.06))!important;min-width:40px;min-height:40px;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.switcher{gap:9px}.switch{border-radius:999px!important;border-color:rgba(226,199,137,.48)!important;background:rgba(255,255,255,.08)!important;color:#fff!important}.switch.active{background:linear-gradient(135deg,#f8e7b5,#d5ad54)!important;color:#14294b!important;border-color:#f5dfaa!important;box-shadow:0 4px 12px rgba(0,0,0,.16)}
+.bm-location{color:#fff}.bm-location-icon{color:#e7c77e}.bm-location strong{color:#fff}
+.searchrow input{border-color:#e7dfcf!important;background:#fff!important;box-shadow:0 6px 20px rgba(7,29,67,.09),inset 0 1px 0 #fff!important}.searchrow input:focus{border-color:#c9a85e!important;box-shadow:0 0 0 4px rgba(216,180,91,.16),0 8px 24px rgba(7,29,67,.13)!important}.searchrow>button:not(#bmVoiceSearch){background:linear-gradient(135deg,#f8e7b5,#d8b45b 58%,#bd9140)!important;color:#17243a!important;border-color:#f7e7bd!important}.searchrow #bmVoiceSearch{border-color:#e8d7b0!important;color:#173b73!important;background:linear-gradient(145deg,#fff,#f7f1e4)!important}
+#homeView .catstrip{border:1px solid #eee9df;border-radius:14px;margin:0 10px 12px;box-shadow:0 5px 18px rgba(7,29,67,.045)}
+#homeView .cat .emoji{border-radius:50%!important;background:linear-gradient(145deg,#f8f1df,#e9effa)!important;border:1px solid #e8dfcc;color:#173b73;box-shadow:inset 0 1px 0 #fff}
+#homeView .cat span:last-child{font-weight:750;color:#26364e}
+#homeView .hero{border:1px solid rgba(226,196,126,.45);background:radial-gradient(circle at 88% 18%,rgba(229,196,120,.22),transparent 29%),linear-gradient(115deg,#061735 0%,#0b2b61 56%,#1c5797 100%);box-shadow:0 12px 28px rgba(7,29,67,.16);border-radius:16px}
+#homeView .hero h1{color:#fff;letter-spacing:-.55px}#homeView .hero p{color:#e4eaf4}#homeView .hero .btn{background:linear-gradient(135deg,#f8e8bd,#d7b45f)!important;color:#16294a!important;border:1px solid #f8e9c7;box-shadow:0 5px 14px rgba(0,0,0,.16);border-radius:999px!important}
+#homeView .promo{border:1px solid #eee5d5!important;border-radius:13px!important;box-shadow:0 6px 18px rgba(7,29,67,.055)!important;background:linear-gradient(145deg,#fff,#fbfaf6)!important}
+#homeView .sectiontitle{border-bottom:1px solid #e9e4da;background:linear-gradient(90deg,#fff,#fbfaf7)}#homeView .sectiontitle h2{color:#102b57;letter-spacing:-.2px}#homeView .smalllink{color:#9a7025}
+.card,#categoryPageProducts .card,#dealsGrid .card,#wishlistPageItems .card{border:1px solid #e9e5dc!important;border-radius:13px!important;background:linear-gradient(155deg,#fff 0%,#fff 75%,#fbfaf6 100%)!important;box-shadow:0 5px 17px rgba(7,29,67,.055)!important;overflow:hidden}
+.card:hover,#categoryPageProducts .card:hover,#dealsGrid .card:hover,#wishlistPageItems .card:hover{border-color:#d7c28f!important;box-shadow:0 12px 25px rgba(7,29,67,.12)!important}
+.productpic{background:linear-gradient(145deg,#fff,#f5f3ed)!important}.productpic img{background:transparent!important}.cardbody{padding:11px}.pname{color:#24344d;font-weight:700}.price,.detail-price{color:#102b57}.discount{color:#16835b}
+.cardactions button:first-child{background:linear-gradient(135deg,#f8e8b8,#dfbf72)!important;color:#192b47!important}.cardactions button:last-child{background:linear-gradient(135deg,#123d83,#0a285b)!important;color:#fff!important}
+.badge{background:#176c50!important;border-radius:999px!important;padding:5px 8px!important;font-weight:800;letter-spacing:.15px}.heart{border:1px solid #eee7dc!important;box-shadow:0 3px 9px rgba(7,29,67,.1)!important}
+#allCats .cat{border:1px solid #e9e3d7!important;border-radius:13px!important;box-shadow:0 5px 15px rgba(7,29,67,.05)!important}#allCats .cat .emoji{background:linear-gradient(145deg,#fff,#f5f0e5)!important;color:#173b73!important}#allCats .cat span:last-child{color:#1d3150!important;font-weight:800}
+.bm-pagebar{background:radial-gradient(circle at 90% 0%,#315b91,transparent 35%),linear-gradient(110deg,#061735,#123d83)!important;border:1px solid rgba(216,180,91,.38);box-shadow:0 8px 22px rgba(7,29,67,.12)}
+.bm-pagebar small{color:#ead7a9}.bm-deal-note{background:#edf7f1;color:#176b4b;border:1px solid #d5eadc}
+.bm-subhead{border-bottom:1px solid #e9e3d7!important;box-shadow:0 5px 16px rgba(7,29,67,.055)!important}
+.panel,.menu-list,.cart-total,.bm-account-section,.bm-coin-card,.bm-address-card,.bm-coupon-card,.bm-security-card,.bm-feature-card,.bm-help-card,.bm-product-page{border-color:#e9e3d7!important;box-shadow:0 6px 18px rgba(7,29,67,.055)!important}
+.profiletop,#profileView .profiletop{background:radial-gradient(circle at 90% 10%,rgba(232,198,120,.2),transparent 28%),linear-gradient(110deg,#061735,#123d83)!important;border:1px solid rgba(216,180,91,.3)}
+.bm-account-shortcuts button,.bm-menu-row,.bm-finance-item{border-color:#eee9df!important}.bm-account-shortcuts button>span{background:linear-gradient(145deg,#f8f0df,#e9effa)!important;color:#173b73!important}
+.bottomnav{border-color:#e8dfcd!important;background:rgba(255,255,255,.97)!important;box-shadow:0 9px 28px rgba(7,29,67,.17)!important}.bottomnav .bm-nav-indicator{background:linear-gradient(135deg,#f8f0dc,#e6d4a7)!important;box-shadow:inset 0 0 0 1px #ddc995!important}.bottomnav .navbtn.active{color:#102f64!important}
+.btn.blue,.backbtn{background:linear-gradient(135deg,#123d83,#08275a)!important;color:#fff!important;border:1px solid rgba(216,180,91,.25)!important}.btn:not(.blue):not(.light):not(.danger){background:linear-gradient(135deg,#f8e8b8,#d8b45b)!important;color:#182a46!important}
+.form input,.form select,.form textarea,.bm-form-page input,.bm-form-page textarea{border-color:#e5dfd2!important;border-radius:10px!important}.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid rgba(216,180,91,.55)!important}
+.toast{background:#071d43!important;border:1px solid rgba(216,180,91,.45)!important}
+.footer{color:#758197}
+@media(min-width:700px){#homeView .catstrip{margin-left:0;margin-right:0;padding:15px 12px}#homeView .hero{margin-left:0;margin-right:0}#homeView .promo-row{margin-left:0;margin-right:0}}
+@media(max-width:520px){#homeView .hero{border-radius:13px;margin-left:9px;margin-right:9px}#homeView .catstrip{margin-left:8px;margin-right:8px}.brand-logo{max-width:58vw}.searchrow{gap:7px!important}.searchrow input{padding-left:15px!important}.searchrow>button:not(#bmVoiceSearch){padding:0 14px!important}}
+@media(prefers-reduced-motion:reduce){#homeView .heroart{animation:none!important}}
