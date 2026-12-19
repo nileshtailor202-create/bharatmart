@@ -6,15 +6,15 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#0b3191",
+  "background_color": "#061735",
+  "theme_color": "#092b62",
   "orientation": "portrait",
   "icons": [
     {
       "src": "icons/bharatmart-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     },
     {
       "src": "icons/icon-192.png",
