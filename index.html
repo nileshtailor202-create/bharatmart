@@ -160,7 +160,7 @@ main{padding-top:12px}
 .bottomnav .navbtn:active{transform:scale(.93)}
 .bottomnav .navbtn #navCartCount{display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 3px;border-radius:9px;background:#ee4d2d;color:#fff;font-size:9px}
 @media(prefers-reduced-motion:reduce){.bottomnav .bm-nav-indicator,.bottomnav .navbtn,.bottomnav .navbtn .ni{transition:none!important}}</style>
-<link rel="stylesheet" href="flipkart.css?v=19">
+<link rel="stylesheet" href="flipkart.css?v=20">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -191,7 +191,7 @@ main{padding-top:12px}
 <header>
  <div class="head">
   <button class="brand-logo-button" id="brandHome" type="button" aria-label="BharatMart Home"><img class="brand-logo" src="assets/bharatmart-logo.svg?v=3" alt="BharatMart — Shop Smart, Live Better"></button>
-  <div class="head-actions"><button class="iconbtn" id="headWish" aria-label="Wishlist">♡ <span id="wishCount">0</span></button></div>
+  <div class="head-actions"><button class="iconbtn" id="bmThemeToggle" type="button" aria-label="थीम बदलें" title="Dark / Light Mode">🌙</button><button class="iconbtn bm-install-btn" id="bmInstallApp" type="button" aria-label="ऐप इंस्टॉल करें" title="BharatMart इंस्टॉल करें">⬇ ऐप</button><button class="iconbtn" id="headWish" aria-label="Wishlist">♡ <span id="wishCount">0</span></button></div>
  </div>
  <div class="switcher"><button class="switch active" data-mode="shop">🛍️ BharatMart</button><button class="switch" data-mode="grocery">🥦 Grocery</button></div>
  <button class="bm-location" type="button" data-action="address"><span class="bm-location-icon">⌂</span><span><small>डिलीवरी लोकेशन</small><strong>अपना पता चेकआउट पर भरें</strong></span><span class="bm-location-arrow">›</span></button>
@@ -362,7 +362,7 @@ function setMode(m){mode=m;document.querySelectorAll(".switch").forEach(b=>b.cla
 document.querySelectorAll(".switch").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function safeImageUrl(value){try{const u=new URL(String(value||""),location.href);return u.protocol==="https:"?u.href:""}catch(e){return ""}}
 function productVisual(p){const src=safeImageUrl(p.imageUrl);if(!src)return '<span class="fallback-emoji">'+esc(p.emoji||"🎁")+'</span>';return '<img src="'+esc(src)+'" alt="'+esc(p.name||"प्रोडक्ट")+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="fallback-emoji" style="display:none">'+esc(p.emoji||"🎁")+'</span>'}
-function card(p){const wished=wishlist.includes(p.id),discount=p.oldPrice>p.price?Math.round((p.oldPrice-p.price)*100/p.oldPrice):0;return '<article class="card" data-detail="'+esc(p.id)+'" role="button" tabindex="0"><div class="productpic">'+productVisual(p)+(discount?'<span class="badge">'+discount+'% OFF</span>':'')+'<button class="heart" data-wish="'+esc(p.id)+'" aria-label="विशलिस्ट">'+(wished?"♥":"♡")+'</button></div><div class="cardbody"><div class="pname" data-detail="'+esc(p.id)+'" style="cursor:pointer">'+esc(p.name)+'</div><div class="rating">★ 4.2 · लोकप्रिय</div><div><span class="price">'+money(p.price)+'</span>'+(p.oldPrice>p.price?'<span class="oldprice">'+money(p.oldPrice)+'</span>':'')+'</div><div class="discount">'+(p.demo?"डेमो प्रोडक्ट":"BharatMart पर उपलब्ध")+'</div><div class="cardactions"><button data-add="'+esc(p.id)+'">कार्ट में डालें</button><button data-buy="'+esc(p.id)+'">खरीदें</button></div></div></article>'}
+function card(p){const wished=wishlist.includes(p.id),discount=p.oldPrice>p.price?Math.round((p.oldPrice-p.price)*100/p.oldPrice):0;return '<article class="card" data-detail="'+esc(p.id)+'" role="button" tabindex="0"><div class="productpic">'+productVisual(p)+(discount?'<span class="badge">'+discount+'% OFF</span>':'')+'<button class="heart" data-wish="'+esc(p.id)+'" aria-label="विशलिस्ट">'+(wished?"♥":"♡")+'</button></div><div class="cardbody"><div class="pname" data-detail="'+esc(p.id)+'" style="cursor:pointer">'+esc(p.name)+'</div>${""}'+(Number(p.rating)>0?'<div class="rating">★ '+Number(p.rating).toFixed(1)+' · रेटिंग</div>':'')+'<div><span class="price">'+money(p.price)+'</span>'+(p.oldPrice>p.price?'<span class="oldprice">'+money(p.oldPrice)+'</span>':'')+'</div><div class="discount">'+(p.demo?"डेमो प्रोडक्ट":"BharatMart पर उपलब्ध")+'</div><div class="cardactions"><button data-add="'+esc(p.id)+'">कार्ट में डालें</button><button data-buy="'+esc(p.id)+'">खरीदें</button></div></div></article>'}
 function availableProducts(){let list=products.filter(p=>p.status==="approved"||p.demo);if(mode==="grocery")list=list.filter(p=>String(p.category).toLowerCase().includes("grocery")||/grocery|किराना|सब्ज़|फल/.test(String(p.category)+" "+p.name));if(category)list=list.filter(p=>p.category===category);if(search)list=list.filter(p=>(p.name+" "+p.category).toLowerCase().includes(search.toLowerCase()));return list}
 function renderGrid(id,list){$(id).innerHTML=list.length?list.map(card).join(""):'<div class="empty" style="grid-column:1/-1">अभी यहाँ कोई प्रोडक्ट नहीं है। दूसरी कैटेगरी या सर्च आज़माएँ।</div>'}
 function renderAll(){const list=availableProducts();let history=JSON.parse(localStorage.getItem("bm_history")||"[]");let personalized=[...list].sort((a,b)=>(history.includes(b.category)?1:0)-(history.includes(a.category)?1:0));renderGrid("productGrid",personalized.slice(0,8));renderGrid("trendingGrid",[...list].sort((a,b)=>(Number(b.demo)-Number(a.demo))).slice(0,8));renderGrid("newGrid",[...list].slice(-8).reverse());renderGrid("dealsGrid",[...list].sort((a,b)=>((Number(b.oldPrice||b.price)-Number(b.price))/Math.max(1,Number(b.oldPrice||b.price)))-((Number(a.oldPrice||a.price)-Number(a.price))/Math.max(1,Number(a.oldPrice||a.price)))).slice(0,24));renderCategories()}
@@ -446,8 +446,48 @@ function renderFinancePage(feature){
 }
 function renderFinanceFeaturePage(feature){const titleMap={bnpl:"Buy Now, Pay Later",emi:"EMI और आसान भुगतान",cashback:"UPI Cashback"};const title=titleMap[feature]||"Finance Options";$("featurePageTitle").textContent=title;$("featurePageContent").innerHTML='<article class="bm-feature-card"><div class="bm-feature-icon">💳</div><h3>'+esc(title)+'</h3><p>यह सुविधा BharatMart में अभी सक्रिय नहीं है। इसे चालू करने के लिए अधिकृत बैंक/वित्तीय/पेमेंट पार्टनर का सुरक्षित कनेक्शन और आवश्यक जाँच बाकी है।</p><span class="bm-status-muted">Coming soon · अभी उपयोग नहीं किया जा सकता</span></article>'}
 function renderWalletPage(){$("walletPageContent").innerHTML='<article class="bm-feature-card"><div class="bm-feature-icon">🎁</div><h3>Wallet Balance: ₹0</h3><p>BharatMart Wallet और Gift Card भुगतान अभी शुरू नहीं हुए हैं। कोई पैसा इस स्क्रीन पर जमा नहीं है।</p><span class="bm-status-muted">अभी उपलब्ध नहीं</span></article>'}
-function renderHelpPage(){$("helpPageContent").innerHTML='<section class="bm-help-card"><h3>अक्सर पूछे जाने वाले सवाल</h3><details><summary>मेरा ऑर्डर कहाँ देखें?</summary><p>Account → My Orders में जाकर ऑर्डर की स्थिति और ट्रैकिंग देखें।</p></details><details><summary>ऑर्डर कैसे रद्द करें?</summary><p>नए ऑर्डर पर उपलब्ध Cancel Order बटन का उपयोग करें।</p></details><details><summary>डिलीवरी पता कैसे बदलें?</summary><p>Account → Saved Addresses में पता सेव करें और चेकआउट में चुनें।</p></details><details><summary>पेमेंट के कौन से तरीके उपलब्ध हैं?</summary><p>अभी Cash on Delivery उपलब्ध है। ऑनलाइन पेमेंट अभी सक्रिय नहीं है।</p></details></section><div class="notice">सीधा कॉल/चैट सपोर्ट नंबर अभी सेट नहीं किया गया है।</div>'}
-function renderReturnsPage(){$("returnsPageContent").innerHTML='<article class="bm-feature-card"><div class="bm-feature-icon">↩️</div><h3>Returns & Refunds</h3><p>BharatMart का वास्तविक रिटर्न/रिफंड वर्कफ़्लो और प्रकाशित नीति अभी कॉन्फ़िगर नहीं है। इस समय इस पेज से रिटर्न अनुरोध सबमिट नहीं किया जा सकता।</p><span class="bm-status-muted">सेवा सेटअप बाकी है</span></article>'}
+function renderHelpPage(){
+ $("helpPageContent").innerHTML = `
+  <section class="bm-help-card">
+   <h3>अक्सर पूछे जाने वाले सवाल</h3>
+   <details><summary>मेरा ऑर्डर कहाँ देखें?</summary><p>Account → My Orders में जाकर ऑर्डर की स्थिति और ट्रैकिंग देखें।</p></details>
+   <details><summary>ऑर्डर कैसे रद्द करें?</summary><p>नए ऑर्डर पर उपलब्ध Cancel Order बटन का उपयोग करें।</p></details>
+   <details><summary>डिलीवरी पता कैसे बदलें?</summary><p>Account → Saved Addresses में पता सेव करें और चेकआउट में चुनें।</p></details>
+   <details><summary>पेमेंट के कौन से तरीके उपलब्ध हैं?</summary><p>अभी Cash on Delivery उपलब्ध है। ऑनलाइन पेमेंट अभी सक्रिय नहीं है।</p></details>
+  </section>
+  <section class="bm-help-card bm-support-form-card">
+   <h3>🎧 शिकायत या सहायता अनुरोध भेजें</h3>
+   <p>अपनी समस्या लिखें। लॉगिन के बाद आपका अनुरोध BharatMart Admin पैनल में पहुँचेगा।</p>
+   <form id="bmSupportForm" class="form">
+    <div><label for="bmSupportTopic">समस्या का प्रकार</label><select id="bmSupportTopic" required><option value="Order help">ऑर्डर सहायता</option><option value="Payment">पेमेंट / COD</option><option value="Product">प्रोडक्ट संबंधी समस्या</option><option value="Account">अकाउंट / लॉगिन</option><option value="Other">अन्य</option></select></div>
+    <div><label for="bmSupportOrder">Order ID (वैकल्पिक)</label><input id="bmSupportOrder" maxlength="80" placeholder="ऑर्डर ID, यदि लागू हो"></div>
+    <div><label for="bmSupportMessage">अपनी समस्या बताएं</label><textarea id="bmSupportMessage" required minlength="10" maxlength="1500" rows="4" placeholder="कम से कम 10 अक्षरों में समस्या लिखें"></textarea></div>
+    <button class="btn blue" type="submit">अनुरोध भेजें</button>
+    <p id="bmSupportResult" class="bm-form-result" aria-live="polite"></p>
+   </form>
+  </section>
+  <div class="notice">सीधा कॉल/WhatsApp नंबर अभी कॉन्फ़िगर नहीं है। यहाँ भेजे गए अनुरोध Admin पैनल में दिखाई देंगे।</div>
+ `;
+}
+function renderReturnsPage(){
+ $("returnsPageContent").innerHTML = `
+  <article class="bm-feature-card">
+   <div class="bm-feature-icon">↩️</div><h3>Returns & Refunds</h3>
+   <p>डिलीवर हो चुके ऑर्डर के लिए रिटर्न अनुरोध भेजें। अनुरोध Admin द्वारा जाँचा जाएगा। रिफंड अपने-आप प्रोसेस नहीं होगा।</p>
+  </article>
+  <section class="bm-help-card bm-support-form-card">
+   <h3>रिटर्न अनुरोध</h3>
+   <form id="bmReturnForm" class="form">
+    <div><label for="bmReturnOrderId">Order ID</label><input id="bmReturnOrderId" required maxlength="80" placeholder="My Orders में दिखने वाली Order ID"></div>
+    <div><label for="bmReturnReason">रिटर्न का कारण</label><select id="bmReturnReason" required><option value="Damaged product">प्रोडक्ट खराब / टूटा हुआ</option><option value="Wrong product">गलत प्रोडक्ट मिला</option><option value="Missing item">सामान अधूरा मिला</option><option value="Other">अन्य कारण</option></select></div>
+    <div><label for="bmReturnMessage">विवरण</label><textarea id="bmReturnMessage" required minlength="10" maxlength="1200" rows="4" placeholder="समस्या का विवरण लिखें"></textarea></div>
+    <button class="btn blue" type="submit">रिटर्न अनुरोध भेजें</button>
+    <p id="bmReturnResult" class="bm-form-result" aria-live="polite"></p>
+   </form>
+  </section>
+  <div class="notice">रिटर्न अनुरोध केवल डिलीवर ऑर्डर के लिए स्वीकार होगा। Admin की मंजूरी और वास्तविक रिफंड अलग प्रक्रिया है।</div>
+ `;
+}
 function renderRecentProductsPage(){
  const el=$("recentProductsPage");if(!el)return;let ids=[];try{ids=JSON.parse(localStorage.getItem("bm_recent_products")||"[]")}catch(e){}
  const list=ids.map(id=>products.find(p=>p.id===id)).filter(Boolean);renderGrid("recentProductsPage",list);
@@ -591,4 +631,5 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 })();
 </script>
 <script src="./marketplace-enhancements.js?v=1"></script>
+<script src="./bharatmart-experience.js?v=1"></script>
 </body></html>
