@@ -802,3 +802,48 @@ header{background:linear-gradient(112deg,#123B75 0%,#2457D6 60%,#168A9B 100%)!im
 .bm-subhead{background:rgba(255,255,255,.98)!important;border-color:#E3EBF4!important}
 .bm-back{background:#EAF4FF!important;color:#2457D6!important;border-color:#D7E5F4!important}
 @media(max-width:520px){#homeView .hero{background:linear-gradient(115deg,#123B75,#2457D6 62%,#168A9B)!important}}
+
+
+/* Restore BharatMart original blue and yellow brand palette */
+:root{--bm-luxe-navy:#102A56;--bm-luxe-blue:#2874F0;--bm-luxe-gold:#FFDF36;--bm-luxe-cream:#F1F3F6;--bm-luxe-ink:#172337;--bm-luxe-line:#E5EAF2;--bm-luxe-shadow:0 8px 24px rgba(20,42,86,.09)}
+body{background:#F1F3F6!important;color:#172337!important}
+.topnote{background:#0D2550!important;color:#fff!important}
+header{background:#2874F0!important;border-bottom:0!important;box-shadow:0 2px 8px rgba(20,39,75,.13)!important}
+.head-actions .iconbtn{background:#ffffff20!important;border:0!important;color:#fff!important}
+.switch{background:#ffffff20!important;border:1px solid #ffffff80!important;color:#fff!important}
+.switch.active{background:#fff!important;color:#2874F0!important;border-color:#fff!important}
+.bm-location,.bm-location strong{color:#fff!important}.bm-location-icon{color:#FFDF36!important}
+.searchrow input{background:#fff!important;border:0!important;box-shadow:none!important;color:#172337!important}
+.searchrow input:focus{border-color:#2874F0!important;box-shadow:0 0 0 3px rgba(40,116,240,.14)!important}
+.searchrow>button:not(#bmVoiceSearch){background:#FFDF36!important;color:#18233A!important;border:0!important}
+.searchrow #bmVoiceSearch{background:#fff!important;color:#2874F0!important;border:1px solid #DCE6F5!important}
+#homeView .catstrip{background:transparent!important;border:0!important;box-shadow:none!important}
+#homeView .cat .emoji,#allCats .cat .emoji{background:#EEF4FF!important;border:0!important;color:#2874F0!important}
+#homeView .cat span:last-child,#allCats .cat span:last-child{color:#172337!important}
+#homeView .hero{background:linear-gradient(115deg,#173C87,#2874F0 60%,#65B4FF)!important;border:0!important;box-shadow:0 8px 22px rgba(16,42,86,.13)!important}
+#homeView .hero h1,#homeView .hero p{color:#fff!important}
+#homeView .hero .btn,.btn:not(.blue):not(.light):not(.danger){background:#FFDF36!important;color:#172337!important;border:0!important}
+#homeView .promo{background:#fff!important;border:0!important}
+#homeView .sectiontitle{background:transparent!important;border-bottom:0!important}
+#homeView .sectiontitle h2{color:#172337!important}.smalllink{color:#2874F0!important}
+.card,#categoryPageProducts .card,#dealsGrid .card,#wishlistPageItems .card{background:#fff!important;border:1px solid #EDF0F5!important;box-shadow:0 2px 7px rgba(16,42,86,.04)!important}
+.card:hover,#categoryPageProducts .card:hover,#dealsGrid .card:hover,#wishlistPageItems .card:hover{border-color:#C9D9F5!important;box-shadow:0 8px 20px rgba(16,42,86,.09)!important}
+.productpic{background:linear-gradient(145deg,#F7FAFF,#E9F1FF)!important}
+.pname{color:#172337!important}.price,.detail-price{color:#172337!important}.discount{color:#138A52!important}
+.cardactions button:first-child{background:#FFDF36!important;color:#172337!important}
+.cardactions button:last-child{background:#EDF3FF!important;color:#2874F0!important}
+.badge{background:#138A52!important;color:#fff!important}
+#allCats .cat{background:#fff!important;border:1px solid #EDF0F5!important;box-shadow:0 2px 7px rgba(20,39,75,.04)!important}
+.bm-pagebar,.bm-category-banner,.bm-collection-hero{background:linear-gradient(115deg,#173C87,#2874F0 60%,#65B4FF)!important;border:0!important}
+.profiletop,#profileView .profiletop{background:linear-gradient(110deg,#2874F0,#153D88)!important;border:0!important}
+.panel,.menu-list,.cart-total,.bm-account-section,.bm-coin-card,.bm-address-card,.bm-coupon-card,.bm-security-card,.bm-feature-card,.bm-help-card,.bm-product-page{background:#fff!important;border-color:#E5EAF2!important;box-shadow:0 4px 14px rgba(16,42,86,.045)!important}
+.bm-account-shortcuts button>span,.bm-finance-item>span:first-child,.bm-menu-row>span:first-child{background:linear-gradient(145deg,#fff,#EAF2FF)!important;color:#2874F0!important;border-color:#DCE8FB!important}
+.bottomnav{background:rgba(255,255,255,.98)!important;border-color:#E5EAF2!important;box-shadow:0 8px 24px rgba(20,39,75,.12)!important}
+.bottomnav .bm-nav-indicator{background:linear-gradient(135deg,#EEF4FF,#DCE9FF)!important;box-shadow:inset 0 0 0 1px #C9D9F5!important}
+.bottomnav .navbtn.active{color:#2874F0!important}
+.btn.blue,.backbtn{background:#2874F0!important;color:#fff!important;border:0!important}
+.form input,.form select,.form textarea,.bm-form-page input,.bm-form-page textarea,input,select,textarea{border-color:#E5EAF2!important}
+.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid rgba(40,116,240,.25)!important}
+.toast{background:#102A56!important;border:0!important}
+.bm-subhead{background:rgba(255,255,255,.98)!important;border-color:#E5EAF2!important}
+.bm-back{background:#EEF4FF!important;color:#2874F0!important;border-color:#DCE8FB!important}
