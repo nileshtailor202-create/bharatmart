@@ -748,3 +748,57 @@ header{background:linear-gradient(115deg,#061735 0%,#0b2b61 58%,#174a91 100%)!im
 @media(min-width:700px){#homeView .catstrip{margin-left:0;margin-right:0;padding:15px 12px}#homeView .hero{margin-left:0;margin-right:0}#homeView .promo-row{margin-left:0;margin-right:0}}
 @media(max-width:520px){#homeView .hero{border-radius:13px;margin-left:9px;margin-right:9px}#homeView .catstrip{margin-left:8px;margin-right:8px}.brand-logo{max-width:58vw}.searchrow{gap:7px!important}.searchrow input{padding-left:15px!important}.searchrow>button:not(#bmVoiceSearch){padding:0 14px!important}}
 @media(prefers-reduced-motion:reduce){#homeView .heroart{animation:none!important}}
+
+
+/* BharatMart refreshed modern blue + teal color system */
+:root{
+ --bm-luxe-navy:#123B75;
+ --bm-luxe-blue:#2457D6;
+ --bm-luxe-gold:#FFB547;
+ --bm-luxe-cream:#F5F8FF;
+ --bm-luxe-ink:#172B4D;
+ --bm-luxe-line:#E2EAF5;
+ --bm-luxe-shadow:0 10px 28px rgba(26,63,125,.09);
+}
+body{background:#F5F8FF!important;color:#172B4D!important}
+.topnote{background:linear-gradient(90deg,#123B75,#176B87 55%,#123B75)!important;color:#fff!important}
+header{background:linear-gradient(112deg,#123B75 0%,#2457D6 60%,#168A9B 100%)!important;border-bottom:1px solid rgba(255,255,255,.18)!important;box-shadow:0 7px 22px rgba(18,59,117,.18)!important}
+.head-actions .iconbtn{background:rgba(255,255,255,.15)!important;border:1px solid rgba(255,255,255,.28)!important;color:#fff!important}
+.switch{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.35)!important;color:#fff!important}
+.switch.active{background:#fff!important;color:#174B9B!important;border-color:#fff!important;box-shadow:0 4px 12px rgba(5,28,66,.15)!important}
+.bm-location,.bm-location strong{color:#fff!important}.bm-location-icon{color:#9BE7E2!important}
+.searchrow input{background:#fff!important;border:1px solid #DCE6F3!important;box-shadow:0 5px 17px rgba(24,63,120,.09)!important;color:#172B4D!important}
+.searchrow input:focus{border-color:#2D83C7!important;box-shadow:0 0 0 4px rgba(45,131,199,.13)!important}
+.searchrow>button:not(#bmVoiceSearch){background:linear-gradient(135deg,#FFCB70,#FFAD36)!important;color:#17345D!important;border:1px solid #FFD58E!important}
+.searchrow #bmVoiceSearch{background:#E8F7F7!important;color:#147B83!important;border:1px solid #BCE6E4!important}
+#homeView .catstrip{background:#fff!important;border:1px solid #E5ECF5!important;box-shadow:0 4px 15px rgba(25,61,115,.045)!important}
+#homeView .cat .emoji,#allCats .cat .emoji{background:linear-gradient(145deg,#EAF4FF,#E3F7F5)!important;border:1px solid #D9E9F2!important;color:#176B87!important}
+#homeView .cat span:last-child,#allCats .cat span:last-child{color:#243B5C!important}
+#homeView .hero{background:radial-gradient(circle at 88% 16%,rgba(135,231,222,.24),transparent 30%),linear-gradient(115deg,#123B75 0%,#2457D6 58%,#168A9B 100%)!important;border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 12px 27px rgba(25,69,139,.16)!important}
+#homeView .hero h1,#homeView .hero p{color:#fff!important}
+#homeView .hero .btn,.btn:not(.blue):not(.light):not(.danger){background:linear-gradient(135deg,#FFD17D,#FFAD36)!important;color:#17345D!important;border:1px solid #FFD995!important}
+#homeView .promo{background:linear-gradient(145deg,#fff,#F1F8FF)!important;border:1px solid #E2EBF5!important}
+#homeView .sectiontitle{background:transparent!important;border-bottom:1px solid #E2EAF4!important}
+#homeView .sectiontitle h2{color:#173B70!important}.smalllink{color:#187D91!important}
+.card,#categoryPageProducts .card,#dealsGrid .card,#wishlistPageItems .card{background:#fff!important;border:1px solid #E4EBF4!important;box-shadow:0 5px 16px rgba(24,61,115,.055)!important}
+.card:hover,#categoryPageProducts .card:hover,#dealsGrid .card:hover,#wishlistPageItems .card:hover{border-color:#9BCFD5!important;box-shadow:0 10px 24px rgba(24,61,115,.11)!important}
+.productpic{background:linear-gradient(145deg,#F7FAFF,#EAF3FB)!important}
+.pname{color:#243B5C!important}.price,.detail-price{color:#173F86!important}.discount{color:#13845E!important}
+.cardactions button:first-child{background:linear-gradient(135deg,#FFD17D,#FFAD36)!important;color:#17345D!important}
+.cardactions button:last-child{background:linear-gradient(135deg,#2457D6,#17468F)!important;color:#fff!important}
+.badge{background:#16856C!important;color:#fff!important}
+#allCats .cat{background:#fff!important;border:1px solid #E3EBF4!important;box-shadow:0 4px 14px rgba(24,61,115,.05)!important}
+.bm-pagebar,.bm-category-banner,.bm-collection-hero{background:linear-gradient(112deg,#123B75,#2457D6 62%,#168A9B)!important;border:0!important}
+.profiletop,#profileView .profiletop{background:linear-gradient(112deg,#123B75,#2457D6 62%,#168A9B)!important}
+.panel,.menu-list,.cart-total,.bm-account-section,.bm-coin-card,.bm-address-card,.bm-coupon-card,.bm-security-card,.bm-feature-card,.bm-help-card,.bm-product-page{background:#fff!important;border-color:#E3EBF4!important;box-shadow:0 5px 17px rgba(24,61,115,.055)!important}
+.bm-account-shortcuts button>span,.bm-finance-item>span:first-child,.bm-menu-row>span:first-child{background:linear-gradient(145deg,#EAF4FF,#E3F7F5)!important;color:#176B87!important;border-color:#D6E9F0!important}
+.bottomnav{background:rgba(255,255,255,.98)!important;border-color:#DCE7F2!important;box-shadow:0 8px 25px rgba(24,61,115,.14)!important}
+.bottomnav .bm-nav-indicator{background:linear-gradient(135deg,#DDF4F2,#BFE8E5)!important;box-shadow:inset 0 0 0 1px #A8DCD8!important}
+.bottomnav .navbtn.active{color:#176B87!important}
+.btn.blue,.backbtn{background:linear-gradient(135deg,#2457D6,#17468F)!important;color:#fff!important;border:1px solid #2457D6!important}
+.form input,.form select,.form textarea,.bm-form-page input,.bm-form-page textarea,input,select,textarea{border-color:#DCE6F1!important}
+.form input:focus,.form select:focus,.form textarea:focus{outline:2px solid rgba(36,87,214,.25)!important}
+.toast{background:#123B75!important;border:1px solid rgba(155,231,226,.35)!important}
+.bm-subhead{background:rgba(255,255,255,.98)!important;border-color:#E3EBF4!important}
+.bm-back{background:#EAF4FF!important;color:#2457D6!important;border-color:#D7E5F4!important}
+@media(max-width:520px){#homeView .hero{background:linear-gradient(115deg,#123B75,#2457D6 62%,#168A9B)!important}}
