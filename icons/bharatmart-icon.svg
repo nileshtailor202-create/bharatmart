@@ -1,11 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#52a7ff"/><stop offset=".52" stop-color="#1763d8"/><stop offset="1" stop-color="#082a7c"/></linearGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffec91"/><stop offset="1" stop-color="#ffb52a"/></linearGradient></defs>
-<rect width="512" height="512" rx="116" fill="url(#bg)"/>
-<circle cx="256" cy="252" r="186" fill="#fff" opacity=".07"/>
-<path d="M145 204h222l-19 196H164z" fill="#fff"/>
-<path d="M190 208v-46a66 66 0 0 1 132 0v46" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/>
-<path d="M234 249c-33 0-55 20-55 49 0 31 25 49 69 49h34" fill="none" stroke="#1763d8" stroke-width="26" stroke-linecap="round"/>
-<path d="M245 267h36c34 0 55 19 55 49 0 30-21 49-55 49h-53" fill="none" stroke="#1763d8" stroke-width="26" stroke-linecap="round"/>
-<path d="m359 89 18 37 41 6-30 29 7 41-36-20-36 20 7-41-30-29 41-6z" fill="url(#gold)"/>
-<path d="M173 400h166" stroke="#1e9d71" stroke-width="21" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+<title id="title">BharatMart app icon</title>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#214f92"/><stop offset=".52" stop-color="#092b62"/><stop offset="1" stop-color="#04152f"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1ad"/><stop offset=".5" stop-color="#e5b653"/><stop offset="1" stop-color="#a86b1c"/></linearGradient>
+ <linearGradient id="blue" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#91d5ff"/><stop offset=".5" stop-color="#328bea"/><stop offset="1" stop-color="#1451ae"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<rect x="13" y="13" width="486" height="486" rx="101" fill="none" stroke="url(#gold)" stroke-width="5" opacity=".9"/>
+<circle cx="256" cy="252" r="184" fill="#fff" opacity=".035"/>
+<text x="85" y="353" font-family="Georgia,'Times New Roman',serif" font-size="282" font-weight="bold" fill="url(#gold)" stroke="#694817" stroke-width="3">B</text>
+<text x="221" y="380" font-family="Georgia,'Times New Roman',serif" font-size="220" font-weight="bold" font-style="italic" fill="url(#blue)" stroke="#08285b" stroke-width="4">M</text>
+<path d="M91 391C184 455 354 448 431 341" fill="none" stroke="url(#gold)" stroke-width="13" stroke-linecap="round"/>
+<path d="m394 82 18 38 42 6-30 29 7 42-37-20-37 20 7-42-30-29 42-6z" fill="url(#gold)"/>
 </svg>
