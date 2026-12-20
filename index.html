@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://nileshtailor202-create.github.io/bharatmart/icons/bharatmart-icon.svg?v=2">
 <meta name="application-name" content="BharatMart"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/svg+xml" href="icons/bharatmart-icon.svg"><link rel="apple-touch-icon" href="icons/bharatmart-icon.svg">
-<link rel="manifest" href="manifest.json">
+<link rel="manifest" href="manifest.json?v=54">
 <title>BharatMart — Shop Smart, Live Better</title>
 <style>
 :root{--blue:#2874f0;--navy:#102a56;--yellow:#ffdf36;--orange:#ff9f00;--bg:#f1f3f6;--text:#172337;--muted:#65748b;--line:#e5eaf2;--green:#138a52}
@@ -713,7 +713,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=53",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=54",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
