@@ -211,7 +211,7 @@ body.bm-checkout-active{background:#f1f4f9}
 .bm-checkout-upi-line{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#edf3ff;padding:10px 12px;border-radius:12px}
 .bm-checkout-upi-line b{font-size:14px;color:#153d88;word-break:break-all}
 .bm-checkout-copy{border:0;border-radius:9px;padding:9px 12px;background:#2874f0;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
-.bm-checkout-qr{display:block;width:min(100%,240px);margin:12px auto 4px;border:4px solid #ffdf36;border-radius:14px;background:#fff}
+.bm-checkout-qr{display:block!important;visibility:visible!important;opacity:1!important;width:min(100%,260px)!important;height:auto!important;min-height:220px;object-fit:contain;margin:12px auto 4px;border:4px solid #ffdf36;border-radius:14px;background:#fff}.bm-checkout-qr-error{font-size:12px;color:#b45309;text-align:center}
 .bm-checkout-utr{width:100%;margin-top:10px;padding:12px;border:1px solid #dce4ef;border-radius:11px;font-size:13px}
 .bm-checkout-total{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;border-top:1px solid #e9eef5;font-size:13px;color:#65748b}
 .bm-checkout-total strong{font-size:21px;color:#172337}
@@ -708,7 +708,7 @@ if(requestedCategory&&categorySlugs[requestedCategory]){
   renderCategoryPage();
   showView("categoryDetailView");
 }
-if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=47",{updateViaCache:"none"});await reg.update();}catch(e){console.log("SW update",e)}});
+if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=48",{updateViaCache:"none"});await reg.update();}catch(e){console.log("SW update",e)}});
 </script>
 
 <script>
@@ -779,7 +779,7 @@ function paintBmPaymentDetails(){
  document.querySelectorAll(".bm-payment-option").forEach(label=>label.classList.toggle("active",!!label.querySelector("input")?.checked));
  const box=$("checkoutPaymentDetails");
  if(bmCheckoutPaymentMethod==="COD"){box.innerHTML='<div class="bm-checkout-payment-box"><strong>🚚 Cash on Delivery</strong><p>आप प्रोडक्ट मिलने पर डिलीवरी के समय भुगतान करेंगे। अभी ऑनलाइन भुगतान या UTR की जरूरत नहीं है।</p></div>';return}
- if(bmCheckoutPaymentMethod==="QR"){box.innerHTML='<div class="bm-checkout-payment-box"><strong>▦ BharatMart QR Payment</strong><p>अपने UPI ऐप से QR स्कैन करें और '+money(bmCheckoutTotal())+' का भुगतान करें।</p><img class="bm-checkout-qr" src="icons/bharatmart-upi-qr.png" alt="BharatMart UPI QR Code"><p>भुगतान के बाद नीचे UTR / Transaction ID भरें। Admin भुगतान की जाँच करेगा।</p><input class="bm-checkout-utr" id="bmCheckoutUtr" required maxlength="40" placeholder="UTR / Transaction ID"></div>';return}
+ if(bmCheckoutPaymentMethod==="QR"){box.innerHTML='<div class="bm-checkout-payment-box"><strong>▦ BharatMart QR Payment</strong><p>अपने UPI ऐप से QR स्कैन करें और '+money(bmCheckoutTotal())+' का भुगतान करें।</p><img class="bm-checkout-qr" src="/bharatmart/icons/bharatmart-upi-qr.png" alt="BharatMart UPI QR Code" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><p class="bm-checkout-qr-error" hidden>QR image load नहीं हुई। कृपया पेज refresh करके दोबारा खोलें।</p><p>भुगतान के बाद नीचे UTR / Transaction ID भरें। Admin भुगतान की जाँच करेगा।</p><input class="bm-checkout-utr" id="bmCheckoutUtr" required maxlength="40" placeholder="UTR / Transaction ID"></div>';return}
  box.innerHTML='<div class="bm-checkout-payment-box"><strong>💳 BharatMart UPI</strong><p>इस UPI ID पर अपने UPI ऐप से '+money(bmCheckoutTotal())+' भुगतान करें।</p><div class="bm-checkout-upi-line"><b>8003207797@fam</b><button type="button" class="bm-checkout-copy" id="bmCopyCheckoutUpi">कॉपी</button></div><p>भुगतान के बाद नीचे UTR / Transaction ID भरें। Admin भुगतान की जाँच करेगा।</p><input class="bm-checkout-utr" id="bmCheckoutUtr" required maxlength="40" placeholder="UTR / Transaction ID"></div>';
  $("bmCopyCheckoutUpi").onclick=async function(){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText("8003207797@fam");else{const t=document.createElement("textarea");t.value="8003207797@fam";document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}toast("UPI ID कॉपी हो गई")}catch(e){toast("UPI ID: 8003207797@fam")}};
 }
