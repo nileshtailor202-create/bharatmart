@@ -21,3 +21,28 @@ body.bm-dark-theme td{border-color:#334157!important}
 body.bm-dark-theme .muted,body.bm-dark-theme .pagehead p,body.bm-dark-theme .stat small{color:#a8b6c9!important}
 body.bm-dark-theme .notice{background:#3a321d!important;color:#f8e7b4!important;border-color:#66532b!important}
 @media(max-width:680px){.top-actions button.bm-dash-theme{padding:7px 8px}.sidebar .nav button.active{box-shadow:inset 0 -3px 0 #2874f0}}
+
+/* Responsive dashboard layout: prevent desktop sidebar grid from squeezing mobile content */
+@media(max-width:950px){
+  .shell{display:block!important;width:100%;max-width:100%;min-width:0}
+  .sidebar{position:sticky;top:58px;height:auto;width:100%;max-width:100%;padding:8px;background:#fff;z-index:12;border-bottom:1px solid var(--line);overflow:hidden}
+  .nav{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;max-width:100%;scrollbar-width:thin}
+  .nav button{flex:0 0 auto;white-space:nowrap}
+  .nav small{display:none}
+  main{display:block;width:100%;max-width:100%;min-width:0;padding:15px 12px;overflow-x:hidden}
+  .page,.section{width:100%;max-width:100%;min-width:0}
+  .pagehead{min-width:0;flex-wrap:wrap}
+  .pagehead>div{min-width:0;max-width:100%}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cols{grid-template-columns:minmax(0,1fr)}
+  .table-wrap{max-width:100%;overflow-x:auto}
+  .topbar{max-width:100%;min-width:0;gap:8px;padding:0 12px}
+  .top-actions{min-width:0;max-width:55%;gap:6px}
+  .top-actions span{display:block;max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
+@media(max-width:420px){
+  main{padding:12px 9px}
+  .stats{gap:8px}
+  .stat{min-width:0}
+  .top-actions span{display:none}
+}
