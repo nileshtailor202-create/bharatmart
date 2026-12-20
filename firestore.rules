@@ -8,7 +8,8 @@ service cloud.firestore {
     // Keep this UID aligned with the trusted admin account in Firebase Auth.
     function isAdmin() {
       return signedIn()
-        && request.auth.uid == '75DjndtGTyTvmX2zwMoHxVoHyn42';
+        && (request.auth.uid == '75DjndtGTyTvmX2zwMoHxVoHyn42'
+          || request.auth.token.email == 'nileshtailor202@gmail.com');
     }
 
     function sellerApproved(uid) {
