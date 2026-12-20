@@ -166,6 +166,71 @@ main{padding-top:12px}
 .bm-launch-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes bmSplashLogo{from{opacity:0;transform:scale(.86)}70%{opacity:1;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){.bm-splash-logo{animation:none!important}}
+
+/* Dedicated two-step checkout and phone-style order confirmation */
+body.bm-checkout-active .topnote,body.bm-checkout-active header,body.bm-checkout-active .bottomnav{display:none!important}
+body.bm-checkout-active main{max-width:780px;padding:18px 12px 34px;margin:0 auto}
+body.bm-checkout-active{background:#f1f4f9}
+.bm-checkout-wrap{max-width:650px;margin:0 auto}
+.bm-checkout-progress{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 16px}
+.bm-checkout-progress>i{height:2px;flex:1;max-width:70px;background:#dce4f0}
+.bm-checkout-step{display:flex;align-items:center;gap:7px;color:#8a96a8;font-size:11px;font-weight:800;white-space:nowrap}
+.bm-checkout-step span{width:27px;height:27px;border-radius:50%;display:grid;place-items:center;background:#e4eaf3;color:#718096;font-size:12px}
+.bm-checkout-step.active{color:#1769e8}.bm-checkout-step.active span,.bm-checkout-step.done span{background:#2874f0;color:#fff}
+.bm-checkout-card{background:#fff;border:1px solid #e5eaf2;border-radius:20px;padding:18px;box-shadow:0 12px 32px #102a5610}
+.bm-checkout-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.bm-checkout-heading h2{margin:3px 0 2px;font-size:21px;color:#172337}
+.bm-checkout-heading p{margin:0;color:#718096;font-size:12px}
+.bm-checkout-heading small{font-size:10px;font-weight:800;letter-spacing:1px;color:#2874f0}
+.bm-checkout-back{width:40px;height:40px;flex:0 0 40px;border:0;border-radius:50%;background:#eef4ff;color:#2874f0;font-size:27px;line-height:1}
+.bm-checkout-summary{background:#f7f9fd;border:1px solid #e8eef7;border-radius:14px;padding:12px;margin:0 0 15px}
+.bm-checkout-summary strong{display:block;font-size:13px;color:#24344e}
+.bm-checkout-summary small{display:block;color:#718096;font-size:11px;margin-top:4px}
+.bm-checkout-form{display:grid;gap:12px}
+.bm-checkout-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bm-checkout-field{display:grid;gap:6px;min-width:0}
+.bm-checkout-field label{font-size:12px;font-weight:800;color:#34445d}
+.bm-checkout-field input,.bm-checkout-field textarea,.bm-checkout-field select{width:100%;min-width:0;border:1px solid #dce4ef;border-radius:11px;padding:12px;background:#fff;color:#172337;font:inherit;font-size:13px;outline:none}
+.bm-checkout-field input:focus,.bm-checkout-field textarea:focus,.bm-checkout-field select:focus{border-color:#2874f0;box-shadow:0 0 0 3px #2874f018}
+.bm-checkout-field textarea{resize:vertical}
+.bm-checkout-primary{width:100%;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:13px;padding:14px 16px;background:linear-gradient(110deg,#1769e8,#2874f0);color:#fff;font-size:15px;font-weight:900;box-shadow:0 7px 18px #2874f033}
+.bm-checkout-primary:disabled{opacity:.6}.bm-checkout-primary span{font-size:19px}
+.bm-checkout-note{display:block;text-align:center;color:#7b8799;font-size:10px;line-height:1.55;margin-top:9px}
+.bm-payment-options{display:grid;gap:9px}
+.bm-payment-option{position:relative;display:flex;align-items:center;gap:11px;border:1.5px solid #e2e8f1;border-radius:15px;padding:12px;cursor:pointer;background:#fff;transition:border-color .18s,box-shadow .18s,background .18s}
+.bm-payment-option.active{border-color:#2874f0;background:#f4f8ff;box-shadow:0 4px 14px #2874f015}
+.bm-payment-option input{position:absolute;opacity:0;pointer-events:none}
+.bm-payment-icon{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:#edf3ff;color:#1769e8;font-weight:900;font-size:19px}
+.bm-payment-option:nth-child(2) .bm-payment-icon{background:#fff5d5;color:#9a7100}.bm-payment-option:nth-child(3) .bm-payment-icon{background:#e9f8f0;color:#138a52}
+.bm-payment-label{display:grid;gap:3px;min-width:0}.bm-payment-label strong{font-size:13px;color:#20314a}.bm-payment-label small{font-size:11px;color:#748198}
+.bm-payment-radio{margin-left:auto;width:19px;height:19px;border:2px solid #cbd5e2;border-radius:50%;position:relative}
+.bm-payment-option.active .bm-payment-radio{border-color:#2874f0}.bm-payment-option.active .bm-payment-radio:after{content:"";position:absolute;inset:4px;border-radius:50%;background:#2874f0}
+.bm-checkout-payment-detail{margin:13px 0}
+.bm-checkout-payment-box{border:1px solid #dce6f6;border-radius:15px;padding:14px;background:linear-gradient(145deg,#fff,#f5f8ff)}
+.bm-checkout-payment-box strong{font-size:13px;color:#173c87}.bm-checkout-payment-box p{font-size:12px;color:#637189;line-height:1.5;margin:7px 0}
+.bm-checkout-upi-line{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#edf3ff;padding:10px 12px;border-radius:12px}
+.bm-checkout-upi-line b{font-size:14px;color:#153d88;word-break:break-all}
+.bm-checkout-copy{border:0;border-radius:9px;padding:9px 12px;background:#2874f0;color:#fff;font-size:11px;font-weight:800;white-space:nowrap}
+.bm-checkout-qr{display:block;width:min(100%,240px);margin:12px auto 4px;border:4px solid #ffdf36;border-radius:14px;background:#fff}
+.bm-checkout-utr{width:100%;margin-top:10px;padding:12px;border:1px solid #dce4ef;border-radius:11px;font-size:13px}
+.bm-checkout-total{display:flex;justify-content:space-between;align-items:center;padding:13px 2px;border-top:1px solid #e9eef5;font-size:13px;color:#65748b}
+.bm-checkout-total strong{font-size:21px;color:#172337}
+.bm-order-success{text-align:center;padding:8px 2px 2px}
+.bm-order-success-icon{width:76px;height:76px;margin:2px auto 13px;border-radius:50%;display:grid;place-items:center;background:#e7f8ef;color:#138a52;font-size:42px;font-weight:900;box-shadow:0 0 0 9px #e7f8ef80;animation:bmOrderPop .45s cubic-bezier(.2,.8,.2,1) both}
+@keyframes bmOrderPop{from{opacity:0;transform:scale(.45)}to{opacity:1;transform:scale(1)}}
+.bm-order-success h2{font-size:21px;margin:7px 0;color:#172337}.bm-order-success p{font-size:12px;color:#66748a;line-height:1.55}
+.bm-order-id{background:#f4f7fb;border:1px dashed #cbd7e7;border-radius:12px;padding:12px;margin:13px 0;text-align:left;font-size:12px}
+.bm-order-id strong{display:block;font-size:16px;color:#173c87;margin-top:4px;word-break:break-all}
+.bm-order-status{border-radius:11px;padding:11px;background:#fff8df;color:#745600;font-size:11px;line-height:1.5;margin:10px 0 14px}
+.bm-order-status.cod{background:#eaf8f0;color:#176b43}.bm-order-actions{display:grid;gap:8px}
+@media(max-width:520px){body.bm-checkout-active main{padding:10px 9px 24px}.bm-checkout-card{padding:14px;border-radius:17px}.bm-checkout-two{gap:8px}.bm-checkout-heading h2{font-size:19px}.bm-checkout-step{font-size:10px}.bm-checkout-progress{gap:6px}.bm-checkout-progress>i{max-width:36px}}
+body.bm-dark-theme .bm-checkout-card,body.bm-dark-theme .bm-checkout-payment-box{background:#1b2637!important;color:#e8edf6!important;border-color:#334157!important}
+body.bm-dark-theme .bm-checkout-heading h2,body.bm-dark-theme .bm-payment-label strong,body.bm-dark-theme .bm-checkout-total strong{color:#edf3fc!important}
+body.bm-dark-theme .bm-checkout-field label{color:#d8e3f3!important}
+body.bm-dark-theme .bm-checkout-field input,body.bm-dark-theme .bm-checkout-field textarea,body.bm-dark-theme .bm-checkout-field select,body.bm-dark-theme .bm-checkout-utr{background:#202c3e!important;color:#f2f5fa!important;border-color:#43516a!important}
+body.bm-dark-theme .bm-payment-option,body.bm-dark-theme .bm-checkout-summary{background:#202c3e!important;border-color:#43516a!important;color:#edf3fc!important}
+body.bm-dark-theme .bm-order-success h2{color:#edf3fc!important}
+
 </style>
 <link rel="stylesheet" href="flipkart.css?v=20">
 <script type="application/ld+json">
@@ -330,6 +395,40 @@ main{padding-top:12px}
 </section>
 
 <section class="view" id="logoutView"><div class="bm-subhead"><button class="bm-back" data-account-back="profileView">‹</button><div><small>ACCOUNT SESSION</small><h2>Logout</h2></div></div><div class="bm-feature-card"><div class="bm-feature-icon">↪</div><h3>क्या आप Logout करना चाहते हैं?</h3><p>Logout करने पर आपका अकाउंट इस डिवाइस से साइन आउट हो जाएगा। आपका कार्ट और Wishlist इसी डिवाइस में सुरक्षित रहेंगे।</p><div class="bm-logout-actions"><button class="btn light" data-account-back="profileView">वापस जाएँ</button><button class="btn danger" id="confirmLogout">हाँ, Logout करें</button></div></div></section>
+
+<section class="view" id="checkoutDeliveryView"><div class="bm-checkout-wrap">
+ <div class="bm-checkout-progress"><div class="bm-checkout-step active"><span>1</span><b>Delivery</b></div><i></i><div class="bm-checkout-step"><span>2</span><b>Payment</b></div><i></i><div class="bm-checkout-step"><span>✓</span><b>Confirm</b></div></div>
+ <div class="bm-checkout-card">
+  <div class="bm-checkout-heading"><button class="bm-checkout-back" id="checkoutDeliveryBack" type="button">‹</button><div><small>STEP 1 OF 2</small><h2>Delivery Details</h2><p>ऑर्डर पहुँचाने के लिए अपना पता भरें।</p></div></div>
+  <div id="checkoutDeliverySummary"></div>
+  <form id="checkoutDeliveryForm" class="bm-checkout-form">
+   <div class="bm-checkout-field"><label for="coName">पूरा नाम</label><input id="coName" required maxlength="100" autocomplete="name" placeholder="आपका नाम"></div>
+   <div class="bm-checkout-two"><div class="bm-checkout-field"><label for="coPhone">मोबाइल नंबर</label><input id="coPhone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" autocomplete="tel" placeholder="10 अंकों का नंबर"></div><div class="bm-checkout-field"><label for="coPincode">पिनकोड</label><input id="coPincode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="postal-code" placeholder="6 अंकों का पिनकोड"></div></div>
+   <div class="bm-checkout-two"><div class="bm-checkout-field"><label for="coCity">शहर</label><input id="coCity" required maxlength="70" autocomplete="address-level2" placeholder="शहर"></div><div class="bm-checkout-field"><label for="coState">राज्य</label><input id="coState" required maxlength="70" autocomplete="address-level1" placeholder="राज्य"></div></div>
+   <div class="bm-checkout-field"><label for="coAddress">मकान नंबर, गली और पूरा पता</label><textarea id="coAddress" required rows="3" maxlength="350" autocomplete="street-address" placeholder="मकान नंबर, गली, कॉलोनी / एरिया"></textarea></div>
+   <div class="bm-checkout-field"><label for="coLandmark">लैंडमार्क (वैकल्पिक)</label><input id="coLandmark" maxlength="100" placeholder="पास की कोई प्रसिद्ध जगह"></div>
+   <div class="bm-checkout-field"><label for="coAddressType">पते का प्रकार</label><select id="coAddressType"><option value="Home">घर</option><option value="Work">ऑफिस</option><option value="Other">अन्य</option></select></div>
+   <button class="bm-checkout-primary" type="submit">Next: Payment <span>→</span></button><small class="bm-checkout-note">आपकी डिलीवरी जानकारी इस ऑर्डर के साथ सेव होगी।</small>
+  </form>
+ </div>
+</div></section>
+<section class="view" id="checkoutPaymentView"><div class="bm-checkout-wrap">
+ <div class="bm-checkout-progress"><div class="bm-checkout-step done"><span>✓</span><b>Delivery</b></div><i></i><div class="bm-checkout-step active"><span>2</span><b>Payment</b></div><i></i><div class="bm-checkout-step"><span>✓</span><b>Confirm</b></div></div>
+ <div class="bm-checkout-card">
+  <div class="bm-checkout-heading"><button class="bm-checkout-back" id="checkoutPaymentBack" type="button">‹</button><div><small>STEP 2 OF 2</small><h2>Payment Options</h2><p>अपनी पसंद से भुगतान का तरीका चुनें।</p></div></div>
+  <div id="checkoutPaymentSummary"></div>
+  <div class="bm-payment-options">
+   <label class="bm-payment-option active"><input type="radio" name="bmPayMethod" value="UPI" checked><span class="bm-payment-icon">₹</span><span class="bm-payment-label"><strong>UPI ID</strong><small>किसी भी UPI ऐप से भुगतान करें</small></span><span class="bm-payment-radio"></span></label>
+   <label class="bm-payment-option"><input type="radio" name="bmPayMethod" value="QR"><span class="bm-payment-icon">▦</span><span class="bm-payment-label"><strong>QR Code</strong><small>QR स्कैन करके भुगतान करें</small></span><span class="bm-payment-radio"></span></label>
+   <label class="bm-payment-option"><input type="radio" name="bmPayMethod" value="COD"><span class="bm-payment-icon">🚚</span><span class="bm-payment-label"><strong>Cash on Delivery</strong><small>डिलीवरी के समय भुगतान करें</small></span><span class="bm-payment-radio"></span></label>
+  </div>
+  <div id="checkoutPaymentDetails" class="bm-checkout-payment-detail"></div>
+  <div class="bm-checkout-total"><span>कुल भुगतान</span><strong id="checkoutPaymentTotal">₹0</strong></div>
+  <button class="bm-checkout-primary" id="checkoutFinalSubmit" type="button">Place Order <span>→</span></button>
+  <small class="bm-checkout-note">UPI / QR के लिए UTR जमा होगा। वास्तविक भुगतान Admin बैंक / UPI रिकॉर्ड देखकर सत्यापित करेगा।</small>
+ </div>
+</div></section>
+
 <section class="view" id="cartView"><div class="bm-subhead"><button class="bm-back" data-go-home>‹</button><div><small>YOUR SHOPPING BAG</small><h2>मेरा कार्ट</h2></div></div><div id="cartPageItems"></div><div id="cartPageSummary"></div></section>
 <section class="view" id="wishlistView"><div class="bm-subhead"><button class="bm-back" data-go-home>‹</button><div><small>SAVED FOR LATER</small><h2>मेरी Wishlist</h2></div></div><div id="wishlistPageItems" class="grid"></div></section>
 <section class="view" id="productView"><div class="bm-subhead"><button class="bm-back" id="productBack">‹</button><div><small>PRODUCT DETAILS</small><h2>प्रोडक्ट विवरण</h2></div></div><div id="productDetails"></div></section>
@@ -387,7 +486,7 @@ document.addEventListener("click",e=>{
  let c=e.target.closest("[data-cat]");if(c){let val=c.dataset.cat;if(val==="सभी"){category="";search="";renderAll();showView("categoriesView");return}category=val;search="";$("searchInput").value="";mode=val==="Grocery"?"grocery":"shop";document.querySelectorAll(".switch").forEach(b=>b.classList.toggle("active",b.dataset.mode===mode));renderAll();renderCategoryPage();showView("categoryDetailView");return}
  let w=e.target.closest("[data-wish]");if(w){e.preventDefault();e.stopPropagation();let id=w.dataset.wish;wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];let p=products.find(x=>x.id===id);if(p){let h=JSON.parse(localStorage.getItem("bm_history")||"[]");if(!h.includes(p.category))h.push(p.category);localStorage.setItem("bm_history",JSON.stringify(h))}persist();renderAll();renderWishlistPage();return}
  let a=e.target.closest("[data-add]");if(a){e.preventDefault();e.stopPropagation();addCart(a.dataset.add);return}
- let b=e.target.closest("[data-buy]");if(b){e.preventDefault();e.stopPropagation();addCart(b.dataset.buy);showCart(true);return}
+ let b=e.target.closest("[data-buy]");if(b){e.preventDefault();e.stopPropagation();startProductCheckout(b.dataset.buy);return}
  let dt=e.target.closest("[data-detail]");if(dt){showProduct(dt.dataset.detail);return}
 });
 document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches("[data-detail]")){e.preventDefault();showProduct(e.target.dataset.detail)}});
@@ -395,7 +494,7 @@ function addCart(id){let p=products.find(x=>x.id===id);if(!p)return;let x=cart.f
 function modal(title,content){$("modalTitle").textContent=title;$("modalContent").innerHTML=content;$("modalBack").classList.add("show")}
 function closeModal(){$("modalBack").classList.remove("show")}
 $("modalClose").onclick=closeModal;$("modalBack").onclick=e=>{if(e.target===$("modalBack"))closeModal()}
-function renderCartPage(){const el=$("cartPageItems"),sum=$("cartPageSummary");if(!el||!sum)return;let total=cart.reduce((n,x)=>n+x.price*x.quantity,0),saving=cart.reduce((n,x)=>n+Math.max(0,Number(x.oldPrice||x.price)-Number(x.price))*x.quantity,0);el.innerHTML=cart.map(x=>`<div class="panel lineitem"><div class="liemoji">${esc(x.emoji)}</div><div class="liinfo"><strong>${esc(x.name)}</strong><small>${money(x.price)} × ${x.quantity}</small></div><div class="qty"><button data-qty="${esc(x.id)}" data-delta="-1">−</button>${x.quantity}<button data-qty="${esc(x.id)}" data-delta="1">+</button></div></div>`).join("")||'<div class="empty">आपका कार्ट खाली है। होम से प्रोडक्ट जोड़ें।</div>';sum.innerHTML=`<div class="bm-price-breakup"><div><span>प्रोडक्ट की कीमत</span><strong>${money(total+saving)}</strong></div><div><span>आपकी बचत</span><strong class="bm-saving">− ${money(saving)}</strong></div><div><span>डिलीवरी शुल्क</span><strong>ऑर्डर पर पुष्टि होगी</strong></div><div class="bm-total-line"><span>कुल अमाउंट</span><strong>${money(total)}</strong></div><small>डिलीवरी शुल्क और उपलब्धता ऑर्डर की पुष्टि पर लागू होंगे।</small></div><div class="cart-total"><div><small>कुल अमाउंट</small><div class="detail-price">${money(total)}</div><small class="bm-saving">आपकी बचत ${money(saving)}</small></div><button class="btn blue" id="pageCheckout" ${cart.length?"":"disabled"}>खरीदने आगे बढ़ें →</button></div>`;if($("pageCheckout"))$("pageCheckout").onclick=()=>{if(!currentUser)return showAuth("लॉगिन करें",()=>showCart(true));showCart(true)}}
+function renderCartPage(){const el=$("cartPageItems"),sum=$("cartPageSummary");if(!el||!sum)return;let total=cart.reduce((n,x)=>n+x.price*x.quantity,0),saving=cart.reduce((n,x)=>n+Math.max(0,Number(x.oldPrice||x.price)-Number(x.price))*x.quantity,0);el.innerHTML=cart.map(x=>`<div class="panel lineitem"><div class="liemoji">${esc(x.emoji)}</div><div class="liinfo"><strong>${esc(x.name)}</strong><small>${money(x.price)} × ${x.quantity}</small></div><div class="qty"><button data-qty="${esc(x.id)}" data-delta="-1">−</button>${x.quantity}<button data-qty="${esc(x.id)}" data-delta="1">+</button></div></div>`).join("")||'<div class="empty">आपका कार्ट खाली है। होम से प्रोडक्ट जोड़ें।</div>';sum.innerHTML=`<div class="bm-price-breakup"><div><span>प्रोडक्ट की कीमत</span><strong>${money(total+saving)}</strong></div><div><span>आपकी बचत</span><strong class="bm-saving">− ${money(saving)}</strong></div><div><span>डिलीवरी शुल्क</span><strong>ऑर्डर पर पुष्टि होगी</strong></div><div class="bm-total-line"><span>कुल अमाउंट</span><strong>${money(total)}</strong></div><small>डिलीवरी शुल्क और उपलब्धता ऑर्डर की पुष्टि पर लागू होंगे।</small></div><div class="cart-total"><div><small>कुल अमाउंट</small><div class="detail-price">${money(total)}</div><small class="bm-saving">आपकी बचत ${money(saving)}</small></div><button class="btn blue" id="pageCheckout" ${cart.length?"":"disabled"}>खरीदने आगे बढ़ें →</button></div>`;if($("pageCheckout"))$("pageCheckout").onclick=()=>beginCartCheckout()}
 function renderWishlistPage(){const el=$("wishlistPageItems");if(!el)return;let list=products.filter(p=>wishlist.includes(p.id));el.innerHTML=list.length?list.map(card).join(""):'<div class="empty" style="grid-column:1/-1">Wishlist खाली है। प्रोडक्ट पर ♡ दबाकर सेव करें।</div>'}
 function renderRecentProducts(){const el=$("recentProducts");if(!el)return;let ids=[];try{ids=JSON.parse(localStorage.getItem("bm_recent_products")||"[]")}catch(e){}const list=ids.map(id=>products.find(p=>p.id===id)).filter(Boolean).slice(0,8);el.innerHTML=list.length?list.map(card).join(""):'<div class="empty">आपके देखे गए प्रोडक्ट यहाँ दिखेंगे।</div>';if($("viewRecentAll"))$("viewRecentAll").onclick=()=>showView("recentProductsView")}
 async function showMyReviews(){if(!currentUser)return showAuth("अपने रिव्यू देखने के लिए लॉगिन करें",showMyReviews);if(!fbReady)return toast("Firebase कनेक्ट नहीं है");modal("Ratings & Reviews",'<div class="empty">आपके रिव्यू लोड हो रहे हैं…</div>');try{const snap=await db.collection("reviews").where("userId","==",currentUser.uid).get();const rows=snap.docs.map(d=>d.data());$("modalContent").innerHTML=rows.length?rows.map(r=>{const p=products.find(x=>x.id===r.productId);return '<article class="review-item"><strong>'+esc(p?.name||"प्रोडक्ट")+'</strong><div class="review-stars">'+("★".repeat(Math.max(1,Math.min(5,Number(r.rating)||1))))+'</div><p>'+esc(r.text||"")+'</p></article>'}).join(""):'<div class="empty">आपने अभी कोई रिव्यू नहीं दिया है। प्रोडक्ट खोलकर अपना रिव्यू दें।</div>'}catch(e){$("modalContent").innerHTML='<div class="empty">रिव्यू लोड नहीं हुए: '+esc(e.message)+'</div>'}}
@@ -553,7 +652,7 @@ function showProduct(id){
  '</div><section class="review-panel"><div class="sectiontitle"><h2>ग्राहकों के रिव्यू</h2></div><div id="productReviews"><div class="empty">रिव्यू लोड हो रहे हैं…</div></div><h3>अपना रिव्यू दें</h3>'+reviewForm+'</section>';
  showView("productView");
  $("detailAdd").onclick=()=>{addCart(id);toast("कार्ट में जोड़ दिया गया")};
- $("detailBuy").onclick=()=>{addCart(id);if(!currentUser)return showAuth("लॉगिन करें",()=>showCart(true));showCart(true)};
+ $("detailBuy").onclick=()=>startProductCheckout(id);
  $("detailWish").onclick=()=>{wishlist=wishlist.includes(id)?wishlist.filter(x=>x!==id):[...wishlist,id];persist();showProduct(id)};
  if($("reviewLogin"))$("reviewLogin").onclick=()=>showAuth("रिव्यू देने के लिए लॉगिन करें",()=>showProduct(id));
  renderProductReviews(id);
@@ -561,7 +660,7 @@ function showProduct(id){
 }
 async function renderProductReviews(productId){const el=$("productReviews");if(!el)return;if(!fbReady){el.innerHTML='<div class="empty">रिव्यू देखने के लिए Firebase कनेक्शन चाहिए।</div>';return}try{const snap=await db.collection("reviews").where("productId","==",productId).get();const rows=snap.docs.map(d=>d.data()).sort((a,b)=>(b.rating||0)-(a.rating||0));el.innerHTML=rows.length?rows.map(r=>'<article class="review-item"><div class="review-stars">'+("★".repeat(Math.max(0,Math.min(5,Number(r.rating)||0))))+'</div><p>'+esc(r.text||"")+'</p><small>BharatMart ग्राहक</small></article>').join(""):'<div class="empty">अभी कोई रिव्यू नहीं। पहला रिव्यू आप दें।</div>'}catch(err){el.innerHTML='<div class="empty">रिव्यू लोड नहीं हुए: '+esc(err.message)+'</div>'}}
 $("productBack").onclick=()=>showView(previousProductView||"homeView");$("ordersBack").onclick=()=>showView("profileView");$("categoryBack").onclick=()=>showView("categoriesView");if($("categoryPageSort"))$("categoryPageSort").onchange=renderCategoryPage;
-function showCart(checkout=false){let rows=cart.map(x=>`<div class="lineitem"><div class="liemoji">${esc(x.emoji)}</div><div class="liinfo"><strong>${esc(x.name)}</strong><small>${money(x.price)} × ${x.quantity}</small></div><div class="qty"><button data-qty="${esc(x.id)}" data-delta="-1">−</button>${x.quantity}<button data-qty="${esc(x.id)}" data-delta="1">+</button></div></div>`).join("");let total=cart.reduce((n,x)=>n+x.price*x.quantity,0);if(checkout&&cart.length){let saved={};try{saved=JSON.parse(localStorage.getItem("bm_checkout")||"{}");if(!saved.address){const addresses=JSON.parse(localStorage.getItem("bm_addresses")||"[]");if(addresses.length)saved=addresses[addresses.length-1]}}catch(e){}modal("डिलीवरी विवरण",`${rows}<p><b>कुल: ${money(total)}</b></p><form id="checkoutForm" class="form"><div><label>पूरा नाम</label><input id="coName" required maxlength="100" value="${esc(saved.name||currentUser?.displayName||"")}"></div><div class="twocol"><div><label>मोबाइल नंबर</label><input id="coPhone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" value="${esc(saved.phone||"")}"></div><div><label>भुगतान का तरीका</label><select id="coPay"><option value="UPI">UPI ID से भुगतान</option><option value="QR">QR Code स्कैन करें</option><option value="COD">Cash on Delivery</option></select></div></div><div id="paymentExtra" class="bm-payment-extra"></div><div><label>डिलीवरी पिनकोड (6 अंक)</label><input id="coPincode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="${esc(saved.pincode||"")}" placeholder="जैसे 302001"></div><div><label>पूरा पता</label><textarea id="coAddress" required rows="3" maxlength="500">${esc(saved.address||"")}</textarea></div><button class="btn blue">ऑर्डर कन्फर्म करें · ${money(total)}</button><small>ऑनलाइन भुगतान Admin द्वारा UTR जाँचने के बाद ही Verified होगा। डेमो प्रोडक्ट का ऑर्डर वास्तविक खरीदारी नहीं है।</small></form>`);const pay=$("coPay");const paintPayment=()=>{const v=pay.value;let box=$("paymentExtra");if(v==="COD"){box.innerHTML='<div class="bm-pay-card"><b>🚚 Cash on Delivery</b><p>ऑर्डर मिलने पर डिलीवरी के समय भुगतान करें।</p></div>';return}box.innerHTML=(v==="UPI"?'<div class="bm-pay-card"><b>💳 BharatMart UPI</b><p>इस UPI ID पर भुगतान करें:</p><div class="bm-upi-line"><strong>8003207797@fam</strong><button type="button" class="btn light" id="copyBmUpi">कॉपी</button></div></div>':'<div class="bm-pay-card bm-qr-card"><b>▦ BharatMart QR Payment</b><img src="icons/bharatmart-upi-qr.png" alt="BharatMart UPI QR Code"><p>अपने UPI ऐप से QR स्कैन करके भुगतान करें।</p></div>')+'<div class="bm-pay-card"><label>पेमेंट UTR / Transaction ID</label><input id="coUtr" required maxlength="40" placeholder="भुगतान के बाद UTR नंबर डालें"><small>भुगतान करने के बाद UTR डालें। Admin बैंक/UPI रिकॉर्ड देखकर पुष्टि करेगा।</small></div>';if($("copyBmUpi"))$("copyBmUpi").onclick=()=>navigator.clipboard?.writeText("8003207797@fam").then(()=>toast("UPI ID कॉपी हो गई")).catch(()=>toast("UPI ID: 8003207797@fam"))};pay.onchange=paintPayment;paintPayment();$("checkoutForm").onsubmit=placeOrder;return}modal("मेरा कार्ट",`${rows||'<div class="empty">आपका कार्ट खाली है।</div>'}<div class="sectiontitle"><h2>कुल: ${money(total)}</h2></div><button class="btn blue" id="checkoutBtn" ${cart.length?"":"disabled"}>डिलीवरी और ऑर्डर →</button>`);if($("checkoutBtn"))$("checkoutBtn").onclick=()=>{if(!currentUser)return showAuth("लॉगिन करें",()=>showCart(true));showCart(true)}}
+function showCart(checkout=false){let rows=cart.map(x=>`<div class="lineitem"><div class="liemoji">${esc(x.emoji)}</div><div class="liinfo"><strong>${esc(x.name)}</strong><small>${money(x.price)} × ${x.quantity}</small></div><div class="qty"><button data-qty="${esc(x.id)}" data-delta="-1">−</button>${x.quantity}<button data-qty="${esc(x.id)}" data-delta="1">+</button></div></div>`).join("");let total=cart.reduce((n,x)=>n+x.price*x.quantity,0);if(checkout&&cart.length){let saved={};try{saved=JSON.parse(localStorage.getItem("bm_checkout")||"{}");if(!saved.address){const addresses=JSON.parse(localStorage.getItem("bm_addresses")||"[]");if(addresses.length)saved=addresses[addresses.length-1]}}catch(e){}modal("डिलीवरी विवरण",`${rows}<p><b>कुल: ${money(total)}</b></p><form id="checkoutForm" class="form"><div><label>पूरा नाम</label><input id="coName" required maxlength="100" value="${esc(saved.name||currentUser?.displayName||"")}"></div><div class="twocol"><div><label>मोबाइल नंबर</label><input id="coPhone" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10" value="${esc(saved.phone||"")}"></div><div><label>भुगतान का तरीका</label><select id="coPay"><option value="UPI">UPI ID से भुगतान</option><option value="QR">QR Code स्कैन करें</option><option value="COD">Cash on Delivery</option></select></div></div><div id="paymentExtra" class="bm-payment-extra"></div><div><label>डिलीवरी पिनकोड (6 अंक)</label><input id="coPincode" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="${esc(saved.pincode||"")}" placeholder="जैसे 302001"></div><div><label>पूरा पता</label><textarea id="coAddress" required rows="3" maxlength="500">${esc(saved.address||"")}</textarea></div><button class="btn blue">ऑर्डर कन्फर्म करें · ${money(total)}</button><small>ऑनलाइन भुगतान Admin द्वारा UTR जाँचने के बाद ही Verified होगा। डेमो प्रोडक्ट का ऑर्डर वास्तविक खरीदारी नहीं है।</small></form>`);const pay=$("coPay");const paintPayment=()=>{const v=pay.value;let box=$("paymentExtra");if(v==="COD"){box.innerHTML='<div class="bm-pay-card"><b>🚚 Cash on Delivery</b><p>ऑर्डर मिलने पर डिलीवरी के समय भुगतान करें।</p></div>';return}box.innerHTML=(v==="UPI"?'<div class="bm-pay-card"><b>💳 BharatMart UPI</b><p>इस UPI ID पर भुगतान करें:</p><div class="bm-upi-line"><strong>8003207797@fam</strong><button type="button" class="btn light" id="copyBmUpi">कॉपी</button></div></div>':'<div class="bm-pay-card bm-qr-card"><b>▦ BharatMart QR Payment</b><img src="icons/bharatmart-upi-qr.png" alt="BharatMart UPI QR Code"><p>अपने UPI ऐप से QR स्कैन करके भुगतान करें।</p></div>')+'<div class="bm-pay-card"><label>पेमेंट UTR / Transaction ID</label><input id="coUtr" required maxlength="40" placeholder="भुगतान के बाद UTR नंबर डालें"><small>भुगतान करने के बाद UTR डालें। Admin बैंक/UPI रिकॉर्ड देखकर पुष्टि करेगा।</small></div>';if($("copyBmUpi"))$("copyBmUpi").onclick=()=>navigator.clipboard?.writeText("8003207797@fam").then(()=>toast("UPI ID कॉपी हो गई")).catch(()=>toast("UPI ID: 8003207797@fam"))};pay.onchange=paintPayment;paintPayment();$("checkoutForm").onsubmit=placeOrder;return}modal("मेरा कार्ट",`${rows||'<div class="empty">आपका कार्ट खाली है।</div>'}<div class="sectiontitle"><h2>कुल: ${money(total)}</h2></div><button class="btn blue" id="checkoutBtn" ${cart.length?"":"disabled"}>डिलीवरी और ऑर्डर →</button>`);if($("checkoutBtn"))$("checkoutBtn").onclick=()=>beginCartCheckout()}
 document.addEventListener("click",e=>{let q=e.target.closest("[data-qty]");if(!q)return;let x=cart.find(x=>x.id===q.dataset.qty);if(x){x.quantity+=Number(q.dataset.delta);if(x.quantity<=0)cart=cart.filter(y=>y.id!==x.id);persist();if($("cartView").classList.contains("active"))renderCartPage();else showCart()}});
 async function placeOrder(e){e.preventDefault();if(!currentUser)return toast("पहले लॉगिन करें");if(cart.some(x=>String(x.id).startsWith("demo")))return toast("डेमो प्रोडक्ट असली ऑर्डर नहीं बनाते। एडमिन द्वारा जोड़े प्रोडक्ट चुनें।");let total=cart.reduce((n,x)=>n+x.price*x.quantity,0);const customerName=$("coName").value.trim(),phone=$("coPhone").value.trim(),pincode=$("coPincode").value.trim(),address=$("coAddress").value.trim(),paymentMethod=$("coPay").value,utrId=$("coUtr")?.value.trim()||"";if(!/^[0-9]{10}$/.test(phone))return toast("10 अंकों का सही मोबाइल नंबर डालें");if(!/^[0-9]{6}$/.test(pincode))return toast("6 अंकों का सही पिनकोड डालें");if(!customerName||!address)return toast("नाम और पूरा पता भरें");if(paymentMethod!=="COD"&& !/^[A-Za-z0-9]{8,40}$/.test(utrId))return toast("सही UTR / Transaction ID डालें");let data={userId:currentUser.uid,customerName,phone,pincode,address,items:cart.map(x=>({productId:x.id,name:x.name,price:x.price,quantity:x.quantity})),total,paymentMethod,paymentStatus:paymentMethod==="COD"?"COD - Due":"Verification Pending",...(paymentMethod!=="COD"?{utrId}:{}),status:"नया",createdAt:firebase.firestore.FieldValue.serverTimestamp()};try{await db.collection("orders").add(data);localStorage.setItem("bm_checkout",JSON.stringify({name:customerName,phone,pincode,address}));cart=[];persist();closeModal();toast(paymentMethod==="COD"?"COD ऑर्डर दर्ज हुआ":"पेमेंट रिक्वेस्ट भेज दी गई। Admin पुष्टि करेगा।");}catch(err){const msg=err.code==="permission-denied"?"ऑर्डर सेव नहीं हुआ: Firestore Rules में orders create अनुमति नहीं है। Firebase Console में नवीनतम firestore.rules Publish करें।":err.message;toast("ऑर्डर नहीं हुआ: "+msg);console.error("BharatMart order create failed",err)}}
 function showWishlist(){let list=products.filter(p=>wishlist.includes(p.id));modal("मेरी विशलिस्ट",list.length?`<div class="grid">${list.map(card).join("")}</div>`:'<div class="empty">अभी कोई पसंदीदा प्रोडक्ट नहीं। प्रोडक्ट पर ♡ दबाएँ।</div>')}
@@ -645,4 +744,64 @@ if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{con
 </script>
 <script src="./marketplace-enhancements.js?v=1"></script>
 <script src="./bharatmart-experience.js?v=1"></script>
+<script>
+
+/* BharatMart checkout: Delivery -> Payment -> Order confirmation */
+let bmCheckoutItems=[],bmCheckoutFromCart=false,bmCheckoutReturnView="homeView",bmCheckoutDelivery={},bmCheckoutPaymentMethod="UPI";
+function bmCheckoutTotal(){return bmCheckoutItems.reduce((s,x)=>s+(Number(x.price)||0)*(Number(x.quantity)||1),0)}
+function bmCheckoutSummary(){const labels=bmCheckoutItems.map(x=>String(x.name||"Product")+" × "+Number(x.quantity||1));return '<div class="bm-checkout-summary"><strong>'+esc(labels.join(" · "))+'</strong><small>'+bmCheckoutItems.length+' आइटम · कुल '+money(bmCheckoutTotal())+'</small></div>'}
+function bmSetCheckoutMode(active){document.body.classList.toggle("bm-checkout-active",!!active)}
+function bmReadSavedDelivery(){let d={};try{d=JSON.parse(localStorage.getItem("bm_checkout")||"{}")||{}}catch(e){}if(!d.address){try{const a=JSON.parse(localStorage.getItem("bm_addresses")||"[]");if(a.length)d=a[a.length-1]}catch(e){}}return d}
+function bmBeginCheckout(items,fromCart,returnView){
+ if(!currentUser){showAuth("खरीदारी जारी रखने के लिए लॉगिन करें",function(){if(!currentUser&&auth?.currentUser)currentUser=auth.currentUser;bmBeginCheckout(items,fromCart,returnView)});return}
+ if(!Array.isArray(items)||!items.length)return toast("पहले प्रोडक्ट चुनें");
+ if(items.some(x=>String(x.id).startsWith("demo")))return toast("डेमो प्रोडक्ट का असली ऑर्डर नहीं हो सकता। Admin द्वारा जोड़ा गया प्रोडक्ट चुनें।");
+ bmCheckoutItems=items.map(x=>({id:x.id,name:x.name,price:Number(x.price)||0,quantity:Number(x.quantity)||1,emoji:x.emoji||"🎁",oldPrice:Number(x.oldPrice||x.price)||0}));
+ bmCheckoutFromCart=!!fromCart;bmCheckoutReturnView=returnView||"homeView";bmCheckoutDelivery=bmReadSavedDelivery();renderBmDeliveryPage();
+}
+function startProductCheckout(id){const p=products.find(x=>x.id===id);if(!p)return toast("यह प्रोडक्ट उपलब्ध नहीं है");const ret=document.querySelector(".view.active")?.id||"homeView";bmBeginCheckout([{id:p.id,name:p.name,price:p.price,quantity:1,emoji:p.emoji||"🎁",oldPrice:p.oldPrice||p.price}],false,ret)}
+function beginCartCheckout(){bmBeginCheckout(cart.map(x=>({...x})),true,"cartView")}
+function renderBmDeliveryPage(){
+ const d=bmCheckoutDelivery||{};$("checkoutDeliverySummary").innerHTML=bmCheckoutSummary();
+ $("coName").value=d.name||currentUser?.displayName||"";$("coPhone").value=d.phone||"";$("coPincode").value=d.pincode||"";$("coCity").value=d.city||"";$("coState").value=d.state||"";$("coAddress").value=d.address||"";$("coLandmark").value=d.landmark||"";$("coAddressType").value=d.addressType||"Home";
+ $("checkoutDeliveryForm").onsubmit=function(e){e.preventDefault();const v={name:$("coName").value.trim(),phone:$("coPhone").value.trim(),pincode:$("coPincode").value.trim(),city:$("coCity").value.trim(),state:$("coState").value.trim(),address:$("coAddress").value.trim(),landmark:$("coLandmark").value.trim(),addressType:$("coAddressType").value};if(!/^[0-9]{10}$/.test(v.phone))return toast("10 अंकों का सही मोबाइल नंबर डालें");if(!/^[0-9]{6}$/.test(v.pincode))return toast("6 अंकों का सही पिनकोड डालें");if(!v.name||!v.city||!v.state||!v.address)return toast("नाम, शहर, राज्य और पूरा पता भरें");bmCheckoutDelivery=v;localStorage.setItem("bm_checkout",JSON.stringify(v));renderBmPaymentPage()};
+ $("checkoutDeliveryBack").onclick=function(){bmSetCheckoutMode(false);showView(bmCheckoutReturnView)};
+ bmSetCheckoutMode(true);showView("checkoutDeliveryView");
+}
+function renderBmPaymentPage(){
+ $("checkoutPaymentSummary").innerHTML=bmCheckoutSummary()+'<div class="bm-checkout-summary"><strong>डिलीवरी पता</strong><small>'+esc([bmCheckoutDelivery.address,bmCheckoutDelivery.landmark,bmCheckoutDelivery.city,bmCheckoutDelivery.state,bmCheckoutDelivery.pincode].filter(Boolean).join(", "))+' · '+esc(bmCheckoutDelivery.phone||"")+'</small></div>';
+ $("checkoutPaymentTotal").textContent=money(bmCheckoutTotal());bmCheckoutPaymentMethod="UPI";
+ document.querySelectorAll('input[name="bmPayMethod"]').forEach(input=>{input.checked=input.value==="UPI";input.onchange=paintBmPaymentDetails});
+ $("checkoutPaymentBack").onclick=renderBmDeliveryPage;$("checkoutFinalSubmit").onclick=submitBmCheckoutOrder;paintBmPaymentDetails();showView("checkoutPaymentView");bmSetCheckoutMode(true);
+}
+function paintBmPaymentDetails(){
+ const selected=document.querySelector('input[name="bmPayMethod"]:checked');bmCheckoutPaymentMethod=selected?selected.value:"UPI";
+ document.querySelectorAll(".bm-payment-option").forEach(label=>label.classList.toggle("active",!!label.querySelector("input")?.checked));
+ const box=$("checkoutPaymentDetails");
+ if(bmCheckoutPaymentMethod==="COD"){box.innerHTML='<div class="bm-checkout-payment-box"><strong>🚚 Cash on Delivery</strong><p>आप प्रोडक्ट मिलने पर डिलीवरी के समय भुगतान करेंगे। अभी ऑनलाइन भुगतान या UTR की जरूरत नहीं है।</p></div>';return}
+ if(bmCheckoutPaymentMethod==="QR"){box.innerHTML='<div class="bm-checkout-payment-box"><strong>▦ BharatMart QR Payment</strong><p>अपने UPI ऐप से QR स्कैन करें और '+money(bmCheckoutTotal())+' का भुगतान करें।</p><img class="bm-checkout-qr" src="icons/bharatmart-upi-qr.png" alt="BharatMart UPI QR Code"><p>भुगतान के बाद नीचे UTR / Transaction ID भरें। Admin भुगतान की जाँच करेगा।</p><input class="bm-checkout-utr" id="bmCheckoutUtr" required maxlength="40" placeholder="UTR / Transaction ID"></div>';return}
+ box.innerHTML='<div class="bm-checkout-payment-box"><strong>💳 BharatMart UPI</strong><p>इस UPI ID पर अपने UPI ऐप से '+money(bmCheckoutTotal())+' भुगतान करें।</p><div class="bm-checkout-upi-line"><b>8003207797@fam</b><button type="button" class="bm-checkout-copy" id="bmCopyCheckoutUpi">कॉपी</button></div><p>भुगतान के बाद नीचे UTR / Transaction ID भरें। Admin भुगतान की जाँच करेगा।</p><input class="bm-checkout-utr" id="bmCheckoutUtr" required maxlength="40" placeholder="UTR / Transaction ID"></div>';
+ $("bmCopyCheckoutUpi").onclick=async function(){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText("8003207797@fam");else{const t=document.createElement("textarea");t.value="8003207797@fam";document.body.appendChild(t);t.select();document.execCommand("copy");t.remove()}toast("UPI ID कॉपी हो गई")}catch(e){toast("UPI ID: 8003207797@fam")}};
+}
+async function submitBmCheckoutOrder(){
+ const button=$("checkoutFinalSubmit");if(!currentUser)return toast("पहले लॉगिन करें");if(!fbReady||!db)return toast("Firebase कनेक्ट नहीं है। अभी ऑर्डर सेव नहीं हो सकता।");
+ const method=bmCheckoutPaymentMethod,utr=$("bmCheckoutUtr")?.value.trim()||"";
+ if(method!=="COD"&&!/^[A-Za-z0-9]{8,40}$/.test(utr)){toast("भुगतान के बाद सही UTR / Transaction ID भरें");$("bmCheckoutUtr")?.focus();return}
+ if(!bmCheckoutItems.length||bmCheckoutItems.some(x=>String(x.id).startsWith("demo")))return toast("असली ऑर्डर के लिए Admin द्वारा जोड़ा गया प्रोडक्ट चुनें");
+ const total=bmCheckoutTotal();if(!total||total<=0)return toast("ऑर्डर की कुल राशि सही नहीं है");
+ const d=bmCheckoutDelivery,fullAddress=[d.address,d.landmark,d.city,d.state].filter(Boolean).join(", ");
+ const data={userId:currentUser.uid,email:currentUser.email||"",customerName:d.name,phone:d.phone,pincode:d.pincode,address:fullAddress,addressLine:d.address,city:d.city,state:d.state,landmark:d.landmark||"",addressType:d.addressType||"Home",items:bmCheckoutItems.map(x=>({productId:x.id,name:x.name,price:x.price,quantity:x.quantity})),total,paymentMethod:method,paymentStatus:method==="COD"?"COD - Due":"Verification Pending",...(method!=="COD"?{utrId:utr}:{}),status:"नया",createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+ button.disabled=true;button.textContent="ऑर्डर सेव हो रहा है…";
+ try{const ref=await db.collection("orders").add(data);localStorage.setItem("bm_checkout",JSON.stringify(d));if(bmCheckoutFromCart){cart=[];persist()}bmSetCheckoutMode(false);closeModal();showBmOrderConfirmation({id:ref.id,method,total,customer:d.name})}
+ catch(err){const msg=err.code==="permission-denied"?"Firestore Rules ने ऑर्डर रोक दिया। Firebase Console में Orders create अनुमति जाँचें।":(err.message||"कृपया दोबारा कोशिश करें।");toast("ऑर्डर सेव नहीं हुआ: "+msg);console.error("BharatMart checkout error",err)}
+ finally{button.disabled=false;button.innerHTML='Place Order <span>→</span>'}
+}
+function showBmOrderConfirmation(o){
+ const online=o.method!=="COD",title=online?"ऑर्डर प्लेस हो गया!":"ऑर्डर कन्फर्म हो गया!";
+ const message=online?"आपका ऑर्डर सेव हो गया है। UTR Admin को जाँच के लिए भेज दिया गया है। बैंक / UPI पुष्टि के बाद पेमेंट Verified होगा।":"आपका Cash on Delivery ऑर्डर सफलतापूर्वक दर्ज हो गया है। डिलीवरी के समय भुगतान करें।";
+ const html='<div class="bm-order-success"><div class="bm-order-success-icon">✓</div><h2>'+title+'</h2><p>'+message+'</p><div class="bm-order-id">Order ID<strong>#'+esc(o.id.toUpperCase())+'</strong></div><div class="bm-order-status '+(online?"":"cod")+'">'+(online?"पेमेंट स्टेटस: Admin Verification Pending":"पेमेंट स्टेटस: Cash on Delivery")+'<br>कुल राशि: '+money(o.total)+'</div><div class="bm-order-actions"><button type="button" class="btn blue" id="bmOrderViewDetails">मेरे ऑर्डर देखें</button><button type="button" class="btn light" id="bmOrderContinue">शॉपिंग जारी रखें</button></div></div>';
+ modal("Order Confirmation",html);$("bmOrderViewDetails").onclick=function(){closeModal();showOrders()};$("bmOrderContinue").onclick=function(){closeModal();showView("homeView")};bmCheckoutItems=[];bmCheckoutFromCart=false;
+}
+
+</script>
 </body></html>
