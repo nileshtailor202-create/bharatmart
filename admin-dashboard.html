@@ -16,10 +16,20 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#172337;color:#fff;padding:12px 18px;border-radius:9px;box-shadow:0 5px 18px #0002;display:none;z-index:30;max-width:90%}
 @media(max-width:950px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.topbar{padding:0 13px;height:58px}.brand{font-size:16px}.shell{display:block}.sidebar{position:sticky;top:58px;height:auto;padding:8px;background:#fff;z-index:9;border-bottom:1px solid var(--line)}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px;font-size:12px}.nav small{display:none}main{padding:15px 11px}.pagehead h1{font-size:21px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.module-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.span2{grid-column:auto}.login-card{padding:21px}}
+
+/* Wait for Firebase to restore the existing session before showing Login. */
+.bm-auth-boot{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#287df0,#092b62 72%);opacity:1;visibility:visible;transition:opacity .3s ease,visibility .3s ease}
+.bm-auth-boot.is-done{opacity:0;visibility:hidden;pointer-events:none}
+.bm-auth-boot img{width:min(300px,74vw);height:auto;animation:bmAuthLogo .7s cubic-bezier(.2,.8,.2,1) both}
+.bm-auth-boot span{display:block;width:26px;height:26px;margin:22px auto 0;border:3px solid #ffffff55;border-top-color:#ffdf36;border-radius:50%;animation:bmAuthSpin .75s linear infinite}
+@keyframes bmAuthLogo{from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes bmAuthSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.bm-auth-boot img,.bm-auth-boot span{animation:none!important}}
 </style>
 <link rel="stylesheet" href="./bharatmart-dashboard.css?v=2">
 </head>
 <body>
+<div id="authBoot" class="bm-auth-boot" role="status" aria-label="Login स्थिति जाँची जा रही है"><div><img src="./assets/bharatmart-logo.svg?v=3" alt="BharatMart"><span></span></div></div>
 <div id="login" class="login-wrap"><form id="loginForm" class="login-card" novalidate><h1>Bharat<span>Mart</span></h1><h2>Admin Login</h2><p class="muted">सिर्फ अधिकृत Admin अकाउंट से प्रवेश करें।</p><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginButton" type="submit" class="btn" style="width:100%">Secure Login</button><p id="loginMsg" role="status" aria-live="polite" style="min-height:22px;margin:12px 0;line-height:1.5;color:#526078;font-size:14px">Login system लोड हो रहा है…</p><a href="./" class="muted">← BharatMart पर वापस जाएँ</a></form></div>
 <div id="app">
 <header class="topbar"><div class="brand">BHARAT<span>MART</span> <small style="font-size:10px;font-weight:500;opacity:.8">ADMIN CONSOLE</small></div><div class="top-actions"><span id="adminEmail" style="font-size:12px"></span><button id="logout">Logout</button></div></header>
@@ -114,6 +124,7 @@ function isAdminUser(user){return !!user&&(user.uid===ADMIN_UID||String(user.ema
 let auth,db,products=[],sellers=[],orders=[],supportTickets=[],returnRequests=[],supportRulesReady=true;
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN"), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display="none",2800)}
+function finishAuthBoot(){const b=$("authBoot");if(b&&!b.classList.contains("is-done")){b.classList.add("is-done");setTimeout(()=>b.remove(),360)}}
 function statusPill(s){const v=String(s||"pending");const cls=v==="approved"||v==="डिलीवर"?"good":v==="rejected"||v==="रद्द"?"bad":"warn";return '<span class="pill '+cls+'">'+esc(v)+'</span>'}
 function activeTab(id){document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===id))}
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)activeTab(b.dataset.tab)});
@@ -123,9 +134,9 @@ $("refresh").onclick=loadAll;
 async function gate(user){
  if(isAdminUser(user)){
   $("login").style.display="none";$("app").style.display="block";$("adminEmail").textContent=user.email||"Admin";
-  $("loginMsg").textContent="";await loadAll();
+  $("loginMsg").textContent="";finishAuthBoot();await loadAll();
  }else{
-  $("app").style.display="none";$("login").style.display="grid";
+  $("app").style.display="none";$("login").style.display="grid";finishAuthBoot();
   if(user){$("loginMsg").textContent="यह अकाउंट Admin के रूप में अधिकृत नहीं है। Login Email: "+(user.email||"नहीं मिला")+" | UID: "+user.uid; $("loginMsg").style.color="#c33c48"}else{$("loginMsg").textContent="Firebase तैयार है। Admin Email और Password डालकर Login करें।";$("loginMsg").style.color="#187044"}
  }
 }
@@ -185,7 +196,7 @@ document.addEventListener("click",async e=>{
 function csv(name,rows){const content=rows.map(r=>r.map(x=>'"'+String(x??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");const a=document.createElement("a"),u=URL.createObjectURL(new Blob(["\ufeff"+content],{type:"text/csv;charset=utf-8"}));a.href=u;a.download=name;a.click();URL.revokeObjectURL(u)}
 $("exportOrders").onclick=()=>csv("bharatmart-orders.csv",[["Order ID","Customer","Phone","Total","Payment","Status"],...orders.map(o=>[o.id,o.customerName,o.phone,o.total,o.paymentMethod,o.status])]);
 $("exportAnalytics").onclick=()=>csv("bharatmart-products.csv",[["Product ID","Name","Category","Price","Stock","Status"],...products.map(p=>[p.id,p.name,p.category,p.price,p.stock,p.status])]);
-try{if(!window.firebase){throw new Error("Firebase SDK लोड नहीं हुआ")}firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(user=>{gate(user).catch(err=>{$("login").style.display="grid";$("app").style.display="none";$("loginMsg").textContent="Admin Dashboard Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"})},err=>{$("loginMsg").textContent="Firebase Auth Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"});$("loginMsg").textContent="Firebase तैयार है। Admin Email और Password डालकर Login करें।";$("loginMsg").style.color="#187044"}catch(err){console.error("BharatMart Admin initialization failed",err);$("loginMsg").textContent="Admin Login शुरू नहीं हो पाया: "+err.message;$("loginMsg").style.color="#c33c48"}
+try{if(!window.firebase){throw new Error("Firebase SDK लोड नहीं हुआ")}firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(user=>{gate(user).catch(err=>{$("login").style.display="grid";$("app").style.display="none";$("loginMsg").textContent="Admin Dashboard Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"})},err=>{finishAuthBoot();$("loginMsg").textContent="Firebase Auth Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"});$("loginMsg").textContent="Firebase तैयार है। Admin Email और Password डालकर Login करें।";$("loginMsg").style.color="#187044"}catch(err){console.error("BharatMart Admin initialization failed",err);finishAuthBoot();$("loginMsg").textContent="Admin Login शुरू नहीं हो पाया: "+err.message;$("loginMsg").style.color="#c33c48"}
 </script><script src="./admin-delivery.js?v=1"></script>
 <script src="./bharatmart-dashboard-experience.js?v=1"></script>
 </body></html>
