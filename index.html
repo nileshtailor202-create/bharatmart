@@ -160,18 +160,12 @@ main{padding-top:12px}
 .bottomnav .navbtn:active{transform:scale(.93)}
 .bottomnav .navbtn #navCartCount{display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 3px;border-radius:9px;background:#ee4d2d;color:#fff;font-size:9px}
 @media(prefers-reduced-motion:reduce){.bottomnav .bm-nav-indicator,.bottomnav .navbtn,.bottomnav .navbtn .ni{transition:none!important}}<style>.bm-payment-extra{display:grid;gap:9px}.bm-pay-card{border:1px solid #dce6f6;border-radius:18px;padding:14px;background:linear-gradient(145deg,#fff,#f5f8ff);box-shadow:0 7px 20px #173c8710}.bm-pay-card b{color:#153d88;font-size:14px}.bm-pay-card p{font-size:12px;color:#637189;margin:8px 0}.bm-upi-line{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:14px;background:#edf3ff;padding:10px 12px}.bm-qr-card{text-align:center}.bm-qr-card img{display:block;width:min(100%,260px);margin:12px auto;border-radius:15px;border:4px solid #ffdf36;box-shadow:0 5px 18px #092b6220}.bm-pay-card input{margin:7px 0}.bm-pay-card small{display:block;color:#718096;font-size:11px;line-height:1.5}
-/* App launch splash */
-.bm-launch-splash{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at 50% 42%,#287df0 0%,#1763d8 42%,#082a72 100%);opacity:1;visibility:visible;transition:opacity .48s ease,visibility .48s ease}
-.bm-launch-splash:before,.bm-launch-splash:after{content:"";position:absolute;width:min(86vw,390px);aspect-ratio:1;border:1px solid #ffffff22;border-radius:50%;animation:bmSplashOrbit 2.4s ease-out infinite}
-.bm-launch-splash:after{width:min(108vw,490px);animation-delay:.35s}
-.bm-splash-content{position:relative;display:grid;place-items:center;gap:24px;width:min(390px,84vw);z-index:1}
-.bm-splash-content img{width:100%;height:auto;filter:drop-shadow(0 12px 25px #001b5266);animation:bmSplashLogo .82s cubic-bezier(.2,.85,.25,1) both}
-.bm-splash-ring{width:34px;height:34px;border:3px solid #ffffff55;border-top-color:#ffe05a;border-radius:50%;animation:bmSplashSpin .8s linear infinite}
+/* Clean app launch: only the centered BharatMart logo */
+.bm-launch-splash{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:#2874f0;opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease}
+.bm-splash-logo{display:block;width:min(360px,78vw);height:auto;filter:drop-shadow(0 10px 22px #082a7240);animation:bmSplashLogo .78s cubic-bezier(.2,.85,.25,1) both}
 .bm-launch-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
-@keyframes bmSplashLogo{from{opacity:0;transform:translateY(18px) scale(.88)}65%{opacity:1;transform:translateY(-3px) scale(1.025)}to{opacity:1;transform:none}}
-@keyframes bmSplashSpin{to{transform:rotate(360deg)}}
-@keyframes bmSplashOrbit{0%{transform:scale(.76);opacity:.5}100%{transform:scale(1.14);opacity:0}}
-@media(prefers-reduced-motion:reduce){.bm-launch-splash:before,.bm-launch-splash:after,.bm-splash-content img,.bm-splash-ring{animation:none!important}}
+@keyframes bmSplashLogo{from{opacity:0;transform:scale(.86)}70%{opacity:1;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.bm-splash-logo{animation:none!important}}
 </style>
 <link rel="stylesheet" href="flipkart.css?v=20">
 <script type="application/ld+json">
@@ -200,11 +194,8 @@ main{padding-top:12px}
 </script>
 </head>
 <body class="bm-home-active">
-<div id="bmLaunchSplash" class="bm-launch-splash" role="status" aria-label="BharatMart शुरू हो रहा है">
-  <div class="bm-splash-content">
-    <img src="assets/bharatmart-logo.svg?v=3" alt="BharatMart" />
-    <span class="bm-splash-ring" aria-hidden="true"></span>
-  </div>
+<div id="bmLaunchSplash" class="bm-launch-splash" role="status" aria-label="BharatMart">
+  <img class="bm-splash-logo" src="assets/bharatmart-logo.svg?v=3" alt="BharatMart" />
 </div>
 <script>
 (()=>{const splash=document.getElementById("bmLaunchSplash");if(!splash)return;const hide=()=>{setTimeout(()=>{splash.classList.add("is-hidden");setTimeout(()=>splash.remove(),520)},1250)};if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",hide,{once:true});else hide()})();
@@ -618,7 +609,7 @@ if(requestedCategory&&categorySlugs[requestedCategory]){
   renderCategoryPage();
   showView("categoryDetailView");
 }
-if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=44",{updateViaCache:"none"});await reg.update();}catch(e){console.log("SW update",e)}});
+if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=45",{updateViaCache:"none"});await reg.update();}catch(e){console.log("SW update",e)}});
 </script>
 
 <script>
