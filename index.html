@@ -708,7 +708,41 @@ if(requestedCategory&&categorySlugs[requestedCategory]){
   renderCategoryPage();
   showView("categoryDetailView");
 }
-if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=50",{updateViaCache:"none"});await reg.update();}catch(e){console.log("SW update",e)}});
+/* BharatMart: automatic PWA updates without uninstalling */
+if("serviceWorker" in navigator){
+ window.addEventListener("load",async()=>{
+  try{
+   const hadController=!!navigator.serviceWorker.controller;
+   const reg=await navigator.serviceWorker.register("./sw.js?v=52",{updateViaCache:"none"});
+   let reloading=false;
+   const showUpdateNotice=()=>{
+    let n=document.getElementById("bmAutoUpdateNotice");
+    if(!n){
+     n=document.createElement("div");n.id="bmAutoUpdateNotice";
+     n.style.cssText="position:fixed;left:14px;right:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:999999;background:#173f8a;color:#fff;padding:14px 16px;border-radius:16px;box-shadow:0 8px 28px #0003;font:600 14px system-ui;display:flex;align-items:center;justify-content:space-between;gap:12px";
+     n.innerHTML='<span>✨ BharatMart अपडेट लागू हो रहा है…</span><span style="font-size:11px;opacity:.85">कृपया प्रतीक्षा करें</span>';
+     document.body.appendChild(n);
+    }
+   };
+   reg.addEventListener("updatefound",()=>{
+    const worker=reg.installing;
+    if(!worker)return;
+    worker.addEventListener("statechange",()=>{
+     if(worker.state==="installed"&&navigator.serviceWorker.controller)showUpdateNotice();
+    });
+   });
+   navigator.serviceWorker.addEventListener("controllerchange",()=>{
+    if(!hadController||reloading)return;
+    reloading=true;showUpdateNotice();
+    window.location.reload();
+   });
+   await reg.update();
+   window.addEventListener("online",()=>reg.update().catch(()=>{}));
+   document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})});
+   setInterval(()=>{if(document.visibilityState==="visible")reg.update().catch(()=>{})},60*60*1000);
+  }catch(e){console.log("BharatMart automatic update",e)}
+ });
+}
 </script>
 
 <script>
