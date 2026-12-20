@@ -17,7 +17,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 @media(max-width:950px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cols{grid-template-columns:1fr}.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:680px){.topbar{padding:0 13px;height:58px}.brand{font-size:16px}.shell{display:block}.sidebar{position:sticky;top:58px;height:auto;padding:8px;background:#fff;z-index:9;border-bottom:1px solid var(--line)}.nav{display:flex;overflow:auto}.nav button{white-space:nowrap;padding:9px 11px;font-size:12px}.nav small{display:none}main{padding:15px 11px}.pagehead h1{font-size:21px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.module-grid{grid-template-columns:1fr}.form-grid{grid-template-columns:1fr}.span2{grid-column:auto}.login-card{padding:21px}}
 </style>
-<link rel="stylesheet" href="./bharatmart-dashboard.css?v=1">
+<link rel="stylesheet" href="./bharatmart-dashboard.css?v=2">
 </head>
 <body>
 <div id="login" class="login-wrap"><form id="loginForm" class="login-card" novalidate><h1>Bharat<span>Mart</span></h1><h2>Admin Login</h2><p class="muted">सिर्फ अधिकृत Admin अकाउंट से प्रवेश करें।</p><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginButton" type="submit" class="btn" style="width:100%">Secure Login</button><p id="loginMsg" class="muted" role="status" aria-live="polite" style="min-height:22px;margin:12px 0;line-height:1.5"></p><a href="./" class="muted">← BharatMart पर वापस जाएँ</a></form></div>
@@ -109,6 +109,8 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <script>
 const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomain:"bharatmart-26a2f.firebaseapp.com",projectId:"bharatmart-26a2f",storageBucket:"bharatmart-26a2f.firebasestorage.app",messagingSenderId:"858559088379",appId:"1:858559088379:web:66ee91a3b6a2f97659d25e"};
 const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
+const ADMIN_EMAIL="nileshtailor202@gmail.com";
+function isAdminUser(user){return !!user&&(user.uid===ADMIN_UID||String(user.email||"").trim().toLowerCase()===ADMIN_EMAIL);}
 let auth,db,products=[],sellers=[],orders=[],supportTickets=[],returnRequests=[],supportRulesReady=true;
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN"), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display="none",2800)}
@@ -118,7 +120,15 @@ $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("email").value.trim(),password=$("password").value;const msg=$("loginMsg"),btn=$("loginButton");if(!email||!password){msg.textContent="कृपया Email और Password दोनों भरें।";msg.style.color="#c33c48";return}if(!auth){msg.textContent="Firebase Login अभी लोड नहीं हुआ। Internet चालू करके पेज Refresh करें।";msg.style.color="#c33c48";return}btn.disabled=true;btn.textContent="Login हो रहा है…";msg.textContent="Firebase से सुरक्षित Login जाँचा जा रहा है…";msg.style.color="#526078";try{await auth.signInWithEmailAndPassword(email,password)}catch(err){const messages={"auth/invalid-email":"Email सही नहीं है।","auth/user-not-found":"इस Email से Admin अकाउंट नहीं मिला।","auth/wrong-password":"Password गलत है।","auth/invalid-credential":"Email या Password गलत है।","auth/too-many-requests":"कई बार गलत प्रयास हुए हैं। कुछ देर बाद कोशिश करें।","auth/network-request-failed":"Internet कनेक्शन जाँचें और फिर कोशिश करें।","auth/operation-not-allowed":"Firebase में Email/Password Login चालू नहीं है।"};msg.textContent=messages[err.code]||("Login Error: "+(err.message||err.code||"अज्ञात समस्या"));msg.style.color="#c33c48"}finally{btn.disabled=false;btn.textContent="Secure Login"}});
 $("logout").onclick=()=>auth.signOut();
 $("refresh").onclick=loadAll;
-async function gate(user){if(user&&user.uid===ADMIN_UID){$("login").style.display="none";$("app").style.display="block";$("adminEmail").textContent=user.email||"Admin";await loadAll()}else{$("app").style.display="none";$("login").style.display="grid";if(user){$("loginMsg").textContent="इस अकाउंट को Admin अनुमति नहीं है।";await auth.signOut()}}}
+async function gate(user){
+ if(isAdminUser(user)){
+  $("login").style.display="none";$("app").style.display="block";$("adminEmail").textContent=user.email||"Admin";
+  $("loginMsg").textContent="";await loadAll();
+ }else{
+  $("app").style.display="none";$("login").style.display="grid";
+  if(user){$("loginMsg").textContent="यह अकाउंट Admin के रूप में अधिकृत नहीं है। सही Admin Email से Login करें।";$("loginMsg").style.color="#c33c48"}
+ }
+}
 async function safeGet(collection,query){try{return await query.get()}catch(e){console.warn(collection,e);return null}}
 async function loadAll(){
  $("pendingSummary").textContent="डेटा लोड हो रहा है…";
