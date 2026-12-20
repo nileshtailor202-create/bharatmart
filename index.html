@@ -18,7 +18,7 @@
 <meta property="og:image" content="https://nileshtailor202-create.github.io/bharatmart/icons/bharatmart-icon.svg?v=2">
 <meta name="application-name" content="BharatMart"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/svg+xml" href="icons/bharatmart-icon.svg"><link rel="apple-touch-icon" href="icons/bharatmart-icon.svg">
-<link rel="manifest" href="manifest.json?v=54">
+<link rel="manifest" href="manifest.json?v=55">
 <title>BharatMart — Shop Smart, Live Better</title>
 <style>
 :root{--blue:#2874f0;--navy:#102a56;--yellow:#ffdf36;--orange:#ff9f00;--bg:#f1f3f6;--text:#172337;--muted:#65748b;--line:#e5eaf2;--green:#138a52}
@@ -161,11 +161,14 @@ main{padding-top:12px}
 .bottomnav .navbtn #navCartCount{display:inline-grid;place-items:center;min-width:15px;height:15px;padding:0 3px;border-radius:9px;background:#ee4d2d;color:#fff;font-size:9px}
 @media(prefers-reduced-motion:reduce){.bottomnav .bm-nav-indicator,.bottomnav .navbtn,.bottomnav .navbtn .ni{transition:none!important}}<style>.bm-payment-extra{display:grid;gap:9px}.bm-pay-card{border:1px solid #dce6f6;border-radius:18px;padding:14px;background:linear-gradient(145deg,#fff,#f5f8ff);box-shadow:0 7px 20px #173c8710}.bm-pay-card b{color:#153d88;font-size:14px}.bm-pay-card p{font-size:12px;color:#637189;margin:8px 0}.bm-upi-line{display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:14px;background:#edf3ff;padding:10px 12px}.bm-qr-card{text-align:center}.bm-qr-card img{display:block;width:min(100%,260px);margin:12px auto;border-radius:15px;border:4px solid #ffdf36;box-shadow:0 5px 18px #092b6220}.bm-pay-card input{margin:7px 0}.bm-pay-card small{display:block;color:#718096;font-size:11px;line-height:1.5}
 /* Clean app launch: only the centered BharatMart logo */
-.bm-launch-splash{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#263b58 0%,#111d30 48%,#080e19 100%);opacity:1;visibility:visible;transition:opacity .42s ease,visibility .42s ease}.bm-launch-splash:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 50%,#d6b56b20 0%,#d6b56b09 24%,transparent 56%);pointer-events:none}
-.bm-splash-logo{display:block;width:min(164px,38vw);height:auto;filter:drop-shadow(0 10px 24px #0009);animation:bmSplashLogo .78s cubic-bezier(.2,.85,.25,1) both}
+.bm-launch-splash{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 44%,#34435b 0%,#17243a 35%,#0b1424 72%,#070d18 100%);opacity:1;visibility:visible;transition:opacity .48s ease,visibility .48s ease}
+.bm-launch-splash:before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#e7c77a24 0%,#caa65b12 20%,transparent 52%),linear-gradient(135deg,#ffffff05 0%,transparent 38%,#d9b76a08 72%,transparent 100%);pointer-events:none}
+.bm-launch-splash:after{content:"";position:absolute;width:min(78vw,390px);aspect-ratio:1;border-radius:50%;border:1px solid #d9b76a35;box-shadow:0 0 0 18px #d9b76a08,0 0 0 42px #d9b76a06,inset 0 0 45px #d9b76a0c;pointer-events:none;animation:bmSplashHalo 5s ease-in-out infinite}
+.bm-splash-logo{position:relative;z-index:1;display:block;width:min(164px,38vw);height:auto;filter:drop-shadow(0 12px 28px #000b) drop-shadow(0 0 16px #e4c16c30);animation:bmSplashLogo .82s cubic-bezier(.2,.85,.25,1) both}
 .bm-launch-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 @keyframes bmSplashLogo{from{opacity:0;transform:scale(.86)}70%{opacity:1;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
-@media(prefers-reduced-motion:reduce){.bm-splash-logo{animation:none!important}}
+@keyframes bmSplashHalo{0%,100%{transform:scale(.97);opacity:.72}50%{transform:scale(1.035);opacity:1}}
+@media(prefers-reduced-motion:reduce){.bm-splash-logo,.bm-launch-splash:after{animation:none!important}}
 
 /* Dedicated two-step checkout and phone-style order confirmation */
 body.bm-checkout-active .topnote,body.bm-checkout-active header,body.bm-checkout-active .bottomnav{display:none!important}
@@ -713,7 +716,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=54",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=55",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
