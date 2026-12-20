@@ -609,7 +609,7 @@ if(requestedCategory&&categorySlugs[requestedCategory]){
   renderCategoryPage();
   showView("categoryDetailView");
 }
-if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=45",{updateViaCache:"none"});await reg.update();}catch(e){console.log("SW update",e)}});
+if("serviceWorker" in navigator)window.addEventListener("load",async()=>{try{const reg=await navigator.serviceWorker.register("./sw.js?v=46",{updateViaCache:"none"});await reg.update();}catch(e){console.log("SW update",e)}});
 </script>
 
 <script>
