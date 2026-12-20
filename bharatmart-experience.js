@@ -22,7 +22,7 @@
   window.setTimeout(()=>layer.classList.add("hide"),900);
   window.setTimeout(()=>layer.remove(),1300);
  }
- addSplash();
+ // Startup overlay removed: Android/PWA white logo splash is the only launch screen.
 
  async function submitSupport(form){
   const user=typeof currentUser!=="undefined"?currentUser:null;
