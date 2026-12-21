@@ -26,7 +26,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 @keyframes bmAuthSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bm-auth-boot img,.bm-auth-boot span{animation:none!important}}
 </style>
-<link rel="stylesheet" href="./bharatmart-dashboard.css?v=4">
+<link rel="stylesheet" href="./bharatmart-dashboard.css?v=5">
 </head>
 <body>
 <div id="authBoot" class="bm-auth-boot" role="status" aria-label="Login स्थिति जाँची जा रही है"><div><img src="./assets/bharatmart-logo.svg?v=3" alt="BharatMart"><span></span></div></div>
@@ -136,6 +136,13 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
  </div>
 </section>
 </main></div></div>
+<nav class="bm-mobile-bottom-nav" id="bmMobileNav" aria-label="Admin navigation">
+ <button type="button" data-tab="overview" class="active"><span class="bm-nav-icon">⌂</span><small>Home</small></button>
+ <button type="button" data-tab="orders"><span class="bm-nav-icon">▤</span><small>Orders</small></button>
+ <button type="button" data-tab="sellers"><span class="bm-nav-icon">♙</span><small>Sellers</small></button>
+ <button type="button" data-tab="payments"><span class="bm-nav-icon">₹</span><small>Payments</small></button>
+ <button type="button" data-more-toggle aria-expanded="false"><span class="bm-nav-icon">•••</span><small>More</small></button>
+</nav>
 <div id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
@@ -222,4 +229,5 @@ try{if(!window.firebase){throw new Error("Firebase SDK लोड नहीं �
 </script><script src="./admin-operations.js?v=1"></script>
 <script src="./admin-delivery.js?v=2"></script>
 
+<script src="./bharatmart-dashboard-mobile.js?v=1"></script>
 </body></html>
