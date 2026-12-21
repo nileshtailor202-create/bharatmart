@@ -26,15 +26,15 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 @keyframes bmAuthSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bm-auth-boot img,.bm-auth-boot span{animation:none!important}}
 </style>
-<link rel="stylesheet" href="./bharatmart-dashboard.css?v=3">
+<link rel="stylesheet" href="./bharatmart-dashboard.css?v=4">
 </head>
 <body>
 <div id="authBoot" class="bm-auth-boot" role="status" aria-label="Login स्थिति जाँची जा रही है"><div><img src="./assets/bharatmart-logo.svg?v=3" alt="BharatMart"><span></span></div></div>
 <div id="login" class="login-wrap"><form id="loginForm" class="login-card" novalidate><h1>Bharat<span>Mart</span></h1><h2>Admin Login</h2><p class="muted">सिर्फ अधिकृत Admin अकाउंट से प्रवेश करें।</p><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginButton" type="submit" class="btn" style="width:100%">Secure Login</button><p id="loginMsg" role="status" aria-live="polite" style="min-height:22px;margin:12px 0;line-height:1.5;color:#526078;font-size:14px">Login system लोड हो रहा है…</p><a href="./" class="muted">← BharatMart पर वापस जाएँ</a></form></div>
 <div id="app">
-<header class="topbar"><div class="brand">BHARAT<span>MART</span> <small style="font-size:10px;font-weight:500;opacity:.8">ADMIN CONSOLE</small></div><div class="top-actions"><span id="adminEmail" style="font-size:12px"></span><button id="logout">Logout</button></div></header>
+<header class="topbar"><div class="brand">BHARAT<span>MART</span> <small style="font-size:10px;font-weight:500;opacity:.8">ADMIN CONSOLE</small></div><div class="top-actions"><span id="adminEmail" style="font-size:12px"></span></div></header>
 <div class="shell">
-<aside class="sidebar"><nav class="nav" id="nav">
+<aside class="sidebar"><div class="bm-menu-hint">MENU · नीचे swipe करके बाकी options देखें</div><nav class="nav" id="nav">
 <button class="active" data-tab="overview">▦ Overview<small>Business summary</small></button>
 <button data-tab="products">▣ Products<small>Catalog & approvals</small></button>
 <button data-tab="sellers">♙ Sellers<small>Applications & status</small></button>
@@ -43,7 +43,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <button data-tab="analytics">▥ Analytics<small>Sales & export</small></button>
 <button data-tab="modules">⚙ Advanced modules<small>Integrations & setup</small></button>
 <button data-tab="support">🎧 Support & Returns<small>Customer requests</small></button>
-<button data-tab="dispatch">🚚 Delivery<small>Partners & dispatch</small></button><button data-tab="inventory">📦 Inventory<small>Stock control</small></button><button data-tab="reviews">⭐ Reviews<small>Ratings & moderation</small></button><button data-tab="customers">👥 Customers<small>Order-based directory</small></button></nav></aside>
+<button data-tab="dispatch">🚚 Delivery<small>Partners & dispatch</small></button><button data-tab="inventory">📦 Inventory<small>Stock control</small></button><button data-tab="reviews">⭐ Reviews<small>Ratings & moderation</small></button><button data-tab="customers">👥 Customers<small>Order-based directory</small></button><button id="logout" type="button" class="bm-nav-logout">↪ Logout<small>Secure exit</small></button></nav></aside>
 <main>
 <section id="overview" class="section active">
 <div class="pagehead"><div><h1>Admin Dashboard</h1><p>Marketplace का live operational overview</p></div><button class="btn secondary" id="refresh">↻ Refresh</button></div>
@@ -74,7 +74,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 </section>
 <section id="payments" class="section"><div class="pagehead"><div><h1>New Payments</h1><p>UPI और QR पेमेंट के UTR को जाँचकर पुष्टि करें।</p></div><button class="btn secondary" id="refreshPayments">↻ Refresh</button></div><div class="notice">UTR नंबर अपने आप भुगतान का प्रमाण नहीं है। बैंक / UPI ऐप में रकम मिलाने के बाद ही Approve करें। COD ऑर्डर यहाँ भुगतान-ऑन-डिलीवरी के रूप में दिखेंगे।</div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Method / UTR</th><th>Amount</th><th>Payment Status</th><th>Action</th></tr></thead><tbody id="paymentRows"><tr><td colspan="6">लोड हो रहा है…</td></tr></tbody></table></div></section>
 <section id="orders" class="section">
-<div class="pagehead"><div><h1>Order Management</h1><p>Orders की स्थिति और courier tracking ID अपडेट करें।</p></div><button class="btn secondary" id="exportOrders">Export CSV</button></div>
+<div class="pagehead"><div><h1>Order Management</h1><p>Orders की स्थिति और courier tracking ID अपडेट करें।</p></div><div class="actions"><button class="btn secondary" id="exportOrders">Export CSV</button><button class="btn" id="adminSyncSellerOrders">Sync Seller Orders</button></div></div>
 <div class="toolbar"><input id="orderSearch" placeholder="Order ID / Customer / Phone खोजें…"><select id="orderFilter"><option value="all">सभी Orders</option><option>नया</option><option>प्रोसेसिंग</option><option>भेज दिया</option><option>डिलीवर</option><option>रद्द</option></select></div>
 <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Payment</th><th>Status</th><th>Tracking</th></tr></thead><tbody id="orderRows"><tr><td colspan="7">लोड हो रहा है…</td></tr></tbody></table></div>
 </section>
@@ -221,5 +221,5 @@ $("exportAnalytics").onclick=()=>csv("bharatmart-products.csv",[["Product ID","N
 try{if(!window.firebase){throw new Error("Firebase SDK लोड नहीं हुआ")}firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(user=>{gate(user).catch(err=>{$("login").style.display="grid";$("app").style.display="none";$("loginMsg").textContent="Admin Dashboard Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"})},err=>{finishAuthBoot();$("loginMsg").textContent="Firebase Auth Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"});$("loginMsg").textContent="Firebase तैयार है। Admin Email और Password डालकर Login करें।";$("loginMsg").style.color="#187044"}catch(err){console.error("BharatMart Admin initialization failed",err);finishAuthBoot();$("loginMsg").textContent="Admin Login शुरू नहीं हो पाया: "+err.message;$("loginMsg").style.color="#c33c48"}
 </script><script src="./admin-operations.js?v=1"></script>
 <script src="./admin-delivery.js?v=2"></script>
-<script src="./bharatmart-dashboard-experience.js?v=1"></script>
+
 </body></html>
