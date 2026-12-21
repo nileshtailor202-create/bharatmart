@@ -514,11 +514,26 @@ function renderEditAccountPage(){
   catch(err){toast("जानकारी सेव नहीं हुई: "+err.message)}
  };
 }
-function renderSavedAddressesPage(){
+async function renderSavedAddressesPage(){
  const el=$("savedAddressesPage");if(!el)return;
  let rows=[];try{rows=JSON.parse(localStorage.getItem("bm_addresses")||"[]")}catch(e){}
- el.innerHTML=(rows.map((x,i)=>'<article class="bm-address-card"><div class="bm-address-card-head"><strong>पता '+(i+1)+'</strong><button class="bm-text-danger" data-address-delete="'+i+'">हटाएँ</button></div><strong>'+esc(x.name||"")+'</strong><small>'+esc(x.phone||"")+' · '+esc(x.pincode||"")+'</small><p>'+esc(x.address||"")+'</p><button class="btn light" data-address-use="'+i+'">चेकआउट के लिए चुनें</button></article>').join("")||'<div class="empty">अभी कोई पता सेव नहीं है। नीचे नया पता जोड़ें।</div>')+'<form id="savedAddressPageForm" class="form bm-form-page"><h3>＋ नया पता जोड़ें</h3><div><label>पूरा नाम</label><input id="saNamePage" required maxlength="80"></div><div class="twocol"><div><label>मोबाइल नंबर</label><input id="saPhonePage" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"></div><div><label>पिनकोड</label><input id="saPinPage" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></div></div><div><label>पूरा पता</label><textarea id="saAddressPage" required maxlength="500" rows="3"></textarea></div><button class="btn blue">पता सेव करें</button><small>Saved addresses इस डिवाइस में सेव होंगे।</small></form>';
- $("savedAddressPageForm").onsubmit=e=>{e.preventDefault();const item={name:$("saNamePage").value.trim(),phone:$("saPhonePage").value.trim(),pincode:$("saPinPage").value.trim(),address:$("saAddressPage").value.trim()};if(!/^[0-9]{10}$/.test(item.phone)||!/^[0-9]{6}$/.test(item.pincode))return toast("मोबाइल नंबर या पिनकोड सही भरें");rows.push(item);localStorage.setItem("bm_addresses",JSON.stringify(rows));renderSavedAddressesPage();toast("पता सेव हो गया")};
+ if(currentUser&&fbReady){
+  el.innerHTML='<div class="empty">आपके सेव किए गए पते लोड हो रहे हैं…</div>';
+  try{const snap=await db.collection("customerAddresses").doc(currentUser.uid).get();if(snap.exists&&Array.isArray(snap.data().addresses)){rows=snap.data().addresses;localStorage.setItem("bm_addresses",JSON.stringify(rows))}}
+  catch(err){console.warn("Saved address sync unavailable",err)}
+ }
+ const paint=()=>{
+  el.innerHTML=(rows.map((x,i)=>'<article class="bm-address-card"><div class="bm-address-card-head"><strong>पता '+(i+1)+'</strong><button class="bm-text-danger" data-address-delete="'+i+'">हटाएँ</button></div><strong>'+esc(x.name||"")+'</strong><small>'+esc(x.phone||"")+' · '+esc(x.pincode||"")+'</small><p>'+esc(x.address||"")+'</p><button class="btn light" data-address-use="'+i+'">चेकआउट के लिए चुनें</button></article>').join("")||'<div class="empty">अभी कोई पता सेव नहीं है। नीचे नया पता जोड़ें।</div>')+'<form id="savedAddressPageForm" class="form bm-form-page"><h3>＋ नया पता जोड़ें</h3><div><label>पूरा नाम</label><input id="saNamePage" required maxlength="80"></div><div class="twocol"><div><label>मोबाइल नंबर</label><input id="saPhonePage" required inputmode="numeric" pattern="[0-9]{10}" maxlength="10"></div><div><label>पिनकोड</label><input id="saPinPage" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6"></div></div><div><label>पूरा पता</label><textarea id="saAddressPage" required maxlength="500" rows="3"></textarea></div><button class="btn blue">पता सेव करें</button><small>लॉगिन होने पर पते आपके अकाउंट में सेव होंगे और दूसरे डिवाइस पर भी मिलेंगे।</small></form>';
+  $("savedAddressPageForm").onsubmit=async e=>{
+   e.preventDefault();const item={name:$("saNamePage").value.trim(),phone:$("saPhonePage").value.trim(),pincode:$("saPinPage").value.trim(),address:$("saAddressPage").value.trim()};
+   if(!/^[0-9]{10}$/.test(item.phone)||!/^[0-9]{6}$/.test(item.pincode))return toast("मोबाइल नंबर या पिनकोड सही भरें");
+   if(rows.length>=20)return toast("अधिकतम 20 पते सेव कर सकते हैं");
+   rows.push(item);localStorage.setItem("bm_addresses",JSON.stringify(rows));
+   if(currentUser&&fbReady){try{await db.collection("customerAddresses").doc(currentUser.uid).set({addresses:rows,updatedAt:firebase.firestore.FieldValue.serverTimestamp()})}catch(err){rows.pop();localStorage.setItem("bm_addresses",JSON.stringify(rows));return toast("पता अकाउंट में सेव नहीं हुआ। नवीनतम Firestore Rules Publish करें।")}}
+   paint();toast("पता सेव हो गया");
+  };
+ };
+ paint();
 }
 function renderCouponsPage(){
  const el=$("couponPageContent");if(!el)return;
@@ -661,7 +676,7 @@ document.addEventListener("click",e=>{
  const accountBtn=e.target.closest("[data-action]");if(accountBtn){e.preventDefault();openAccountOption(accountBtn.dataset.action);return}
  const feature=e.target.closest("[data-feature]");if(feature){renderFinanceFeaturePage(feature.dataset.feature);showView("featureDetailView");return}
  const addressUse=e.target.closest("[data-address-use]");if(addressUse){let rows=JSON.parse(localStorage.getItem("bm_addresses")||"[]");const item=rows[Number(addressUse.dataset.addressUse)];if(item){localStorage.setItem("bm_checkout",JSON.stringify(item));toast("चेकआउट के लिए पता चुन लिया गया")}return}
- const addressDelete=e.target.closest("[data-address-delete]");if(addressDelete){let rows=JSON.parse(localStorage.getItem("bm_addresses")||"[]");rows.splice(Number(addressDelete.dataset.addressDelete),1);localStorage.setItem("bm_addresses",JSON.stringify(rows));renderSavedAddressesPage();toast("पता हटा दिया गया");return}
+ const addressDelete=e.target.closest("[data-address-delete]");if(addressDelete){(async()=>{let rows=JSON.parse(localStorage.getItem("bm_addresses")||"[]");rows.splice(Number(addressDelete.dataset.addressDelete),1);localStorage.setItem("bm_addresses",JSON.stringify(rows));if(currentUser&&fbReady){try{await db.collection("customerAddresses").doc(currentUser.uid).set({addresses:rows,updatedAt:firebase.firestore.FieldValue.serverTimestamp()})}catch(err){toast("पता हटाने में समस्या: "+err.message);return}}await renderSavedAddressesPage();toast("पता हटा दिया गया")})();return}
 });
 $("profileAuth").onclick=()=>currentUser?showView("accountDetailsView"):showAuth();
 
@@ -702,7 +717,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=64",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=65",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
