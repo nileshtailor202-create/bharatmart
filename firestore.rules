@@ -102,7 +102,10 @@ service cloud.firestore {
       allow read: if isAdmin()
         || (signedIn() && resource.data.userId == request.auth.uid)
         || (signedIn() && deliveryApproved(request.auth.uid)
-          && resource.data.deliveryAgentId == request.auth.uid);
+          && resource.data.deliveryAgentId == request.auth.uid)
+        || (signedIn() && sellerApproved(request.auth.uid)
+          && resource.data.sellerIds is list
+          && resource.data.sellerIds.hasAny([request.auth.uid]));
 
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
@@ -115,6 +118,8 @@ service cloud.firestore {
         && request.resource.data.address is string
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0
+        && request.resource.data.sellerIds is list
+        && request.resource.data.sellerStatuses is map
         && request.resource.data.total is number
         && request.resource.data.total > 0
         && request.resource.data.paymentMethod in ['UPI', 'QR', 'COD']
@@ -141,7 +146,16 @@ service cloud.firestore {
           && request.resource.data.status in ['भेज दिया', 'डिलीवर']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveryNote', 'deliveryUpdatedAt'])
           && request.resource.data.deliveryNote is string
-          && request.resource.data.deliveryUpdatedAt is timestamp);
+          && request.resource.data.deliveryUpdatedAt is timestamp)
+        || (signedIn()
+          && sellerApproved(request.auth.uid)
+          && resource.data.sellerIds is list
+          && resource.data.sellerIds.hasAny([request.auth.uid])
+          && resource.data.sellerStatuses is map
+          && request.resource.data.sellerStatuses is map
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sellerStatuses'])
+          && request.resource.data.sellerStatuses.diff(resource.data.sellerStatuses).affectedKeys().hasOnly([request.auth.uid])
+          && request.resource.data.sellerStatuses[request.auth.uid] in ['नया', 'तैयारी में', 'भेजने के लिए तैयार', 'भेज दिया', 'डिलीवर']);
       allow delete: if isAdmin();
     }
 
