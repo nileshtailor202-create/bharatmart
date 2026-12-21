@@ -41,6 +41,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <button data-tab="payments">💳 New Payments<small>UPI / QR verification</small></button>
 <button data-tab="orders">▤ Orders<small>Fulfilment control</small></button>
 <button data-tab="analytics">▥ Analytics<small>Sales & export</small></button>
+<button data-tab="coupons">🎟 Coupons & Offers<small>Discount campaigns</small></button>
 <button data-tab="modules">⚙ Advanced modules<small>Integrations & setup</small></button>
 <button data-tab="support">🎧 Support & Returns<small>Customer requests</small></button>
 <button data-tab="dispatch">🚚 Delivery<small>Partners & dispatch</small></button><button data-tab="inventory">📦 Inventory<small>Stock control</small></button><button data-tab="reviews">⭐ Reviews<small>Ratings & moderation</small></button><button data-tab="customers">👥 Customers<small>Order-based directory</small></button><button id="logout" type="button" class="bm-nav-logout">↪ Logout<small>Secure exit</small></button></nav></aside>
@@ -105,6 +106,20 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
  <div class="toolbar"><input id="adminCustomerSearch" placeholder="Customer name / phone खोजें…"></div>
  <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Order Total</th></tr></thead><tbody id="adminCustomerRows"><tr><td colspan="4" class="empty">Orders लोड हो रहे हैं…</td></tr></tbody></table></div>
 </section>
+<section id="coupons" class="section">
+ <div class="pagehead"><div><h1>Coupons & Offers</h1><p>Customer checkout के लिए discount codes बनाएँ और manage करें।</p></div><button class="btn secondary" id="couponRefresh">↻ Refresh</button></div>
+ <div class="panel"><h3>नया Coupon बनाएँ</h3><form id="couponForm" class="form-grid">
+  <div class="field"><label>Coupon Code</label><input id="couponCode" required maxlength="32" pattern="[A-Za-z0-9_-]+" placeholder="WELCOME10"></div>
+  <div class="field"><label>Discount Type</label><select id="couponType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed Amount (₹)</option></select></div>
+  <div class="field"><label>Discount Value</label><input id="couponValue" type="number" min="1" max="100000" required></div>
+  <div class="field"><label>Minimum Order (₹)</label><input id="couponMin" type="number" min="0" value="0"></div>
+  <div class="field"><label>Expiry Date (optional)</label><input id="couponExpiry" type="date"></div>
+  <div class="span2"><button class="btn">Coupon Save & Activate</button></div>
+ </form></div>
+ <div class="toolbar"><input id="couponSearch" placeholder="Coupon code खोजें…"><select id="couponFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+ <div class="table-wrap"><table><thead><tr><th>Code</th><th>Discount</th><th>Minimum Order</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminCouponRows"><tr><td colspan="6" class="empty">Coupons लोड हो रहे हैं…</td></tr></tbody></table></div>
+ <p class="muted">ध्यान दें: यह basic coupon flow है। सुरक्षित usage limits और server-side discount validation के लिए Cloud Functions / trusted backend अभी आवश्यक है।</p>
+</section>
 <section id="modules" class="section">
 <div class="pagehead"><div><h1>Advanced Modules</h1><p>इन सुविधाओं के लिए सुरक्षित data model, rules और provider setup जोड़ा जाना बाकी है।</p></div></div>
 <div class="module-grid">
@@ -151,7 +166,7 @@ const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomai
 const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
 const ADMIN_EMAIL="nileshtailor202@gmail.com";
 function isAdminUser(user){return !!user&&(user.uid===ADMIN_UID||String(user.email||"").trim().toLowerCase()===ADMIN_EMAIL);}
-let auth,db,products=[],sellers=[],orders=[],supportTickets=[],returnRequests=[],reviews=[],supportRulesReady=true;
+let auth,db,products=[],sellers=[],orders=[],supportTickets=[],returnRequests=[],reviews=[],coupons=[],supportRulesReady=true;
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN"), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display="none",2800)}
 function finishAuthBoot(){const b=$("authBoot");if(b&&!b.classList.contains("is-done")){b.classList.add("is-done");setTimeout(()=>b.remove(),360)}}
@@ -176,16 +191,17 @@ async function gate(user){
 async function safeGet(collection,query){try{return await query.get()}catch(e){console.warn(collection,e);return null}}
 async function loadAll(){
  $("pendingSummary").textContent="डेटा लोड हो रहा है…";
- const [p,s,o,t,r,v]=await Promise.all([
+ const [p,s,o,t,r,v,c]=await Promise.all([
   safeGet("products",db.collection("products")),
   safeGet("sellers",db.collection("sellers")),
   safeGet("orders",db.collection("orders").orderBy("createdAt","desc").limit(300)),
   safeGet("supportTickets",db.collection("supportTickets").orderBy("createdAt","desc").limit(250)),
   safeGet("returnRequests",db.collection("returnRequests").orderBy("createdAt","desc").limit(250)),
-  safeGet("reviews",db.collection("reviews").limit(300))
+  safeGet("reviews",db.collection("reviews").limit(300)),
+  safeGet("coupons",db.collection("coupons"))
  ]);
  products=p?p.docs.map(d=>({id:d.id,...d.data()})):[];sellers=s?s.docs.map(d=>({id:d.id,...d.data()})):[];orders=o?o.docs.map(d=>({id:d.id,...d.data()})):[];
- supportTickets=t?t.docs.map(d=>({id:d.id,...d.data()})):[];returnRequests=r?r.docs.map(d=>({id:d.id,...d.data()})):[];reviews=v?v.docs.map(d=>({id:d.id,...d.data()})):[];supportRulesReady=!!t&&!!r;
+ supportTickets=t?t.docs.map(d=>({id:d.id,...d.data()})):[];returnRequests=r?r.docs.map(d=>({id:d.id,...d.data()})):[];reviews=v?v.docs.map(d=>({id:d.id,...d.data()})):[];coupons=c?c.docs.map(d=>({id:d.id,...d.data()})):[];supportRulesReady=!!t&&!!r;
  renderAll();
 }
 function renderAll(){
@@ -193,7 +209,7 @@ function renderAll(){
  const total=orders.reduce((n,x)=>n+(x.status==="रद्द"?0:Number(x.total||0)),0);$("statRevenue").textContent=money(total);
  $("pendingSummary").innerHTML='<p>Seller approvals: <b>'+sellers.filter(x=>x.status==="pending").length+'</b></p><p>Product approvals: <b>'+products.filter(x=>x.status==="pending").length+'</b></p><p>New orders: <b>'+orders.filter(x=>x.status==="नया").length+'</b></p>';
  $("anApproved").textContent=products.filter(x=>x.status==="approved").length;$("anPending").textContent=products.filter(x=>x.status==="pending").length;$("anCancelled").textContent=orders.filter(x=>x.status==="रद्द").length;$("anAov").textContent=money(orders.length?orders.reduce((n,x)=>n+Number(x.total||0),0)/orders.length:0);
- renderBars();renderProducts();renderSellers();renderOrders();renderPayments();renderSupport();renderAdminReviews();
+ renderBars();renderProducts();renderSellers();renderOrders();renderPayments();renderSupport();renderAdminReviews();renderAdminCoupons();
 }
 function renderBars(){const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}const counts=days.map(d=>orders.filter(o=>{const t=o.createdAt?.toDate?.();return t&&t.toDateString()===d.toDateString()}).length);const max=Math.max(1,...counts);$("orderBars").innerHTML=counts.map((n,i)=>'<div class="bar" style="height:'+Math.max(5,n/max*100)+'%"><span>'+days[i].toLocaleDateString("en-IN",{weekday:"short"})+'</span></div>').join("")}
 function renderProducts(){const q=$("productSearch").value.toLowerCase(),f=$("productFilter").value;const rows=products.filter(p=>(f==="all"||p.status===f)&&(!q||(p.name+" "+p.category).toLowerCase().includes(q)));$("productRows").innerHTML=rows.map(p=>'<tr><td><b>'+esc(p.name||"Product")+'</b><br><span class="muted">#'+esc(p.id.slice(0,8))+'</span></td><td>'+esc(p.category||"—")+'</td><td>'+money(p.price)+'</td><td>'+Number(p.stock||0)+'</td><td>'+statusPill(p.status)+'</td><td><div class="actions">'+(p.status!=="approved"?'<button class="btn" data-approve-product="'+esc(p.id)+'">Approve</button>':'')+(p.status!=="rejected"?'<button class="btn secondary" data-reject-product="'+esc(p.id)+'">Reject</button>':'')+'<button class="btn danger" data-delete-product="'+esc(p.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="6" class="empty">कोई Product नहीं मिला।</td></tr>'}
@@ -209,6 +225,29 @@ function renderPayments(){
  const rows=all.filter(o=>(f==="all"||(f==="COD - Due"?(o.paymentMethod==="COD"||o.paymentStatus==="COD - Due"):o.paymentStatus===f))&&(!q||[o.id,o.customerName,o.phone,o.utrId,o.paymentMethod,o.paymentStatus].join(" ").toLowerCase().includes(q)));
  $("paymentRows").innerHTML=rows.map(o=>'<tr><td><b>#'+esc(o.id.slice(0,9))+'</b></td><td>'+esc(o.customerName||"Customer")+'<br>'+esc(o.phone||"")+'</td><td>'+esc(o.paymentMethod||"COD")+(o.utrId?'<br><b>UTR: '+esc(o.utrId)+'</b>':'<br><small>Delivery पर भुगतान</small>')+'</td><td><b>'+money(o.total)+'</b></td><td>'+statusPill(o.paymentStatus||"Pending")+'</td><td>'+(o.paymentMethod==="COD"?'<span class="pill warn">Cash on Delivery</span>':o.paymentStatus==="Verification Pending"?'<div class="actions"><button class="btn" data-payment-approve="'+esc(o.id)+'">Verify & Approve</button><button class="btn danger" data-payment-reject="'+esc(o.id)+'">Reject</button></div>':o.paymentStatus==="Verified"?'<span class="pill good">Verified</span>':o.paymentStatus==="Rejected"?'<span class="pill bad">Rejected</span>':'<span class="muted">No action</span>')+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">इस filter में कोई Payment नहीं है।</td></tr>';
 }
+function renderAdminCoupons(){
+ const q=($("couponSearch")?.value||"").toLowerCase(),f=$("couponFilter")?.value||"all";
+ const rows=coupons.filter(c=>(f==="all"||(f==="active"&&c.active)||(f==="inactive"&&!c.active))&&String(c.code||c.id).toLowerCase().includes(q));
+ $("adminCouponRows").innerHTML=rows.map(c=>'<tr><td><b>'+esc(c.code||c.id)+'</b></td><td>'+(c.discountType==="percent"?Number(c.discountValue)+'%':money(c.discountValue))+'</td><td>'+money(c.minOrder||0)+'</td><td>'+(c.expiresAt?.toDate?c.expiresAt.toDate().toLocaleDateString("en-IN"):"—")+'</td><td>'+(c.active?'<span class="pill good">Active</span>':'<span class="pill bad">Inactive</span>')+'</td><td><div class="actions"><button class="btn secondary" data-coupon-toggle="'+esc(c.id)+'" data-active="'+(c.active?"1":"0")+'">'+(c.active?"Deactivate":"Activate")+'</button><button class="btn danger" data-coupon-delete="'+esc(c.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="6" class="empty">कोई Coupon नहीं मिला।</td></tr>';
+}
+$("couponForm").onsubmit=async e=>{
+ e.preventDefault();const code=$("couponCode").value.trim().toUpperCase(),type=$("couponType").value,value=Number($("couponValue").value),minOrder=Number($("couponMin").value)||0,expiry=$("couponExpiry").value;
+ if(!/^[A-Z0-9_-]{3,32}$/.test(code)||value<=0||minOrder<0||(type==="percent"&&value>100))return toast("Coupon details सही भरें");
+ try{const existing=await db.collection("coupons").where("code","==",code).limit(1).get();if(!existing.empty)throw new Error("यह Coupon Code पहले से मौजूद है।");
+  const data={code,discountType:type,discountValue:value,minOrder,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  if(expiry){const d=new Date(expiry+"T23:59:59");if(Number.isNaN(d.getTime())||d.getTime()<Date.now())throw new Error("Expiry date भविष्य की चुनें।");data.expiresAt=firebase.firestore.Timestamp.fromDate(d)}
+  await db.collection("coupons").add(data);e.target.reset();$("couponMin").value="0";toast("Coupon activate हो गया");await loadAll();
+ }catch(err){toast("Coupon save नहीं हुआ: "+err.message)}
+};
+document.addEventListener("click",async e=>{
+ const t=e.target.closest("[data-coupon-toggle]"),d=e.target.closest("[data-coupon-delete]");
+ if(!t&&!d)return;
+ try{if(t)await db.collection("coupons").doc(t.dataset.couponToggle).update({active:t.dataset.active!=="1",updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+ if(d){if(!confirm("यह Coupon स्थायी रूप से हटाएँ?"))return;await db.collection("coupons").doc(d.dataset.couponDelete).delete()}
+ toast("Coupon update हो गया");await loadAll();
+ }catch(err){toast("Coupon update नहीं हुआ: "+err.message)}
+});
+["couponSearch","couponFilter"].forEach(id=>$(id)?.addEventListener("input",renderAdminCoupons));$("couponRefresh")?.addEventListener("click",loadAll);
 function renderAdminReviews(){
  const q=($("adminReviewSearch")?.value||"").toLowerCase(),f=$("adminReviewFilter")?.value||"all";
  const rows=reviews.filter(r=>(f==="all"||String(r.rating)===f)&&(!q||[r.productId,r.text,r.userId].join(" ").toLowerCase().includes(q)));
