@@ -159,7 +159,8 @@ service cloud.firestore {
           && request.resource.data.deliveryNote is string
           && request.resource.data.deliveryNote.size() >= 5
           && request.resource.data.deliveryNote.size() <= 300
-          && request.resource.data.deliveryUpdatedAt is timestamp)
+          && request.resource.data.deliveryUpdatedAt is timestamp
+          && (resource.data.paymentMethod == 'COD' || resource.data.paymentStatus == 'Verified'))
         || (signedIn()
           && sellerApproved(request.auth.uid)
           && resource.data.sellerIds is list
