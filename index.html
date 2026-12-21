@@ -601,9 +601,40 @@ function renderReturnsPage(){
     <p id="bmReturnResult" class="bm-form-result" aria-live="polite"></p>
    </form>
   </section>
-  <div class="notice">रिटर्न अनुरोध केवल डिलीवर ऑर्डर के लिए स्वीकार होगा। Admin की मंजूरी और वास्तविक रिफंड अलग प्रक्रिया है।</div>
+  <section class="bm-help-card" style="margin-top:14px"><h3>मेरे Return Requests</h3><div id="bmMyReturnRequests"><p class="muted">लॉगिन के बाद आपके अनुरोध यहाँ दिखेंगे।</p></div></section>
+  <div class="notice">रिटर्न अनुरोध केवल डिलीवर ऑर्डर के लिए स्वीकार होगा। Admin की मंजूरी और वास्तविक रिफंड अलग प्रक्रिया है। मंजूरी के बाद रिफंड Admin द्वारा अलग से किया जाएगा।</div>
  `;
 }
+async function loadMyReturnRequests(){
+ const el=$("bmMyReturnRequests");if(!el)return;
+ if(!currentUser||!fbReady){el.innerHTML='<p class="muted">अपने अनुरोध देखने के लिए लॉगिन करें।</p>';return}
+ el.innerHTML='<p class="muted">अनुरोध लोड हो रहे हैं…</p>';
+ try{
+  const snap=await db.collection("returnRequests").where("userId","==",currentUser.uid).limit(50).get();
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+  const labels={pending:"जाँच बाकी",approved:"रिटर्न मंजूर",rejected:"रिटर्न अस्वीकार",completed:"अनुरोध पूरा"};
+  el.innerHTML=rows.map(r=>'<article class="lineitem"><div class="liinfo"><strong>ऑर्डर #'+esc(r.orderId||"")+'</strong><small>'+esc(r.reason||"")+' · '+esc(r.message||"")+'</small><small>स्थिति: '+esc(labels[r.status]||r.status||"Pending")+'</small>'+(r.adminReply?'<small>Admin जवाब: '+esc(r.adminReply)+'</small>':'')+'</div></article>').join("")||'<p class="muted">अभी कोई Return Request नहीं है।</p>';
+ }catch(e){el.innerHTML='<p class="muted">अनुरोध लोड नहीं हुए: '+esc(e.message)+'</p>'}
+}
+document.addEventListener("submit",async e=>{
+ const form=e.target.closest("#bmReturnForm");if(!form)return;e.preventDefault();
+ const result=$("bmReturnResult"),btn=form.querySelector('button[type="submit"]');
+ if(!currentUser){if(result)result.textContent="पहले लॉगिन करें, फिर रिटर्न अनुरोध भेजें।";return showAuth("रिटर्न अनुरोध के लिए लॉगिन करें",()=>showView("returnsView"))}
+ if(!fbReady){result.textContent="Firebase कनेक्ट नहीं है।";return}
+ const orderId=$("bmReturnOrderId").value.trim(),reason=$("bmReturnReason").value,message=$("bmReturnMessage").value.trim();
+ if(message.length<10){result.textContent="कृपया कम से कम 10 अक्षरों में विवरण लिखें।";return}
+ btn.disabled=true;btn.textContent="भेज रहे हैं…";
+ try{
+  const order=await db.collection("orders").doc(orderId).get();
+  if(!order.exists||order.data().userId!==currentUser.uid){throw new Error("यह Order ID आपके अकाउंट से नहीं मिली।")}
+  if(order.data().status!=="डिलीवर"){throw new Error("रिटर्न केवल डिलीवर ऑर्डर के लिए भेज सकते हैं।")}
+  const existing=await db.collection("returnRequests").where("userId","==",currentUser.uid).where("orderId","==",orderId).limit(1).get();
+  if(!existing.empty)throw new Error("इस ऑर्डर के लिए Return Request पहले से मौजूद है।");
+  await db.collection("returnRequests").add({userId:currentUser.uid,name:currentUser.displayName||currentUser.email||"Customer",email:currentUser.email||"",orderId,reason,message,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  result.textContent="आपका Return Request Admin को भेज दिया गया है।";form.reset();await loadMyReturnRequests();
+ }catch(err){result.textContent="अनुरोध नहीं भेजा गया: "+err.message}
+ finally{btn.disabled=false;btn.textContent="रिटर्न अनुरोध भेजें"}
+});
 function renderRecentProductsPage(){
  const el=$("recentProductsPage");if(!el)return;let ids=[];try{ids=JSON.parse(localStorage.getItem("bm_recent_products")||"[]")}catch(e){}
  const list=ids.map(id=>products.find(p=>p.id===id)).filter(Boolean);renderGrid("recentProductsPage",list);
