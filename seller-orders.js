@@ -15,6 +15,14 @@
    const hay=[o.id,o.customerName,o.phone,...items.map(i=>i.name)].join(" ").toLowerCase();
    return items.length&&(!q||hay.includes(q))&&(f==="all"||currentStatus(o)===f);
   });
+  const sellerOrders=rows.filter(o=>(o.items||[]).some(i=>i.sellerId===user?.uid));
+  const sellerValue=sellerOrders.reduce((sum,o)=>sum+(o.items||[]).filter(i=>i.sellerId===user?.uid).reduce((n,i)=>n+Number(i.price||0)*Number(i.quantity||1),0),0);
+  const awaiting=sellerOrders.filter(o=>["नया","तैयारी में","भेजने के लिए तैयार"].includes(currentStatus(o))).length;
+  const delivered=sellerOrders.filter(o=>currentStatus(o)==="डिलीवर").length;
+  if($("gOrderCount"))$("gOrderCount").textContent=sellerOrders.length;
+  if($("gOrderValue"))$("gOrderValue").textContent=money2(sellerValue);
+  if($("gAwaiting"))$("gAwaiting").textContent=awaiting;
+  if($("gDelivered"))$("gDelivered").textContent=delivered;
   const summary=$("sellerOrdersSummary");
   if(summary)summary.innerHTML='<div class="stat"><small>आपके कुल Orders</small><strong>'+list.length+'</strong></div><div class="stat"><small>तैयारी में</small><strong>'+list.filter(o=>["तैयारी में","भेजने के लिए तैयार"].includes(currentStatus(o))).length+'</strong></div><div class="stat"><small>भेज दिए</small><strong>'+list.filter(o=>["भेज दिया","डिलीवर"].includes(currentStatus(o))).length+'</strong></div><div class="stat"><small>नए Orders</small><strong>'+list.filter(o=>currentStatus(o)==="नया").length+'</strong></div>';
   root.innerHTML=list.map(o=>{
@@ -38,7 +46,7 @@
  $("sellerOrdersRefresh")?.addEventListener("click",load);
  $("sellerOrderSearch")?.addEventListener("input",render);
  $("sellerOrderFilter")?.addEventListener("change",render);
- $("nav")?.addEventListener("click",e=>{if(e.target.closest('[data-tab="orders"]'))load()});
+ $("nav")?.addEventListener("click",e=>{const id=e.target.closest("[data-tab]")?.dataset.tab;if(id==="orders"||id==="finance")load()});
  document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-seller-order-save]");if(!b)return;
   if(seller?.status!=="approved")return toast("Approved Seller account जरूरी है।");
