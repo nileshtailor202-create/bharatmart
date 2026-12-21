@@ -168,7 +168,8 @@ service cloud.firestore {
           && request.resource.data.sellerStatuses is map
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sellerStatuses'])
           && request.resource.data.sellerStatuses.diff(resource.data.sellerStatuses).affectedKeys().hasOnly([request.auth.uid])
-          && request.resource.data.sellerStatuses[request.auth.uid] in ['नया', 'तैयारी में', 'भेजने के लिए तैयार', 'भेज दिया', 'डिलीवर']);
+          && request.resource.data.sellerStatuses[request.auth.uid] in ['नया', 'तैयारी में', 'भेजने के लिए तैयार', 'भेज दिया', 'डिलीवर']
+           && (resource.data.paymentMethod == 'COD' || resource.data.paymentStatus == 'Verified'));
       allow delete: if isAdmin();
     }
 
