@@ -26,7 +26,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 @keyframes bmAuthSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.bm-auth-boot img,.bm-auth-boot span{animation:none!important}}
 </style>
-<link rel="stylesheet" href="./bharatmart-dashboard.css?v=2">
+<link rel="stylesheet" href="./bharatmart-dashboard.css?v=3">
 </head>
 <body>
 <div id="authBoot" class="bm-auth-boot" role="status" aria-label="Login स्थिति जाँची जा रही है"><div><img src="./assets/bharatmart-logo.svg?v=3" alt="BharatMart"><span></span></div></div>
@@ -43,7 +43,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <button data-tab="analytics">▥ Analytics<small>Sales & export</small></button>
 <button data-tab="modules">⚙ Advanced modules<small>Integrations & setup</small></button>
 <button data-tab="support">🎧 Support & Returns<small>Customer requests</small></button>
-</nav></aside>
+<button data-tab="dispatch">🚚 Delivery<small>Partners & dispatch</small></button><button data-tab="inventory">📦 Inventory<small>Stock control</small></button><button data-tab="reviews">⭐ Reviews<small>Ratings & moderation</small></button><button data-tab="customers">👥 Customers<small>Order-based directory</small></button></nav></aside>
 <main>
 <section id="overview" class="section active">
 <div class="pagehead"><div><h1>Admin Dashboard</h1><p>Marketplace का live operational overview</p></div><button class="btn secondary" id="refresh">↻ Refresh</button></div>
@@ -82,6 +82,28 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <div class="pagehead"><div><h1>Analytics & Reports</h1><p>मौजूदा order और catalog data पर आधारित reports।</p></div><button class="btn secondary" id="exportAnalytics">Products CSV</button></div>
 <div class="stats"><div class="stat"><small>Approved Products</small><strong id="anApproved">—</strong></div><div class="stat"><small>Pending Products</small><strong id="anPending">—</strong></div><div class="stat"><small>Cancelled Orders</small><strong id="anCancelled">—</strong></div><div class="stat"><small>Average Order Value</small><strong id="anAov">—</strong></div></div>
 <div class="panel" style="margin-top:14px"><h3>Report Notes</h3><p class="muted" style="line-height:1.7">यह report उपलब्ध Firestore records से बनती है। Commission, GST liability, net payout, advertising ROI और profit की गणना तभी सही होगी जब उन modules के verified transaction records जोड़े जाएँ।</p></div>
+</section>
+
+<section id="dispatch" class="section">
+ <div class="pagehead"><div><h1>Delivery & Dispatch</h1><p>Delivery partner applications और order assignment.</p></div></div>
+ <div class="notice">Approved delivery partners को ही orders assign करें। Partner portal में वही assigned orders दिखाई देंगे।</div>
+</section>
+<section id="inventory" class="section">
+ <div class="pagehead"><div><h1>Inventory Control</h1><p>पूरे marketplace का stock और low-stock control.</p></div><button class="btn secondary" id="adminInventoryExport">Export CSV</button></div>
+ <div class="toolbar"><input id="adminInventorySearch" placeholder="Product / Seller खोजें…"><select id="adminInventoryFilter"><option value="all">सभी Stock</option><option value="low">Low stock (1–10)</option><option value="out">Out of stock</option><option value="available">Available stock</option></select></div>
+ <div class="table-wrap"><table><thead><tr><th>Product</th><th>Seller ID</th><th>Status</th><th>Current Stock</th><th>Update Stock</th></tr></thead><tbody id="adminInventoryRows"><tr><td colspan="5" class="empty">लोड हो रहा है…</td></tr></tbody></table></div>
+</section>
+<section id="reviews" class="section">
+ <div class="pagehead"><div><h1>Review Moderation</h1><p>Customer ratings और review text देखें; आवश्यक होने पर review हटाएँ.</p></div><button class="btn secondary" id="adminReviewRefresh">↻ Refresh</button></div>
+ <div class="toolbar"><input id="adminReviewSearch" placeholder="Product या review खोजें…"><select id="adminReviewFilter"><option value="all">सभी Ratings</option><option value="5">5 Star</option><option value="4">4 Star</option><option value="3">3 Star</option><option value="2">2 Star</option><option value="1">1 Star</option></select></div>
+ <div class="table-wrap"><table><thead><tr><th>Product</th><th>Rating</th><th>Review</th><th>Action</th></tr></thead><tbody id="adminReviewRows"><tr><td colspan="4" class="empty">Review लोड होने पर यहाँ दिखेंगे।</td></tr></tbody></table></div>
+ <p class="muted">यहाँ अधिकतम 300 review records दिखाए जाते हैं।</p>
+</section>
+<section id="customers" class="section">
+ <div class="pagehead"><div><h1>Customer Directory</h1><p>Loaded orders से customer-wise summary.</p></div><button class="btn secondary" id="adminCustomersExport">Export CSV</button></div>
+ <div class="notice">यह summary dashboard में load हुए अधिकतम 300 orders पर आधारित है। Order total में COD और verification-pending orders भी शामिल हो सकते हैं; इसे received payment न समझें।</div>
+ <div class="toolbar"><input id="adminCustomerSearch" placeholder="Customer name / phone खोजें…"></div>
+ <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Phone</th><th>Orders</th><th>Order Total</th></tr></thead><tbody id="adminCustomerRows"><tr><td colspan="4" class="empty">Orders लोड हो रहे हैं…</td></tr></tbody></table></div>
 </section>
 <section id="modules" class="section">
 <div class="pagehead"><div><h1>Advanced Modules</h1><p>इन सुविधाओं के लिए सुरक्षित data model, rules और provider setup जोड़ा जाना बाकी है।</p></div></div>
@@ -197,6 +219,7 @@ function csv(name,rows){const content=rows.map(r=>r.map(x=>'"'+String(x??"").rep
 $("exportOrders").onclick=()=>csv("bharatmart-orders.csv",[["Order ID","Customer","Phone","Total","Payment","Status"],...orders.map(o=>[o.id,o.customerName,o.phone,o.total,o.paymentMethod,o.status])]);
 $("exportAnalytics").onclick=()=>csv("bharatmart-products.csv",[["Product ID","Name","Category","Price","Stock","Status"],...products.map(p=>[p.id,p.name,p.category,p.price,p.stock,p.status])]);
 try{if(!window.firebase){throw new Error("Firebase SDK लोड नहीं हुआ")}firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(user=>{gate(user).catch(err=>{$("login").style.display="grid";$("app").style.display="none";$("loginMsg").textContent="Admin Dashboard Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"})},err=>{finishAuthBoot();$("loginMsg").textContent="Firebase Auth Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"});$("loginMsg").textContent="Firebase तैयार है। Admin Email और Password डालकर Login करें।";$("loginMsg").style.color="#187044"}catch(err){console.error("BharatMart Admin initialization failed",err);finishAuthBoot();$("loginMsg").textContent="Admin Login शुरू नहीं हो पाया: "+err.message;$("loginMsg").style.color="#c33c48"}
-</script><script src="./admin-delivery.js?v=1"></script>
+</script><script src="./admin-operations.js?v=1"></script>
+<script src="./admin-delivery.js?v=2"></script>
 <script src="./bharatmart-dashboard-experience.js?v=1"></script>
 </body></html>
