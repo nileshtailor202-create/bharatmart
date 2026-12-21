@@ -405,7 +405,7 @@ body.bm-dark-theme .bm-order-success h2{color:#edf3fc!important}
  <div class="bm-checkout-progress"><div class="bm-checkout-step done"><span>✓</span><b>Delivery</b></div><i></i><div class="bm-checkout-step active"><span>2</span><b>Payment</b></div><i></i><div class="bm-checkout-step"><span>✓</span><b>Confirm</b></div></div>
  <div class="bm-checkout-card">
   <div class="bm-checkout-heading"><button class="bm-checkout-back" id="checkoutPaymentBack" type="button">‹</button><div><small>STEP 2 OF 2</small><h2>Payment Options</h2><p>अपनी पसंद से भुगतान का तरीका चुनें।</p></div></div>
-  <div id="checkoutPaymentSummary"></div>
+  <div id="checkoutPaymentSummary"></div><div id="checkoutCouponBox"></div>
   <div class="bm-payment-options">
    <label class="bm-payment-option active"><input type="radio" name="bmPayMethod" value="UPI" checked><span class="bm-payment-icon">₹</span><span class="bm-payment-label"><strong>UPI ID</strong><small>किसी भी UPI ऐप से भुगतान करें</small></span><span class="bm-payment-radio"></span></label>
    <label class="bm-payment-option"><input type="radio" name="bmPayMethod" value="QR"><span class="bm-payment-icon">▦</span><span class="bm-payment-label"><strong>QR Code</strong><small>QR स्कैन करके भुगतान करें</small></span><span class="bm-payment-radio"></span></label>
@@ -535,9 +535,15 @@ async function renderSavedAddressesPage(){
  };
  paint();
 }
-function renderCouponsPage(){
+async function renderCouponsPage(){
  const el=$("couponPageContent");if(!el)return;
- el.innerHTML='<article class="bm-coupon-card"><div class="bm-coupon-icon">🎟️</div><div><strong>WELCOME10</strong><small>स्वागत कूपन · डेमो</small><p>यह कोड केवल दिखाने के लिए है। चेकआउट में अभी छूट लागू नहीं होती।</p><span class="bm-status-muted">अभी सक्रिय नहीं</span></div></article><div class="notice">वास्तविक कूपन और ऑटोमैटिक डिस्काउंट सुविधा अभी सेट नहीं की गई है।</div>';
+ if(!fbReady){el.innerHTML='<div class="empty">कूपन देखने के लिए Firebase कनेक्शन चाहिए।</div>';return}
+ el.innerHTML='<div class="empty">ऑफर लोड हो रहे हैं…</div>';
+ try{
+  const snap=await db.collection("coupons").where("active","==",true).get();
+  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).filter(c=>!c.expiresAt||!c.expiresAt.toDate||c.expiresAt.toDate().getTime()>Date.now());
+  el.innerHTML=rows.map(c=>'<article class="bm-coupon-card"><div class="bm-coupon-icon">🎟️</div><div><strong>'+esc(c.code||c.id)+'</strong><small>'+(c.discountType==="percent"?Number(c.discountValue)+'% छूट':money(c.discountValue)+' छूट')+'</small><p>न्यूनतम ऑर्डर: '+money(c.minOrder||0)+(c.expiresAt?.toDate?' · अंतिम तारीख: '+c.expiresAt.toDate().toLocaleDateString("en-IN"):'')+'</p><button class="btn light" data-copy-coupon="'+esc(c.code||c.id)+'">कूपन कॉपी करें</button></div></article>').join("")||'<div class="empty">अभी कोई सक्रिय कूपन उपलब्ध नहीं है।</div>';
+ }catch(e){el.innerHTML='<div class="empty">कूपन लोड नहीं हुए: '+esc(e.message)+'</div>'}
 }
 async function renderReviewsPage(){
  const el=$("reviewsPageContent");if(!el)return;
@@ -808,7 +814,7 @@ if("serviceWorker" in navigator){
     const reveal=()=>document.querySelectorAll(".sectiontitle,.promo,.trust-item,.card,.cat").forEach(el=>{if(!el.classList.contains("bm-reveal")){el.classList.add("bm-reveal");io.observe(el)}});
     reveal();new MutationObserver(reveal).observe(document.body,{childList:true,subtree:true});
   }
-  document.addEventListener("click",e=>{const b=e.target.closest("#headCart,#cartOpen,[data-add],.cardactions button");if(!b)return;const count=$("cartCount");if(count){count.classList.remove("bm-pop");void count.offsetWidth;count.classList.add("bm-pop")}});
+  document.addEventListener("click",e=>{const coupon=e.target.closest("[data-copy-coupon]");if(coupon){const code=coupon.dataset.copyCoupon;navigator.clipboard?.writeText(code).then(()=>toast("कूपन कॉपी हो गया")).catch(()=>toast("कूपन कोड: "+code));return}const b=e.target.closest("#headCart,#cartOpen,[data-add],.cardactions button");if(!b)return;const count=$("cartCount");if(count){count.classList.remove("bm-pop");void count.offsetWidth;count.classList.add("bm-pop")}});
 })();
 </script>
 <script src="./marketplace-enhancements.js?v=1"></script>
@@ -816,9 +822,10 @@ if("serviceWorker" in navigator){
 <script>
 
 /* BharatMart checkout: Delivery -> Payment -> Order confirmation */
-let bmCheckoutItems=[],bmCheckoutFromCart=false,bmCheckoutReturnView="homeView",bmCheckoutDelivery={},bmCheckoutPaymentMethod="UPI";
-function bmCheckoutTotal(){return bmCheckoutItems.reduce((s,x)=>s+(Number(x.price)||0)*(Number(x.quantity)||1),0)}
-function bmCheckoutSummary(){const labels=bmCheckoutItems.map(x=>String(x.name||"Product")+" × "+Number(x.quantity||1));return '<div class="bm-checkout-summary"><strong>'+esc(labels.join(" · "))+'</strong><small>'+bmCheckoutItems.length+' आइटम · कुल '+money(bmCheckoutTotal())+'</small></div>'}
+let bmCheckoutItems=[],bmCheckoutFromCart=false,bmCheckoutReturnView="homeView",bmCheckoutDelivery={},bmCheckoutPaymentMethod="UPI",bmActiveCoupon=null,bmCouponDiscount=0;
+function bmCheckoutSubtotal(){return bmCheckoutItems.reduce((s,x)=>s+(Number(x.price)||0)*(Number(x.quantity)||1),0)}
+function bmCheckoutTotal(){return Math.max(0,bmCheckoutSubtotal()-bmCouponDiscount)}
+function bmCheckoutSummary(){const labels=bmCheckoutItems.map(x=>String(x.name||"Product")+" × "+Number(x.quantity||1));return '<div class="bm-checkout-summary"><strong>'+esc(labels.join(" · "))+'</strong><small>'+bmCheckoutItems.length+' आइटम · मूल राशि '+money(bmCheckoutSubtotal())+(bmCouponDiscount?' · कूपन छूट −'+money(bmCouponDiscount):'')+' · कुल '+money(bmCheckoutTotal())+'</small></div>'}
 function bmSetCheckoutMode(active){document.body.classList.toggle("bm-checkout-active",!!active)}
 function bmReadSavedDelivery(){let d={};try{d=JSON.parse(localStorage.getItem("bm_checkout")||"{}")||{}}catch(e){}if(!d.address){try{const a=JSON.parse(localStorage.getItem("bm_addresses")||"[]");if(a.length)d=a[a.length-1]}catch(e){}}return d}
 function bmBeginCheckout(items,fromCart,returnView){
@@ -826,7 +833,7 @@ function bmBeginCheckout(items,fromCart,returnView){
  if(!Array.isArray(items)||!items.length)return toast("पहले प्रोडक्ट चुनें");
  if(items.some(x=>String(x.id).startsWith("demo")))return toast("डेमो प्रोडक्ट का असली ऑर्डर नहीं हो सकता। Admin द्वारा जोड़ा गया प्रोडक्ट चुनें।");
  bmCheckoutItems=items.map(x=>{const p=products.find(p=>p.id===x.id),sellerId=x.sellerId||p?.sellerId||"";return {id:x.id,name:x.name,price:Number(x.price)||0,quantity:Number(x.quantity)||1,emoji:x.emoji||"🎁",oldPrice:Number(x.oldPrice||x.price)||0,sellerId}});
- bmCheckoutFromCart=!!fromCart;bmCheckoutReturnView=returnView||"homeView";bmCheckoutDelivery=bmReadSavedDelivery();renderBmDeliveryPage();
+ bmActiveCoupon=null;bmCouponDiscount=0;bmCheckoutFromCart=!!fromCart;bmCheckoutReturnView=returnView||"homeView";bmCheckoutDelivery=bmReadSavedDelivery();renderBmDeliveryPage();
 }
 function startProductCheckout(id){const p=products.find(x=>x.id===id);if(!p)return toast("यह प्रोडक्ट उपलब्ध नहीं है");const ret=document.querySelector(".view.active")?.id||"homeView";bmBeginCheckout([{id:p.id,name:p.name,price:p.price,quantity:1,emoji:p.emoji||"🎁",oldPrice:p.oldPrice||p.price}],false,ret)}
 function beginCartCheckout(){bmBeginCheckout(cart.map(x=>({...x})),true,"cartView")}
@@ -839,9 +846,28 @@ function renderBmDeliveryPage(){
 }
 function renderBmPaymentPage(){
  $("checkoutPaymentSummary").innerHTML=bmCheckoutSummary()+'<div class="bm-checkout-summary"><strong>डिलीवरी पता</strong><small>'+esc([bmCheckoutDelivery.address,bmCheckoutDelivery.landmark,bmCheckoutDelivery.city,bmCheckoutDelivery.state,bmCheckoutDelivery.pincode].filter(Boolean).join(", "))+' · '+esc(bmCheckoutDelivery.phone||"")+'</small></div>';
- $("checkoutPaymentTotal").textContent=money(bmCheckoutTotal());bmCheckoutPaymentMethod="UPI";
+ $("checkoutPaymentTotal").textContent=money(bmCheckoutTotal());bmCheckoutPaymentMethod="UPI";bmRenderCouponBox();
  document.querySelectorAll('input[name="bmPayMethod"]').forEach(input=>{input.checked=input.value==="UPI";input.onchange=paintBmPaymentDetails});
  $("checkoutPaymentBack").onclick=renderBmDeliveryPage;$("checkoutFinalSubmit").onclick=submitBmCheckoutOrder;paintBmPaymentDetails();showView("checkoutPaymentView");bmSetCheckoutMode(true);
+}
+function bmRenderCouponBox(){
+ const host=$("checkoutCouponBox");if(!host)return;
+ host.innerHTML='<div class="bm-checkout-summary"><strong>🎟️ Coupon / Offer</strong><div style="display:flex;gap:8px;margin-top:9px"><input id="bmCouponInput" maxlength="32" placeholder="कूपन कोड डालें" style="flex:1;min-width:0;padding:11px;border:1px solid #dce4ef;border-radius:10px;text-transform:uppercase"><button type="button" class="btn light" id="bmApplyCoupon">Apply</button></div><small id="bmCouponMessage">'+(bmActiveCoupon?'लागू: '+esc(bmActiveCoupon.code):'उपलब्ध कूपन डालें।')+'</small></div>';
+ $("bmApplyCoupon").onclick=async()=>{
+  const code=$("bmCouponInput").value.trim().toUpperCase();if(!code)return toast("कूपन कोड डालें");
+  if(!fbReady||!db)return toast("Firebase कनेक्ट नहीं है");
+  try{
+   const snap=await db.collection("coupons").where("code","==",code).where("active","==",true).limit(1).get();
+   if(snap.empty)throw new Error("यह कूपन उपलब्ध या सक्रिय नहीं है।");
+   const c=snap.docs[0].data(),sub=bmCheckoutSubtotal();
+   if(c.expiresAt?.toDate&&c.expiresAt.toDate().getTime()<Date.now())throw new Error("इस कूपन की अवधि समाप्त हो गई है।");
+   if(sub<Number(c.minOrder||0))throw new Error("इस कूपन के लिए न्यूनतम ऑर्डर "+money(c.minOrder)+" होना चाहिए।");
+   const raw=c.discountType==="percent"?sub*Number(c.discountValue||0)/100:Number(c.discountValue||0);
+   bmCouponDiscount=Math.min(sub,Math.max(0,Math.round(raw)));bmActiveCoupon={code:c.code||code};
+   $("checkoutPaymentTotal").textContent=money(bmCheckoutTotal());$("checkoutPaymentSummary").innerHTML=bmCheckoutSummary()+'<div class="bm-checkout-summary"><strong>डिलीवरी पता</strong><small>'+esc([bmCheckoutDelivery.address,bmCheckoutDelivery.landmark,bmCheckoutDelivery.city,bmCheckoutDelivery.state,bmCheckoutDelivery.pincode].filter(Boolean).join(", "))+' · '+esc(bmCheckoutDelivery.phone||"")+'</small></div>';
+   $("bmCouponMessage").textContent="कूपन लागू हुआ — "+money(bmCouponDiscount)+" की छूट";toast("कूपन लागू हो गया");
+  }catch(e){bmActiveCoupon=null;bmCouponDiscount=0;$("bmCouponMessage").textContent=e.message;$("checkoutPaymentTotal").textContent=money(bmCheckoutTotal())}
+ };
 }
 function paintBmPaymentDetails(){
  const selected=document.querySelector('input[name="bmPayMethod"]:checked');bmCheckoutPaymentMethod=selected?selected.value:"UPI";
@@ -859,7 +885,7 @@ async function submitBmCheckoutOrder(){
  if(!bmCheckoutItems.length||bmCheckoutItems.some(x=>String(x.id).startsWith("demo")))return toast("असली ऑर्डर के लिए Admin द्वारा जोड़ा गया प्रोडक्ट चुनें");
  const total=bmCheckoutTotal();if(!total||total<=0)return toast("ऑर्डर की कुल राशि सही नहीं है");
  const d=bmCheckoutDelivery,fullAddress=[d.address,d.landmark,d.city,d.state].filter(Boolean).join(", ");
- const orderItems=bmCheckoutItems.map(x=>({productId:x.id,name:x.name,price:x.price,quantity:x.quantity,...(x.sellerId?{sellerId:x.sellerId}:{})}));const sellerIds=[...new Set(orderItems.map(x=>x.sellerId).filter(Boolean))];const sellerStatuses=Object.fromEntries(sellerIds.map(id=>[id,"नया"]));const data={userId:currentUser.uid,email:currentUser.email||"",customerName:d.name,phone:d.phone,pincode:d.pincode,address:fullAddress,addressLine:d.address,city:d.city,state:d.state,landmark:d.landmark||"",addressType:d.addressType||"Home",items:orderItems,sellerIds,sellerStatuses,total,paymentMethod:method,paymentStatus:method==="COD"?"COD - Due":"Verification Pending",...(method!=="COD"?{utrId:utr}:{}),status:"नया",createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+ const orderItems=bmCheckoutItems.map(x=>({productId:x.id,name:x.name,price:x.price,quantity:x.quantity,...(x.sellerId?{sellerId:x.sellerId}:{})}));const sellerIds=[...new Set(orderItems.map(x=>x.sellerId).filter(Boolean))];const sellerStatuses=Object.fromEntries(sellerIds.map(id=>[id,"नया"]));const data={userId:currentUser.uid,email:currentUser.email||"",customerName:d.name,phone:d.phone,pincode:d.pincode,address:fullAddress,addressLine:d.address,city:d.city,state:d.state,landmark:d.landmark||"",addressType:d.addressType||"Home",items:orderItems,sellerIds,sellerStatuses,total,paymentMethod:method,paymentStatus:method==="COD"?"COD - Due":"Verification Pending",...(bmActiveCoupon?{couponCode:bmActiveCoupon.code,couponDiscount:bmCouponDiscount,subtotal:bmCheckoutSubtotal()}:{}),...(method!=="COD"?{utrId:utr}:{}),status:"नया",createdAt:firebase.firestore.FieldValue.serverTimestamp()};
  button.disabled=true;button.textContent="ऑर्डर सेव हो रहा है…";
  try{const ref=await db.collection("orders").add(data);localStorage.setItem("bm_checkout",JSON.stringify(d));if(bmCheckoutFromCart){cart=[];persist()}bmSetCheckoutMode(false);closeModal();showBmOrderConfirmation({id:ref.id,method,total,customer:d.name})}
  catch(err){const msg=err.code==="permission-denied"?"Firestore Rules ने ऑर्डर रोक दिया। Firebase Console में Orders create अनुमति जाँचें।":(err.message||"कृपया दोबारा कोशिश करें।");toast("ऑर्डर सेव नहीं हुआ: "+msg);console.error("BharatMart checkout error",err)}
