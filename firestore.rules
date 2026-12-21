@@ -153,10 +153,12 @@ service cloud.firestore {
         || (signedIn()
           && deliveryApproved(request.auth.uid)
           && resource.data.deliveryAgentId == request.auth.uid
-          && resource.data.status in ['प्रोसेसिंग', 'भेज दिया']
-          && request.resource.data.status in ['भेज दिया', 'डिलीवर']
+          && resource.data.status in ['प्रोसेसिंग', 'भेज दिया', 'डिलीवरी असफल']
+          && request.resource.data.status in ['भेज दिया', 'डिलीवर', 'डिलीवरी असफल']
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveryNote', 'deliveryUpdatedAt'])
           && request.resource.data.deliveryNote is string
+          && request.resource.data.deliveryNote.size() >= 5
+          && request.resource.data.deliveryNote.size() <= 300
           && request.resource.data.deliveryUpdatedAt is timestamp)
         || (signedIn()
           && sellerApproved(request.auth.uid)
