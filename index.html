@@ -317,6 +317,7 @@ body.bm-dark-theme .bm-order-success h2{color:#edf3fc!important}
  </section>
  <section class="bm-account-section"><h3>More</h3>
   <button class="bm-menu-row" data-action="seller"><span>🏪</span><span><strong>Sell on BharatMart</strong><small>अपने प्रोडक्ट बेचें</small></span><b>›</b></button>
+  <button class="bm-menu-row" data-action="deliveryPartner"><span>🚚</span><span><strong>Delivery Partners</strong><small>डिलीवरी पार्टनर पैनल और ऑर्डर</small></span><b>›</b></button>
   <button class="bm-menu-row" data-action="admin" id="accountAdminLink"><span>🛡️</span><span><strong>Admin Panel</strong><small>स्टोर मैनेजमेंट</small></span><b>›</b></button>
   <button class="bm-menu-row" data-action="help"><span>🎧</span><span><strong>Help Centre</strong><small>सहायता और सामान्य सवाल</small></span><b>›</b></button>
   <button class="bm-menu-row" data-action="returns"><span>↩️</span><span><strong>Returns & Refunds</strong><small>रिटर्न सहायता जानकारी</small></span><b>›</b></button>
@@ -663,6 +664,7 @@ function openAccountOption(action){
  if(action==="invite")return showView("inviteView");
  if(action==="admin"){window.location.href="./admin-dashboard.html";return;}
  if(action==="seller"){window.location.href="./seller-dashboard.html";return;}
+ if(action==="deliveryPartner"){window.location.href="./delivery-dashboard.html";return;}
  if(action==="logout")return currentUser?showView("logoutView"):showAuth();
 }
 
@@ -775,7 +777,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=74",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=75",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
