@@ -297,7 +297,7 @@ $("exportOrders").onclick=()=>csv("bharatmart-orders.csv",[["Order ID","Customer
 $("exportAnalytics").onclick=()=>csv("bharatmart-products.csv",[["Product ID","Name","Category","Price","Stock","Status"],...products.map(p=>[p.id,p.name,p.category,p.price,p.stock,p.status])]);
 try{if(!window.firebase){throw new Error("Firebase SDK लोड नहीं हुआ")}firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();auth.onAuthStateChanged(user=>{gate(user).catch(err=>{$("login").style.display="grid";$("app").style.display="none";$("loginMsg").textContent="Admin Dashboard Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"})},err=>{finishAuthBoot();$("loginMsg").textContent="Firebase Auth Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"});$("loginMsg").textContent="Firebase तैयार है। Admin Email और Password डालकर Login करें।";$("loginMsg").style.color="#187044"}catch(err){console.error("BharatMart Admin initialization failed",err);finishAuthBoot();$("loginMsg").textContent="Admin Login शुरू नहीं हो पाया: "+err.message;$("loginMsg").style.color="#c33c48"}
 </script><script src="./admin-operations.js?v=1"></script>
-<script src="./admin-delivery.js?v=2"></script>
+<script src="./admin-delivery.js?v=3"></script>
 
 <script src="./bharatmart-dashboard-mobile.js?v=1"></script>
 </body></html>
