@@ -4,9 +4,9 @@
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let agents=[],orders=[];
-function isAdminUser(user){return !!user&&user.uid==="75DjndtGTyTvmX2zwMoHxVoHyn42"}
+function isAdminUser(user){return !!user&&(user.uid==="75DjndtGTyTvmX2zwMoHxVoHyn42"||String(user.email||"").trim().toLowerCase()==="nileshtailor202@gmail.com")}
 function addUI(){
- const section=$("orders");if(!section||$("bmDeliveryAdminPanel"))return;
+ const section=$("dispatch");if(!section||$("bmDeliveryAdminPanel"))return;
  const panel=document.createElement("div");panel.className="panel";panel.id="bmDeliveryAdminPanel";panel.innerHTML=
  '<h3>Delivery Partner & Dispatch Management</h3><p class="muted">Delivery partners के आवेदन approve करें और orders assign करें। Partner को assigned order ही दिखाई देगा।</p>'+
  '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0"><strong>Partner Applications</strong><button class="btn secondary" id="bmRefreshDelivery">Refresh</button><a href="./delivery-dashboard.html" target="_blank" rel="noopener">Delivery Partner Portal ↗</a></div>'+
