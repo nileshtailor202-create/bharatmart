@@ -51,6 +51,24 @@
  $("adminReviewSearch")?.addEventListener("input",renderReviews);
  $("adminReviewFilter")?.addEventListener("change",renderReviews);
  $("adminReviewRefresh")?.addEventListener("click",()=>{reviewsLoaded=false;loadReviews()});
+ $("adminSyncSellerOrders")?.addEventListener("click",async()=>{
+  if(!Array.isArray(orders)||!orders.length){toast("Sync करने के लिए कोई order नहीं मिला।");return}
+  const byId=new Map((products||[]).map(p=>[p.id,p]));
+  const batch=db.batch();let changed=0;
+  (orders||[]).forEach(o=>{
+   const items=(o.items||[]).map(item=>{const product=byId.get(item.productId),sellerId=item.sellerId||product?.sellerId||"";return sellerId?{...item,sellerId}:{...item}});
+   const sellerIds=[...new Set(items.map(item=>item.sellerId).filter(Boolean))];
+   if(!sellerIds.length)return;
+   const sellerStatuses={...(o.sellerStatuses||{})};sellerIds.forEach(id=>{if(!sellerStatuses[id])sellerStatuses[id]="नया"});
+   const oldIds=[...(o.sellerIds||[])].sort().join("|"),newIds=[...sellerIds].sort().join("|");
+   if(oldIds!==newIds||JSON.stringify(o.items||[])!==JSON.stringify(items)||!o.sellerStatuses){batch.update(db.collection("orders").doc(o.id),{items,sellerIds,sellerStatuses});changed++}
+  });
+  if(!changed){toast("कोई पुराना Seller order update करने योग्य नहीं मिला।");return}
+  const b=$("adminSyncSellerOrders");if(b){b.disabled=true;b.textContent="Sync हो रहा है…"}
+  try{await batch.commit();toast(changed+" पुराने orders Seller mapping के साथ sync हुए");await loadAll()}
+  catch(err){toast("Sync नहीं हुआ: "+err.message)}
+  finally{if(b){b.disabled=false;b.textContent="Sync Seller Orders"}}
+ });
  $("nav")?.addEventListener("click",e=>{if(e.target.closest('[data-tab="reviews"]'))loadReviews();if(e.target.closest('[data-tab="inventory"]'))renderInventory();if(e.target.closest('[data-tab="customers"]'))renderCustomers()});
  $("adminInventoryExport")?.addEventListener("click",()=>{
   const rows=[["Product ID","Name","Category","Seller ID","Stock","Status"],...(products||[]).map(p=>[p.id,p.name,p.category,p.sellerId,p.stock,p.status])];
