@@ -575,7 +575,7 @@ function renderHelpPage(){
    <details><summary>मेरा ऑर्डर कहाँ देखें?</summary><p>Account → My Orders में जाकर ऑर्डर की स्थिति और ट्रैकिंग देखें।</p></details>
    <details><summary>ऑर्डर कैसे रद्द करें?</summary><p>नए ऑर्डर पर उपलब्ध Cancel Order बटन का उपयोग करें।</p></details>
    <details><summary>डिलीवरी पता कैसे बदलें?</summary><p>Account → Saved Addresses में पता सेव करें और चेकआउट में चुनें।</p></details>
-   <details><summary>पेमेंट के कौन से तरीके उपलब्ध हैं?</summary><p>अभी Cash on Delivery उपलब्ध है। ऑनलाइन पेमेंट अभी सक्रिय नहीं है।</p></details>
+   <details><summary>पेमेंट के कौन से तरीके उपलब्ध हैं?</summary><p>Checkout में UPI ID, QR Code और Cash on Delivery उपलब्ध हैं। UPI या QR से भुगतान करने के बाद UTR ID भेजें। ऑनलाइन पेमेंट का स्टेटस Admin द्वारा बैंक / UPI ऐप में जाँच के बाद ही Verified होगा। Cash on Delivery में डिलीवरी के समय भुगतान करें।</p></details>
   </section>
   <section class="bm-help-card bm-support-form-card">
    <h3>🎧 शिकायत या सहायता अनुरोध भेजें</h3>
@@ -754,7 +754,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=69",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=70",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
