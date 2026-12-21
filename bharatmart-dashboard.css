@@ -46,3 +46,40 @@ body.bm-dark-theme .notice{background:#3a321d!important;color:#f8e7b4!important;
   .stat{min-width:0}
   .top-actions span{display:none}
 }
+
+
+/* Premium rounded BharatMart dashboard finish — original blue/yellow palette retained */
+:root{--bm-dash-blue:#2874f0;--bm-dash-navy:#102a56;--bm-dash-gold:#ffdf36}
+body{background:radial-gradient(1100px 420px at 50% -180px,#e8f1ff 0%,transparent 72%),#f4f7fc}
+.topbar{min-height:66px;border-radius:0 0 20px 20px;box-shadow:0 10px 26px rgba(10,42,90,.16)}
+.login-card{border:1px solid #e7edf7;border-radius:26px;box-shadow:0 22px 60px rgba(13,43,91,.12)}
+.stat,.panel,.module{border-radius:21px;border-color:#e7edf7;box-shadow:0 8px 24px rgba(15,48,96,.065)}
+.stat{padding:18px;background:linear-gradient(150deg,#fff,#fbfdff)}
+.panel{padding:19px}
+.btn{border-radius:999px;padding:11px 18px;box-shadow:0 4px 12px rgba(18,76,160,.10)}
+.btn.secondary{background:#edf3ff;border:1px solid #dce8ff}
+.btn.gold{box-shadow:0 5px 14px rgba(198,154,0,.18)}
+.field input,.field select,.field textarea,.toolbar input,.toolbar select,table select{border-radius:14px;min-height:42px;border-color:#dce5f1;outline:none;transition:border-color .18s,box-shadow .18s}
+.field input:focus,.field select:focus,.field textarea:focus,.toolbar input:focus,.toolbar select:focus{border-color:#2874f0;box-shadow:0 0 0 4px rgba(40,116,240,.11)}
+.sidebar{background:transparent}
+.sidebar .nav{gap:7px}
+.sidebar .nav button{border-radius:15px;padding:12px 14px;transition:background .2s,transform .2s,box-shadow .2s}
+.sidebar .nav button.active{background:linear-gradient(110deg,#eaf2ff,#f5f8ff);box-shadow:inset 3px 0 0 #2874f0,0 5px 14px rgba(28,90,180,.06)}
+.nav button:not(.active):hover{transform:translateX(2px);background:#f8faff}
+.table-wrap{border-radius:18px;border-color:#e6edf6;box-shadow:0 8px 22px rgba(15,48,96,.045)}
+th:first-child{border-top-left-radius:14px}th:last-child{border-top-right-radius:14px}
+td,th{padding:13px 14px}
+.pill{border-radius:999px;padding:6px 11px}
+.notice{border-radius:16px;line-height:1.65}
+.module{padding:18px}
+.pagehead h1{letter-spacing:-.55px}
+#toast{border-radius:999px;padding:13px 20px}
+@media(max-width:680px){
+ .topbar{border-radius:0 0 16px 16px}
+ .sidebar{padding:8px 9px}
+ .sidebar .nav button{border-radius:999px}
+ .stat{border-radius:17px;padding:13px}
+ .panel{border-radius:18px;padding:15px}
+ .btn{padding:10px 15px}
+}
+@media(prefers-reduced-motion:reduce){button,.btn,.nav button,.module,.stat,.panel{transition:none!important}}
