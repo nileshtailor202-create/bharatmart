@@ -170,6 +170,22 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /coupons/{couponId} {
+      allow read: if resource.data.active == true || isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['code','discountType','discountValue','minOrder','active','createdAt','expiresAt'])
+        && request.resource.data.code is string
+        && request.resource.data.discountType in ['percent','fixed']
+        && request.resource.data.discountValue is number
+        && request.resource.data.discountValue > 0
+        && request.resource.data.minOrder is number
+        && request.resource.data.minOrder >= 0
+        && request.resource.data.active is bool
+        && request.resource.data.createdAt is timestamp;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+
     match /reviews/{reviewId} {
       allow read: if true;
 
