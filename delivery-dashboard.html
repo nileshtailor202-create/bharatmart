@@ -23,7 +23,9 @@
 </section>
 <section id="pendingPanel" class="panel hidden"><h2>आवेदन की स्थिति</h2><div id="pendingStatus" class="status">जाँच जारी है…</div><p class="muted">Admin approval के बाद assigned orders इस पोर्टल में दिखेंगे।</p><button class="btn secondary" id="refreshBtn">Refresh</button></section>
 <section id="dashboardPanel" class="hidden">
-<div class="panel topline"><div><h2 style="margin:0">My Deliveries</h2><p id="agentInfo" class="muted"></p></div><span class="tag" id="orderCount">0 Orders</span></div>
+<div class="panel topline"><div><h2 style="margin:0">My Deliveries</h2><p id="agentInfo" class="muted"></p></div><div class="actions"><span class="tag" id="orderCount">0 Orders</span><button class="btn secondary" id="refreshDeliveryBtn" type="button">↻ Refresh</button></div></div>
+<div class="grid" id="deliveryStats"><div class="panel"><small class="muted">कुल Assigned</small><h2 id="assignedCount">0</h2></div><div class="panel"><small class="muted">भेजने के लिए</small><h2 id="inTransitCount">0</h2></div><div class="panel"><small class="muted">Delivered</small><h2 id="deliveredCount">0</h2></div></div>
+<div class="panel"><div class="grid"><div class="field"><label>Order खोजें</label><input id="deliverySearch" type="search" placeholder="Order ID / Customer / Phone"></div><div class="field"><label>Delivery Filter</label><select id="deliveryFilter"><option value="all">सभी Orders</option><option value="open">Pending / In Progress</option><option value="shipped">भेज दिए</option><option value="delivered">Delivered History</option></select></div></div></div>
 <div id="ordersList" class="panel"><p class="muted">Assigned deliveries लोड हो रही हैं…</p></div>
 </section>
 </main>
@@ -34,7 +36,7 @@
 const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomain:"bharatmart-26a2f.firebaseapp.com",projectId:"bharatmart-26a2f",storageBucket:"bharatmart-26a2f.firebasestorage.app",messagingSenderId:"858559088379",appId:"1:858559088379:web:66ee91a3b6a2f97659d25e"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])),money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
-let currentUser=null,agent=null;
+let currentUser=null,agent=null,deliveryOrders=[];
 function show(which){["authPanel","applyPanel","pendingPanel","dashboardPanel"].forEach(id=>$(id).classList.toggle("hidden",id!==which));$("logoutBtn").classList.toggle("hidden",!currentUser)}
 function message(s){$("authMessage").textContent=s}
 $("showApply").onclick=()=>{show("applyPanel");$("applyEmail").value=$("email").value};
@@ -43,8 +45,42 @@ $("loginForm").onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEm
 $("applyForm").onsubmit=async e=>{e.preventDefault();const email=$("applyEmail").value.trim(),password=$("applyPassword").value,name=$("agentName").value.trim(),phone=$("agentPhone").value.trim(),city=$("agentCity").value.trim(),vehicleType=$("vehicleType").value;if(!/^[0-9]{10}$/.test(phone))return alert("10 अंकों का मोबाइल नंबर भरें।");try{let cred;try{cred=await auth.createUserWithEmailAndPassword(email,password)}catch(err){if(err.code==="auth/email-already-in-use"){cred=await auth.signInWithEmailAndPassword(email,password)}else throw err}await db.collection("deliveryAgents").doc(cred.user.uid).set({uid:cred.user.uid,email,name,phone,city,vehicleType,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("applyForm").reset();message("आवेदन भेज दिया गया है। Admin approval बाकी है।");await loadAgent();}catch(err){alert("आवेदन सेव नहीं हुआ: "+err.message)}};
 $("logoutBtn").onclick=()=>auth.signOut();
 $("refreshBtn").onclick=loadAgent;
+function renderDeliveryOrders(){
+ const q=($("deliverySearch")?.value||"").trim().toLowerCase(),f=$("deliveryFilter")?.value||"all";
+ const assigned=deliveryOrders.length,delivered=deliveryOrders.filter(o=>o.status==="डिलीवर").length;
+ const shipped=deliveryOrders.filter(o=>o.status==="भेज दिया").length;
+ $("assignedCount").textContent=assigned;$("inTransitCount").textContent=shipped;$("deliveredCount").textContent=delivered;
+ $("orderCount").textContent=assigned+" Orders";
+ const rows=deliveryOrders.filter(o=>{
+  const hay=[o.id,o.customerName,o.phone,o.address,o.pincode,o.trackingId,...(o.items||[]).map(x=>x.name)].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(f==="all"||(f==="open"&&!["डिलीवर","रद्द"].includes(o.status))||(f==="shipped"&&o.status==="भेज दिया")||(f==="delivered"&&o.status==="डिलीवर"));
+ });
+ $("ordersList").innerHTML=rows.map(o=>{
+  const items=(o.items||[]).map(x=>esc(x.name)+" × "+Number(x.quantity||1)).join("<br>");
+  const next=o.status==="प्रोसेसिंग"?"भेज दिया":o.status==="भेज दिया"?"डिलीवर":"";
+  const phone=String(o.phone||"").replace(/[^0-9+]/g,"");
+  const address=[o.address,o.pincode].filter(Boolean).join(", ");
+  const mapUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(address);
+  const when=o.createdAt?.toDate?.().toLocaleString("en-IN")||"";
+  return '<article class="order"><div class="topline"><div><h3>Order #'+esc(o.id.slice(0,9).toUpperCase())+'</h3><small class="muted">'+esc(when)+'</small></div><span class="tag">'+esc(o.status||"नया")+'</span></div><div class="meta"><span>Customer</span><strong>'+esc(o.customerName||"—")+'</strong></div><div class="meta"><span>Phone</span><strong>'+esc(o.phone||"—")+'</strong></div><div class="meta"><span>Address</span><strong>'+esc(address||"—")+'</strong></div><div class="meta"><span>Items</span><strong>'+items+'</strong></div><div class="meta"><span>Payment</span><strong>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</strong></div>'+(o.trackingId?'<div class="meta"><span>Tracking ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+'<div class="actions">'+(phone?'<a class="btn secondary" href="tel:'+esc(phone)+'">Call Customer</a>':'')+(address?'<a class="btn secondary" href="'+esc(mapUrl)+'" target="_blank" rel="noopener">Directions</a>':'')+(next?'<button class="btn" data-update-status="'+esc(o.id)+'" data-next-status="'+next+'">Mark '+next+'</button>':'')+'</div>'+(o.status==="डिलीवर"?'<p class="status">Delivery complete · History में सुरक्षित</p>':!next?'<p class="status">Admin द्वारा order process होने के बाद delivery update उपलब्ध होगा।</p>':'')+'</article>';
+ }).join("")||'<div class="status">'+(deliveryOrders.length?"इस filter में कोई Order नहीं मिला।":"अभी कोई delivery assign नहीं हुई है। Admin से संपर्क करें।")+'</div>';
+}
 async function loadAgent(){
- if(!currentUser)return;try{const snap=await db.collection("deliveryAgents").doc(currentUser.uid).get();if(!snap.exists){show("applyPanel");$("applyEmail").value=currentUser.email||"";return}agent=snap.data();if(agent.status!=="approved"){show("pendingPanel");$("pendingStatus").textContent="Status: "+(agent.status||"pending")+" · Admin approval के बाद काम शुरू होगा।";return}show("dashboardPanel");$("agentInfo").textContent=(agent.name||"Delivery Partner")+" · "+(agent.city||"");const q=await db.collection("orders").where("deliveryAgentId","==",currentUser.uid).get();const orders=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));$("orderCount").textContent=orders.length+" Orders";$("ordersList").innerHTML=orders.map(o=>{const items=(o.items||[]).map(x=>esc(x.name)+" × "+Number(x.quantity||1)).join("<br>");const next=o.status==="डिलीवर"?"":o.status==="भेज दिया"?"डिलीवर":"भेज दिया";return '<article class="order"><div class="topline"><h3>Order #'+esc(o.id.slice(0,9).toUpperCase())+'</h3><span class="tag">'+esc(o.status||"नया")+'</span></div><div class="meta"><span>Customer</span><strong>'+esc(o.customerName||"—")+'</strong></div><div class="meta"><span>Phone</span><strong>'+esc(o.phone||"—")+'</strong></div><div class="meta"><span>Address</span><strong>'+esc(o.address||"—")+', '+esc(o.pincode||"")+'</strong></div><div class="meta"><span>Items</span><strong>'+items+'</strong></div><div class="meta"><span>Payment</span><strong>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</strong></div>'+(o.trackingId?'<div class="meta"><span>Tracking ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(next?'<div class="actions"><button class="btn" data-update-status="'+esc(o.id)+'" data-next-status="'+next+'">Mark '+next+'</button></div>':'<p class="status">Delivery complete</p>')+'</article>'}).join("")||'<div class="status">अभी कोई delivery assign नहीं हुई है। Admin से संपर्क करें।</div>';}catch(err){show("pendingPanel");$("pendingStatus").textContent="डेटा नहीं खुला: "+err.message}}
+ if(!currentUser)return;
+ try{
+  const snap=await db.collection("deliveryAgents").doc(currentUser.uid).get();
+  if(!snap.exists){show("applyPanel");$("applyEmail").value=currentUser.email||"";return}
+  agent=snap.data();
+  if(agent.status!=="approved"){show("pendingPanel");$("pendingStatus").textContent="Status: "+(agent.status||"pending")+" · Admin approval के बाद काम शुरू होगा।";return}
+  show("dashboardPanel");$("agentInfo").textContent=(agent.name||"Delivery Partner")+" · "+(agent.city||"");
+  const q=await db.collection("orders").where("deliveryAgentId","==",currentUser.uid).get();
+  deliveryOrders=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+  renderDeliveryOrders();
+ }catch(err){show("pendingPanel");$("pendingStatus").textContent="डेटा नहीं खुला: "+err.message}
+}
+$("refreshDeliveryBtn")?.addEventListener("click",loadAgent);
+$("deliverySearch")?.addEventListener("input",renderDeliveryOrders);
+$("deliveryFilter")?.addEventListener("change",renderDeliveryOrders);
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-update-status]");if(!b)return;b.disabled=true;try{await db.collection("orders").doc(b.dataset.updateStatus).update({status:b.dataset.nextStatus,deliveryNote:b.dataset.nextStatus==="डिलीवर"?"Delivered by partner":"Shipment handed to customer route",deliveryUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadAgent()}catch(err){b.disabled=false;alert("Status update नहीं हुआ: "+err.message)}});
 auth.onAuthStateChanged(async user=>{currentUser=user;if(!user){agent=null;show("authPanel");return}await loadAgent()});
 </script>
