@@ -717,7 +717,28 @@ document.addEventListener("click",e=>{
 });
 $("profileAuth").onclick=()=>currentUser?showView("accountDetailsView"):showAuth();
 
-async function showOrders(){if(!currentUser)return showAuth("मेरे ऑर्डर देखने के लिए लॉगिन करें",showOrders);if(!fbReady)return toast("Firebase कनेक्ट नहीं है");showView("ordersView");const el=$("myOrdersPage");el.innerHTML='<div class="empty">ऑर्डर लोड हो रहे हैं…</div>';try{const snap=await db.collection("orders").where("userId","==",currentUser.uid).get();const arr=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));const stages=["नया","प्रोसेसिंग","भेज दिया","डिलीवर"];const cards=arr.map(o=>{const status=o.status||"नया",items=Array.isArray(o.items)?o.items:[],lines=items.map(x=>esc(x.name)+" × "+Number(x.quantity||1)).join(" · "),date=o.createdAt?.toDate?o.createdAt.toDate().toLocaleString("hi-IN"):"तारीख उपलब्ध नहीं",cancelled=status==="रद्द",idx=stages.indexOf(status),progress=cancelled?'<div class="track-cancel">✕ यह ऑर्डर रद्द किया गया है</div>':'<div class="track-steps">'+stages.map((st,i)=>'<div class="track-step '+(i<=idx?'done':'')+'"><span class="track-dot">'+(i<idx?'✓':i===idx?'●':'')+'</span><small>'+st+'</small></div>').join("")+'</div>';return '<article class="order-track-card"><div class="order-track-head"><div><strong>ऑर्डर #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><small>'+esc(date)+'</small></div><span class="statuspill">'+esc(status)+'</span></div>'+progress+'<p class="order-track-items">'+lines+'</p><div class="order-track-meta"><span>कुल भुगतान</span><strong>'+money(o.total)+'</strong></div><div class="order-track-meta"><span>भुगतान तरीका</span><span>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</span></div><div class="order-track-meta"><span>डिलीवरी पता</span><span>'+esc(o.address||"—")+'</span></div><div class="order-track-meta"><span>पिनकोड</span><span>'+esc(o.pincode||"—")+'</span></div>'+(o.trackingId?'<div class="order-track-meta"><span>कूरियर ट्रैकिंग</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(status==="नया"?'<button class="btn danger cancel-order-btn" data-cancel-order="'+esc(o.id)+'">ऑर्डर रद्द करें</button>':'')+'</article>'}).join("");el.innerHTML=cards||'<div class="empty">अभी कोई ऑर्डर नहीं है। खरीदारी शुरू करने के लिए प्रोडक्ट देखें।</div>'}catch(e){el.innerHTML='<div class="empty">ऑर्डर लोड नहीं हुए: '+esc(e.message)+'</div>'}}
+async function showOrders(){
+ if(!currentUser)return showAuth("मेरे ऑर्डर देखने के लिए लॉगिन करें",showOrders);
+ if(!fbReady)return toast("Firebase कनेक्ट नहीं है");
+ showView("ordersView");
+ const el=$("myOrdersPage");
+ el.innerHTML='<div class="empty">ऑर्डर लोड हो रहे हैं…</div>';
+ try{
+  const snap=await db.collection("orders").where("userId","==",currentUser.uid).get();
+  const arr=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+  const stages=["नया","प्रोसेसिंग","भेज दिया","डिलीवर"];
+  const sellerLabels={"नया":"ऑर्डर मिला","तैयारी में":"तैयारी में","भेजने के लिए तैयार":"भेजने के लिए तैयार","भेज दिया":"विक्रेता ने भेज दिया","डिलीवर":"विक्रेता द्वारा डिलीवर"};
+  const cards=arr.map(o=>{
+   const status=o.status||"नया",items=Array.isArray(o.items)?o.items:[],lines=items.map(x=>esc(x.name)+" × "+Number(x.quantity||1)).join(" · ");
+   const date=o.createdAt?.toDate?o.createdAt.toDate().toLocaleString("hi-IN"):"तारीख उपलब्ध नहीं";
+   const cancelled=status==="रद्द",idx=stages.indexOf(status);
+   const progress=cancelled?'<div class="track-cancel">✕ यह ऑर्डर रद्द किया गया है</div>':'<div class="track-steps">'+stages.map((st,i)=>'<div class="track-step '+(i<=idx?'done':'')+'"><span class="track-dot">'+(i<idx?'✓':i===idx?'●':'')+'</span><small>'+st+'</small></div>').join("")+'</div>';
+   const sellerProgress=Object.entries(o.sellerStatuses||{}).map(([sellerId,sellerStatus])=>'<div class="order-track-meta"><span>Seller अपडेट</span><strong>'+esc(sellerLabels[sellerStatus]||sellerStatus||"अपडेट नहीं")+'</strong></div>').join("");
+   return '<article class="order-track-card"><div class="order-track-head"><div><strong>ऑर्डर #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><small>'+esc(date)+'</small></div><span class="statuspill">'+esc(status)+'</span></div>'+progress+'<p class="order-track-items">'+lines+'</p><div class="order-track-meta"><span>कुल भुगतान</span><strong>'+money(o.total)+'</strong></div><div class="order-track-meta"><span>भुगतान तरीका</span><span>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</span></div>'+sellerProgress+'<div class="order-track-meta"><span>डिलीवरी पता</span><span>'+esc(o.address||"—")+'</span></div><div class="order-track-meta"><span>पिनकोड</span><span>'+esc(o.pincode||"—")+'</span></div>'+(o.trackingId?'<div class="order-track-meta"><span>कूरियर ट्रैकिंग ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(status==="नया"?'<button class="btn danger cancel-order-btn" data-cancel-order="'+esc(o.id)+'">ऑर्डर रद्द करें</button>':'')+'</article>';
+  }).join("");
+  el.innerHTML=cards||'<div class="empty">अभी कोई ऑर्डर नहीं है। खरीदारी शुरू करने के लिए प्रोडक्ट देखें।</div>';
+ }catch(e){el.innerHTML='<div class="empty">ऑर्डर लोड नहीं हुए: '+esc(e.message)+'</div>'}
+}
 document.addEventListener("click",async e=>{const btn=e.target.closest("[data-cancel-order]");if(!btn)return;if(!currentUser)return toast("पहले लॉगिन करें");if(!confirm("क्या आप यह ऑर्डर रद्द करना चाहते हैं?"))return;btn.disabled=true;try{await db.collection("orders").doc(btn.dataset.cancelOrder).update({status:"रद्द"});toast("ऑर्डर रद्द कर दिया गया");await showOrders()}catch(err){btn.disabled=false;toast("ऑर्डर रद्द नहीं हुआ: "+err.message)}});
 $("headWish").onclick=()=>showView("wishlistView");$("heroShop").onclick=()=>{showView("categoriesView");category="";renderAll()};$("seeAll").onclick=()=>{showView("categoriesView");category="";renderAll()};
 $("searchForm").onsubmit=e=>{e.preventDefault();search=$("searchInput").value.trim();category="";renderAll();renderCategoryPage();showView("categoryDetailView")};$("searchInput").addEventListener("input",()=>{search=$("searchInput").value.trim();renderAll()});
@@ -754,7 +775,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=70",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=71",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
