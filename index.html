@@ -907,6 +907,27 @@ async function submitBmCheckoutOrder(){
  if(method!=="COD"&&!/^[A-Za-z0-9]{8,40}$/.test(utr)){toast("भुगतान के बाद सही UTR / Transaction ID भरें");$("bmCheckoutUtr")?.focus();return}
  if(!bmCheckoutItems.length||bmCheckoutItems.some(x=>String(x.id).startsWith("demo")))return toast("असली ऑर्डर के लिए Admin द्वारा जोड़ा गया प्रोडक्ट चुनें");
  const total=bmCheckoutTotal();if(!total||total<=0)return toast("ऑर्डर की कुल राशि सही नहीं है");
+ // Re-read authoritative product documents immediately before checkout. This is a
+ // preflight check only; atomic stock reservation requires a trusted backend.
+ button.disabled=true;button.textContent="Stock जाँच रहे हैं…";
+ try{
+  const verifiedItems=[];
+  for(const item of bmCheckoutItems){
+   const snap=await db.collection("products").doc(String(item.id)).get();
+   if(!snap.exists)throw new Error("Product उपलब्ध नहीं है: "+(item.name||"Product"));
+   const p=snap.data()||{},qty=Math.max(1,Number(item.quantity||1));
+   if(p.status!=="approved")throw new Error((p.name||item.name||"Product")+" अभी खरीदने के लिए उपलब्ध नहीं है।");
+   const stock=Number(p.stock);
+   if(!Number.isFinite(stock)||stock<0)throw new Error((p.name||item.name||"Product")+" का Stock सही सेट नहीं है।");
+   if(stock<qty)throw new Error((p.name||item.name||"Product")+" का पर्याप्त Stock नहीं है। उपलब्ध: "+stock);
+   const livePrice=Number(p.price);
+   if(!Number.isFinite(livePrice)||livePrice<=0||livePrice!==Number(item.price))throw new Error((p.name||item.name||"Product")+" की कीमत बदल गई है। Cart refresh करके दोबारा कोशिश करें।");
+   const liveSeller=String(p.sellerId||"");
+   if(String(item.sellerId||"")!==liveSeller)throw new Error((p.name||item.name||"Product")+" की Seller जानकारी बदल गई है। Cart refresh करें।");
+   verifiedItems.push({...item,quantity:qty,price:livePrice,sellerId:liveSeller});
+  }
+  bmCheckoutItems=verifiedItems;
+ }catch(stockErr){toast(stockErr.message||"Stock जाँच नहीं हो सकी।");button.disabled=false;button.innerHTML='Place Order <span>→</span>';return}
  const d=bmCheckoutDelivery,fullAddress=[d.address,d.landmark,d.city,d.state].filter(Boolean).join(", ");
  const orderItems=bmCheckoutItems.map(x=>({productId:x.id,name:x.name,price:x.price,quantity:x.quantity,...(x.sellerId?{sellerId:x.sellerId}:{})}));const sellerIds=[...new Set(orderItems.map(x=>x.sellerId).filter(Boolean))];const sellerStatuses=Object.fromEntries(sellerIds.map(id=>[id,"नया"]));const data={userId:currentUser.uid,email:currentUser.email||"",customerName:d.name,phone:d.phone,pincode:d.pincode,address:fullAddress,addressLine:d.address,city:d.city,state:d.state,landmark:d.landmark||"",addressType:d.addressType||"Home",items:orderItems,sellerIds,sellerStatuses,total,paymentMethod:method,paymentStatus:method==="COD"?"COD - Due":"Verification Pending",...(bmActiveCoupon?{couponCode:bmActiveCoupon.code,couponDiscount:bmCouponDiscount,subtotal:bmCheckoutSubtotal()}:{}),...(method!=="COD"?{utrId:utr}:{}),status:"नया",createdAt:firebase.firestore.FieldValue.serverTimestamp()};
  button.disabled=true;button.textContent="ऑर्डर सेव हो रहा है…";
