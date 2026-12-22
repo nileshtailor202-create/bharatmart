@@ -71,6 +71,8 @@ service cloud.firestore {
 
       allow create: if isAdmin()
         || (signedIn()
+          && request.resource.data.keys().hasOnly(['sellerId', 'name', 'category', 'description', 'price', 'mrp', 'oldPrice', 'stock', 'imageUrl', 'emoji', 'status', 'createdAt', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['sellerId', 'name', 'price', 'stock', 'status', 'createdAt'])
           && request.resource.data.sellerId == request.auth.uid
           && request.resource.data.status == 'pending'
           && request.resource.data.name is string
@@ -86,6 +88,7 @@ service cloud.firestore {
       // listing fields; sellerId and approval status cannot be changed by them.
       allow update: if isAdmin()
         || (signedIn()
+          && sellerApproved(request.auth.uid)
           && resource.data.sellerId == request.auth.uid
           && request.resource.data.sellerId == request.auth.uid
           && request.resource.data.status == resource.data.status
