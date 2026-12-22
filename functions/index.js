@@ -191,3 +191,100 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
 
   return result;
 });
+
+
+exports.cancelOrderAndRestoreStock = onCall({ region: "asia-south1", maxInstances: 10 }, async (request) => {
+  if (!request.auth) fail("unauthenticated", "Order cancel करने के लिए पहले लॉगिन करें।");
+
+  const uid = request.auth.uid;
+  const email = String(request.auth.token.email || "").trim().toLowerCase();
+  const isAdmin = uid === "75DjndtGTyTvmX2zwMoHxVoHyn42" || email === "nileshtailor202@gmail.com";
+  const orderId = cleanString(request.data?.orderId, 128, "Order ID");
+  if (!/^[A-Za-z0-9_-]+$/.test(orderId)) fail("invalid-argument", "Order ID सही नहीं है।");
+  const reason = typeof request.data?.reason === "string" ? request.data.reason.trim().slice(0, 200) : "";
+
+  const orderRef = db.collection("orders").doc(orderId);
+  return db.runTransaction(async (tx) => {
+    const orderSnap = await tx.get(orderRef);
+    if (!orderSnap.exists) fail("not-found", "Order नहीं मिला।");
+    const order = orderSnap.data() || {};
+    const customerOwnsOrder = order.userId === uid;
+    if (!isAdmin && !customerOwnsOrder) fail("permission-denied", "यह Order आपके अकाउंट का नहीं है।");
+    if (order.status === "रद्द") {
+      return {
+        orderId,
+        cancelled: true,
+        alreadyCancelled: true,
+        refundPending: ["UPI", "QR"].includes(order.paymentMethod) && order.paymentStatus === "Verified"
+      };
+    }
+    if (!isAdmin && order.status !== "नया") {
+      fail("permission-denied", "Customer केवल अपना नया Order ही cancel कर सकता है।");
+    }
+    if (isAdmin && !["नया", "प्रोसेसिंग", "डिलीवरी असफल"].includes(order.status)) {
+      fail("failed-precondition", "भेजे गए या डिलीवर Order को इस विकल्प से cancel नहीं किया जा सकता।");
+    }
+
+    const items = Array.isArray(order.items) ? order.items : [];
+    const quantities = new Map();
+    for (const item of items) {
+      const productId = String(item?.productId || "");
+      const quantity = Number(item?.quantity);
+      if (!/^[A-Za-z0-9_-]{1,150}$/.test(productId) || !Number.isSafeInteger(quantity) || quantity < 1) continue;
+      quantities.set(productId, (quantities.get(productId) || 0) + quantity);
+    }
+
+    const productRefs = [...quantities.keys()].map(id => db.collection("products").doc(id));
+    const productSnaps = [];
+    for (const ref of productRefs) productSnaps.push(await tx.get(ref));
+
+    const refundPending = ["UPI", "QR"].includes(order.paymentMethod) && order.paymentStatus === "Verified";
+    const refundRef = refundPending ? db.collection("returnRequests").doc("cancel_" + orderId) : null;
+    const existingRefund = refundRef ? await tx.get(refundRef) : null;
+    if (existingRefund?.exists) fail("already-exists", "इस Order का cancellation refund record पहले से मौजूद है।");
+
+    let restockedItems = 0;
+    for (let index = 0; index < productSnaps.length; index++) {
+      const snap = productSnaps[index];
+      if (!snap.exists) continue;
+      const product = snap.data() || {};
+      const currentStock = Number(product.stock);
+      const quantity = quantities.get(snap.id);
+      if (!Number.isSafeInteger(currentStock) || currentStock < 0) {
+        fail("failed-precondition", "Stock record सही नहीं है; Admin को पहले inventory ठीक करनी होगी।");
+      }
+      if (!Number.isSafeInteger(currentStock + quantity)) {
+        fail("failed-precondition", "Restored stock सीमा से बाहर है।");
+      }
+      tx.update(productRefs[index], {
+        stock: currentStock + quantity,
+        updatedAt: FieldValue.serverTimestamp()
+      });
+      restockedItems++;
+    }
+
+    tx.update(orderRef, {
+      status: "रद्द",
+      cancellationReason: reason || (isAdmin ? "Admin द्वारा रद्द" : "ग्राहक द्वारा रद्द"),
+      cancelledBy: isAdmin ? "admin" : "customer",
+      cancelledAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp()
+    });
+
+    if (refundRef) {
+      tx.create(refundRef, {
+        userId: String(order.userId || ""),
+        name: String(order.customerName || "Customer").slice(0, 80),
+        email: String(order.email || "").slice(0, 200),
+        orderId,
+        reason: "ऑर्डर रद्द होने का Refund",
+        message: "Online payment पहले Verified था। Order cancel हो गया है; वास्तविक refund Admin द्वारा UPI/बैंक में भेजकर Transaction ID दर्ज की जाएगी।",
+        status: "approved",
+        refundStatus: "pending",
+        createdAt: FieldValue.serverTimestamp()
+      });
+    }
+
+    return { orderId, cancelled: true, alreadyCancelled: false, restockedItems, refundPending };
+  });
+});
