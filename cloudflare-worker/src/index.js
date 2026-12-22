@@ -330,7 +330,7 @@ function cleanString(value, max, field) {
 
 function adminUser(user) {
   return user.uid === "75DjndtGTyTvmX2zwMoHxVoHyn42" ||
-    user.email === "nileshtailor@gmail.com";
+    user.email === "nileshtailor202@gmail.com";
 }
 
 async function createCheckoutOrder(request, env, user, body) {
@@ -380,9 +380,6 @@ async function createCheckoutOrder(request, env, user, body) {
   const orderRef = docName(env, "orders", requestId);
   const ids = Array.from(quantities.keys());
   const productNames = ids.map(id => docName(env, "products", id));
-  const utrHash = paymentMethod === "COD" ? "" : base64UrlBytes(await crypto.subtle.digest(
-    "SHA-256", new TextEncoder().encode(utrId)
-  )).replace(/-/g, "+").replace(/_/g, "/");
   let utrHex = "";
   if (paymentMethod !== "COD") {
     const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(utrId)));
