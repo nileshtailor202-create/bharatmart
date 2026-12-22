@@ -34,7 +34,7 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
 
   const paymentMethod = request.data?.paymentMethod;
   if (!["UPI", "QR", "COD"].includes(paymentMethod)) fail("invalid-argument", "Payment method सही नहीं है।");
-  const utrId = paymentMethod === "COD" ? "" : cleanString(request.data?.utrId, 40, "UTR / Transaction ID");
+  const utrId = paymentMethod === "COD" ? "" : cleanString(request.data?.utrId, 40, "UTR / Transaction ID").toUpperCase();
   if (paymentMethod !== "COD" && !/^[A-Za-z0-9]{8,40}$/.test(utrId)) {
     fail("invalid-argument", "सही UTR / Transaction ID भरें।");
   }
