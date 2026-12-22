@@ -157,7 +157,7 @@ async function firebaseVerifyKey(kid, forceRefresh) {
     cachedFirebaseJwks = payload.keys;
     const cacheHeader = response.headers.get("Cache-Control") || "";
     const match = cacheHeader.match(/max-age=(\d+)/i);
-    const maxAge = match ? Math.max(300, Math.min(86400, Number(match[1]))) : 3600;
+    const maxAge = match ? Math.max(1, Math.min(86400, Number(match[1]))) : 3600;
     cachedFirebaseJwksExpiry = Date.now() + maxAge * 1000;
     cachedFirebaseVerifyKeys = new Map();
   }
@@ -434,8 +434,8 @@ async function createCheckoutOrder(request, env, user, body) {
   if (!Number.isFinite(expectedTotal) || expectedTotal <= 0) fail("Order total सही नहीं है।", 400);
   const couponCode = typeof body.couponCode === "string" ? body.couponCode.trim().toUpperCase().slice(0, 32) : "";
 
-  const transaction = await beginTransaction(env, await googleAccessToken(env));
   const accessToken = await googleAccessToken(env);
+  const transaction = await beginTransaction(env, accessToken);
   const orderRef = docName(env, "orders", requestId);
   const ids = Array.from(quantities.keys());
   const productNames = ids.map(id => docName(env, "products", id));
@@ -676,16 +676,19 @@ async function cancelOrderAndRestoreStock(env, user, body) {
       : ["UPI", "QR"].includes(order.paymentMethod)
         ? "Cancelled"
         : order.paymentStatus;
-  writes.push(updateWrite(orderRef, {
+  const orderUpdate = {
     status: "रद्द",
-    ...(cancellationPaymentStatus ? { paymentStatus: cancellationPaymentStatus } : {}),
     cancellationReason: reason || (isAdmin ? "Admin द्वारा रद्द" : "ग्राहक द्वारा रद्द"),
     cancelledBy: isAdmin ? "admin" : "customer",
     cancelledAt: now,
     updatedAt: now
-  }, [
-    "status", "paymentStatus", "cancellationReason", "cancelledBy", "cancelledAt", "updatedAt"
-  ], orderSnap.updateTime));
+  };
+  const orderUpdateMask = ["status", "cancellationReason", "cancelledBy", "cancelledAt", "updatedAt"];
+  if (cancellationPaymentStatus) {
+    orderUpdate.paymentStatus = cancellationPaymentStatus;
+    orderUpdateMask.push("paymentStatus");
+  }
+  writes.push(updateWrite(orderRef, orderUpdate, orderUpdateMask, orderSnap.updateTime));
 
   if (refundPending) {
     writes.push(createWrite(docName(env, "returnRequests", refundId), {
