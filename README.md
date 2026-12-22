@@ -21,7 +21,9 @@ BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript, Fireb
 
 ## Secure checkout backend
 
-The callable function in `functions/index.js` creates orders through a Firestore transaction. It re-reads approved products, validates current prices and stock, checks seller approval and coupon eligibility, checks duplicate UTR values, decrements stock and creates the order in the same transaction.
+The callable `createCheckoutOrder` in `functions/index.js` creates orders through a Firestore transaction. It re-reads approved products, validates current prices and stock, checks seller approval and coupon eligibility, reserves each UTR using a private transaction lock, decrements stock and creates the order in the same transaction.
+
+The callable `cancelOrderAndRestoreStock` cancels eligible orders, restores their stock exactly once, and creates a Refund Pending record when a previously Verified UPI/QR order is cancelled. Rejected online payments also use this flow so reserved stock is returned.
 
 The storefront intentionally does not create order documents directly. The Firestore client rule for order creation is denied; the trusted Firebase Admin SDK function creates the order. Do not re-enable direct client order creation or allow customers to update product stock.
 
