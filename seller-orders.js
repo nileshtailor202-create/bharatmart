@@ -16,8 +16,8 @@
    return items.length&&(!q||hay.includes(q))&&(f==="all"||currentStatus(o)===f);
   });
   const sellerOrders=rows.filter(o=>(o.items||[]).some(i=>i.sellerId===user?.uid));
-  const sellerValue=sellerOrders.reduce((sum,o)=>sum+(o.items||[]).filter(i=>i.sellerId===user?.uid).reduce((n,i)=>n+Number(i.price||0)*Number(i.quantity||1),0),0);
-  const awaiting=sellerOrders.filter(o=>["नया","तैयारी में","भेजने के लिए तैयार"].includes(currentStatus(o))).length;
+  const sellerValue=sellerOrders.filter(o=>o.status!=="रद्द").reduce((sum,o)=>sum+(o.items||[]).filter(i=>i.sellerId===user?.uid).reduce((n,i)=>n+Number(i.price||0)*Number(i.quantity||1),0),0);
+  const awaiting=sellerOrders.filter(o=>o.status!=="रद्द"&&["नया","तैयारी में","भेजने के लिए तैयार"].includes(currentStatus(o))).length;
   const delivered=sellerOrders.filter(o=>currentStatus(o)==="डिलीवर").length;
   if($("gOrderCount"))$("gOrderCount").textContent=sellerOrders.length;
   if($("gOrderValue"))$("gOrderValue").textContent=money2(sellerValue);
@@ -51,7 +51,7 @@
   const b=e.target.closest("[data-seller-order-save]");if(!b)return;
   if(seller?.status!=="approved")return toast("Approved Seller account जरूरी है।");
   const id=b.dataset.sellerOrderSave,next=document.querySelector('[data-seller-order-next="'+id+'"]')?.value;
-  const order=rows.find(x=>x.id===id);if(!order)return toast("Order नहीं मिला।");if(!(order.paymentMethod==="COD"||order.paymentStatus==="Verified"))return toast("Admin payment Verified होने के बाद ही Order status बदलें।");
+  const order=rows.find(x=>x.id===id);if(!order)return toast("Order नहीं मिला।");if(["रद्द","डिलीवर"].includes(order.status))return toast("यह Order बंद हो चुका है; Seller status नहीं बदल सकता।");if(!(order.paymentMethod==="COD"||order.paymentStatus==="Verified"))return toast("Admin payment Verified होने के बाद ही Order status बदलें।");
   if(!statuses.includes(next))return toast("Order status सही चुनें।");
   b.disabled=true;
   try{
