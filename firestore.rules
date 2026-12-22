@@ -263,7 +263,7 @@ service cloud.firestore {
         && request.resource.data.status in ['pending', 'approved', 'rejected', 'completed']
         && request.resource.data.updatedAt is timestamp
         && (!('adminReply' in request.resource.data) || (request.resource.data.adminReply is string && request.resource.data.adminReply.size() <= 1500))
-        && (!('refundAmount' in request.resource.data) || (request.resource.data.refundAmount is number && request.resource.data.refundAmount >= 0))
+        && (!('refundAmount' in request.resource.data) || (request.resource.data.refundAmount is number && request.resource.data.refundAmount > 0))
         && (!('refundTransactionId' in request.resource.data) || (request.resource.data.refundTransactionId is string && request.resource.data.refundTransactionId.size() <= 120))
         && (!('refundStatus' in request.resource.data) || request.resource.data.refundStatus in ['pending', 'processing', 'refunded'])
         && (!('refundUpdatedAt' in request.resource.data) || request.resource.data.refundUpdatedAt is timestamp)
