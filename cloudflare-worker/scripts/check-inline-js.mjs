@@ -2,10 +2,10 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const files = [
-  "../index.html",
-  "../admin-dashboard.html",
-  "../seller-dashboard.html",
-  "../delivery-dashboard.html"
+  "../../index.html",
+  "../../admin-dashboard.html",
+  "../../seller-dashboard.html",
+  "../../delivery-dashboard.html"
 ];
 let checked = 0;
 for (const file of files) {
