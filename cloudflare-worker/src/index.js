@@ -1,10 +1,12 @@
 const API_VERSION = "1.0.0";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
-const AUTH_LOOKUP_ENDPOINT = "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
 let cachedServiceAccount = null;
 let cachedSigningKey = null;
+let cachedFirebaseJwks = null;
+let cachedFirebaseJwksExpiry = 0;
+let cachedFirebaseVerifyKeys = new Map();
 
 class HttpError extends Error {
   constructor(message, status) {
@@ -130,25 +132,82 @@ async function googleAccessToken(env) {
   return cachedAccessToken;
 }
 
+function decodeBase64Url(text) {
+  const normalized = String(text || "").replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function decodeJwtJson(part) {
+  try {
+    return JSON.parse(new TextDecoder().decode(decodeBase64Url(part)));
+  } catch (_) {
+    fail("Login session token is invalid.", 401);
+  }
+}
+
+async function firebaseVerifyKey(kid, forceRefresh) {
+  if (forceRefresh || !cachedFirebaseJwks || Date.now() >= cachedFirebaseJwksExpiry) {
+    const response = await fetch("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com");
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !Array.isArray(payload.keys)) fail("Firebase signing keys could not be loaded.", 503);
+    cachedFirebaseJwks = payload.keys;
+    const cacheHeader = response.headers.get("Cache-Control") || "";
+    const match = cacheHeader.match(/max-age=(\d+)/i);
+    const maxAge = match ? Math.max(300, Math.min(86400, Number(match[1]))) : 3600;
+    cachedFirebaseJwksExpiry = Date.now() + maxAge * 1000;
+    cachedFirebaseVerifyKeys = new Map();
+  }
+  const jwk = (cachedFirebaseJwks || []).find(key => key.kid === kid && key.kty === "RSA" && key.alg === "RS256");
+  if (!jwk) return null;
+  if (!cachedFirebaseVerifyKeys.has(kid)) {
+    const key = await crypto.subtle.importKey(
+      "jwk",
+      jwk,
+      { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+      false,
+      ["verify"]
+    );
+    cachedFirebaseVerifyKeys.set(kid, key);
+  }
+  return cachedFirebaseVerifyKeys.get(kid);
+}
+
 async function verifyFirebaseUser(request, env) {
   const authHeader = request.headers.get("Authorization") || "";
   const match = authHeader.match(/^Bearer\s+(.+)$/i);
   if (!match) fail("Login session missing. Please sign in again.", 401);
-  const apiKey = String(env.FIREBASE_AUTH_API_KEY || "");
-  if (!apiKey) fail("Firebase Auth API key is not configured on the Worker.", 500);
-  const response = await fetch(AUTH_LOOKUP_ENDPOINT + encodeURIComponent(apiKey), {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idToken: match[1] })
-  });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok || !Array.isArray(payload.users) || !payload.users[0] || !payload.users[0].localId) {
-    fail("Login session expired. Please sign in again.", 401);
+  const parts = match[1].split(".");
+  if (parts.length !== 3) fail("Login session token is invalid.", 401);
+  const header = decodeJwtJson(parts[0]);
+  const claims = decodeJwtJson(parts[1]);
+  if (header.alg !== "RS256" || typeof header.kid !== "string") fail("Login session token is invalid.", 401);
+  const projectId = String(env.FIREBASE_PROJECT_ID || "");
+  const now = Math.floor(Date.now() / 1000);
+  if (!projectId || claims.aud !== projectId ||
+      claims.iss !== "https://securetoken.google.com/" + projectId ||
+      typeof claims.sub !== "string" || !claims.sub || claims.sub.length > 128 ||
+      !Number.isFinite(claims.exp) || claims.exp <= now ||
+      !Number.isFinite(claims.iat) || claims.iat > now + 60 ||
+      !Number.isFinite(claims.auth_time) || claims.auth_time > now + 60) {
+    fail("Login session expired or is not valid for BharatMart.", 401);
   }
-  const user = payload.users[0];
+  let key = await firebaseVerifyKey(header.kid, false);
+  if (!key) key = await firebaseVerifyKey(header.kid, true);
+  if (!key) fail("Login session signing key is not recognized.", 401);
+  const valid = await crypto.subtle.verify(
+    { name: "RSASSA-PKCS1-v1_5" },
+    key,
+    decodeBase64Url(parts[2]),
+    new TextEncoder().encode(parts[0] + "." + parts[1])
+  );
+  if (!valid) fail("Login session signature is invalid.", 401);
   return {
-    uid: String(user.localId),
-    email: String(user.email || "").trim().toLowerCase()
+    uid: claims.sub,
+    email: String(claims.email || "").trim().toLowerCase()
   };
 }
 
