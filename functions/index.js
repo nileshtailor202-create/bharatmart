@@ -23,7 +23,7 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
   const customerName = cleanString(request.data?.customerName, 80, "नाम");
   const phone = cleanString(request.data?.phone, 10, "मोबाइल नंबर");
   const pincode = cleanString(request.data?.pincode, 6, "पिनकोड");
-  const addressLine = cleanString(request.data?.addressLine, 250, "पता");
+  const addressLine = cleanString(request.data?.addressLine, 500, "पता");
   const city = cleanString(request.data?.city, 80, "शहर");
   const state = cleanString(request.data?.state, 80, "राज्य");
   const landmark = typeof request.data?.landmark === "string" ? request.data.landmark.trim().slice(0, 120) : "";
