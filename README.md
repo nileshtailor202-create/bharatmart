@@ -19,6 +19,14 @@ BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript, Fireb
 - Seller product listings, stock management and order fulfilment status
 - Delivery partner applications, assignment, customer calling, directions, delivery updates and failure reasons
 
+## Spark-plan secure backend (recommended)
+
+A Cloudflare Worker implementation is provided in `cloudflare-worker/` for Firebase Spark projects. It verifies Firebase ID tokens, validates the live product/seller/coupon/UTR data, and commits Order + stock + coupon + UTR claim writes atomically through the Firestore REST API using a Google service-account identity.
+
+The storefront and Admin Dashboard call this Worker when `backend-config.js` contains its `workers.dev` base URL. If the URL is blank, the client retains the legacy Firebase Cloud Functions fallback (which requires Blaze). **Do not open direct customer Order creation or product stock writes in Firestore Rules.**
+
+Deployment and secure-secret instructions are in [SPARK-BACKEND-SETUP-HI.md](./SPARK-BACKEND-SETUP-HI.md). The service-account JSON belongs only in Cloudflare Worker Secrets as `GOOGLE_SERVICE_ACCOUNT_JSON`; never commit or share that key.
+
 ## Secure checkout backend
 
 The callable `createCheckoutOrder` in `functions/index.js` creates orders through a Firestore transaction. It re-reads approved products, validates current prices and stock, checks seller approval and coupon eligibility, reserves each UTR using a private transaction lock, decrements stock and creates the order in the same transaction.
@@ -27,7 +35,7 @@ The callable `cancelOrderAndRestoreStock` cancels eligible orders, restores thei
 
 The storefront intentionally does not create order documents directly. The Firestore client rule for order creation is denied; the trusted Firebase Admin SDK function creates the order. Do not re-enable direct client order creation or allow customers to update product stock.
 
-### Deploy the callable function
+### Optional legacy Cloud Functions deployment (Blaze only)
 
 This repository is configured for Firebase project `bharatmart-26a2f`. From the repository root, in a local terminal with Node.js 22 and Firebase CLI installed:
 
@@ -37,7 +45,7 @@ firebase login
 firebase deploy --only functions --project bharatmart-26a2f
 ```
 
-The function is deployed in `asia-south1`. The Firebase Cloud Functions deployment requires the project to use the Blaze billing plan. Configure budget alerts before enabling production traffic.
+The function is deployed in `asia-south1`. This is an alternative for projects that have already enabled Blaze billing. Spark-plan projects should use the Cloudflare Worker path above instead. Configure budget alerts before enabling production traffic.
 
 ### Firestore rules
 

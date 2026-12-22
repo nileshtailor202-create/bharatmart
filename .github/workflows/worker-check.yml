@@ -1,0 +1,36 @@
+name: BharatMart Worker Checks
+
+on:
+  push:
+    branches: [main, spark-compatible-backend]
+    paths:
+      - "cloudflare-worker/**"
+      - "index.html"
+      - "admin-dashboard.html"
+      - "seller-dashboard.html"
+      - "delivery-dashboard.html"
+  pull_request:
+    paths:
+      - "cloudflare-worker/**"
+      - "index.html"
+      - "admin-dashboard.html"
+      - "seller-dashboard.html"
+      - "delivery-dashboard.html"
+
+jobs:
+  syntax-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Worker tooling
+        working-directory: cloudflare-worker
+        run: npm install
+      - name: Check JavaScript syntax
+        working-directory: cloudflare-worker
+        run: npm run check
+      - name: Build Worker bundle without deploying
+        working-directory: cloudflare-worker
+        run: npx wrangler deploy --dry-run --outdir ./.wrangler-check

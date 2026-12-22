@@ -1,0 +1,11 @@
+name = "bharatmart-spark-api"
+main = "src/index.js"
+compatibility_date = "2026-12-22"
+workers_dev = true
+
+[vars]
+FIREBASE_PROJECT_ID = "bharatmart-26a2f"
+ALLOWED_ORIGINS = "https://nileshtailor202-create.github.io"
+
+[observability]
+enabled = true
