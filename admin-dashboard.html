@@ -42,6 +42,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <button data-tab="orders">▤ Orders<small>Fulfilment control</small></button>
 <button data-tab="analytics">▥ Analytics<small>Sales & export</small></button>
 <button data-tab="coupons">🎟 Coupons & Offers<small>Discount campaigns</small></button>
+<button data-tab="banners">🖼 Home Banners<small>Hero promotions</small></button>
 <button data-tab="modules">⚙ Advanced modules<small>Integrations & setup</small></button>
 <button data-tab="support">🎧 Support & Returns<small>Customer requests</small></button>
 <button data-tab="dispatch">🚚 Delivery<small>Partners & dispatch</small></button><button data-tab="inventory">📦 Inventory<small>Stock control</small></button><button data-tab="reviews">⭐ Reviews<small>Ratings & moderation</small></button><button data-tab="customers">👥 Customers<small>Order-based directory</small></button><button id="logout" type="button" class="bm-nav-logout">↪ Logout<small>Secure exit</small></button></nav></aside>
@@ -120,6 +121,23 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Discount</th><th>Minimum Order</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminCouponRows"><tr><td colspan="6" class="empty">Coupons लोड हो रहे हैं…</td></tr></tbody></table></div>
  <p class="muted">ध्यान दें: यह basic coupon flow है। सुरक्षित usage limits और server-side discount validation के लिए Cloud Functions / trusted backend अभी आवश्यक है।</p>
 </section>
+<section id="banners" class="section">
+ <div class="pagehead"><div><h1>Homepage Banners</h1><p>Home page का hero promotion और category link manage करें।</p></div><button class="btn secondary" id="bannerRefresh">↻ Refresh</button></div>
+ <div class="panel"><h3 id="bannerFormTitle">नया Home Banner</h3><form id="bannerForm" class="form-grid">
+  <input id="bannerId" type="hidden">
+  <div class="field"><label>Banner Title</label><input id="bannerTitle" maxlength="80" required placeholder="आज की शानदार Deal"></div>
+  <div class="field"><label>Button Text</label><input id="bannerButtonText" maxlength="30" value="अभी खरीदारी करें →" required></div>
+  <div class="field span2"><label>Subtitle / Description</label><input id="bannerSubtitle" maxlength="150" required placeholder="मोबाइल, फैशन और बहुत कुछ"></div>
+  <div class="field"><label>Image HTTPS URL (optional)</label><input id="bannerImage" type="url" placeholder="https://..."></div>
+  <div class="field"><label>Emoji fallback</label><input id="bannerEmoji" maxlength="8" value="🛍️📦"></div>
+  <div class="field"><label>Button Category</label><select id="bannerCategory"><option value="">All Categories</option><option>मोबाइल</option><option>इलेक्ट्रॉनिक्स</option><option>फैशन</option><option>घर और किचन</option><option>ब्यूटी</option><option>Grocery</option><option>खिलौने</option><option>अन्य</option></select></div>
+  <div class="field"><label>Sort Order (छोटा नंबर पहले)</label><input id="bannerSort" type="number" min="0" max="999" value="1"></div>
+  <div class="field"><label><input id="bannerActive" type="checkbox" checked> Active दिखाएँ</label></div>
+  <div class="span2" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="bannerSaveBtn">Banner Save करें</button><button class="btn secondary" type="button" id="bannerCancelEdit">Clear Form</button></div>
+ </form></div>
+ <div class="toolbar"><input id="bannerSearch" placeholder="Banner title खोजें…"><select id="bannerFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
+ <div class="table-wrap"><table><thead><tr><th>Banner</th><th>Category</th><th>Order</th><th>Status</th><th>Action</th></tr></thead><tbody id="bannerRows"><tr><td colspan="5" class="empty">Banner लोड हो रहे हैं…</td></tr></tbody></table></div>
+</section>
 <section id="modules" class="section">
 <div class="pagehead"><div><h1>Advanced Modules</h1><p>इन सुविधाओं के लिए सुरक्षित data model, rules और provider setup जोड़ा जाना बाकी है।</p></div></div>
 <div class="module-grid">
@@ -166,7 +184,7 @@ const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomai
 const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
 const ADMIN_EMAIL="nileshtailor202@gmail.com";
 function isAdminUser(user){return !!user&&(user.uid===ADMIN_UID||String(user.email||"").trim().toLowerCase()===ADMIN_EMAIL);}
-let auth,db,products=[],sellers=[],orders=[],supportTickets=[],returnRequests=[],reviews=[],coupons=[],supportRulesReady=true;
+let auth,db,products=[],sellers=[],orders=[],supportTickets=[],returnRequests=[],reviews=[],coupons=[],banners=[],supportRulesReady=true;
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN"), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display="none",2800)}
 function finishAuthBoot(){const b=$("authBoot");if(b&&!b.classList.contains("is-done")){b.classList.add("is-done");setTimeout(()=>b.remove(),360)}}
@@ -191,20 +209,22 @@ async function gate(user){
 async function safeGet(collection,query){try{return await query.get()}catch(e){console.warn(collection,e);return null}}
 async function loadAll(){
  $("pendingSummary").textContent="डेटा लोड हो रहा है…";
- const [p,s,o,t,r,v,c]=await Promise.all([
+ const [p,s,o,t,r,v,c,b]=await Promise.all([
   safeGet("products",db.collection("products")),
   safeGet("sellers",db.collection("sellers")),
   safeGet("orders",db.collection("orders").orderBy("createdAt","desc").limit(300)),
   safeGet("supportTickets",db.collection("supportTickets").orderBy("createdAt","desc").limit(250)),
   safeGet("returnRequests",db.collection("returnRequests").orderBy("createdAt","desc").limit(250)),
   safeGet("reviews",db.collection("reviews").limit(300)),
-  safeGet("coupons",db.collection("coupons"))
+  safeGet("coupons",db.collection("coupons")),
+  safeGet("homepageBanners",db.collection("homepageBanners"))
  ]);
  products=p?p.docs.map(d=>({id:d.id,...d.data()})):[];sellers=s?s.docs.map(d=>({id:d.id,...d.data()})):[];orders=o?o.docs.map(d=>({id:d.id,...d.data()})):[];
- supportTickets=t?t.docs.map(d=>({id:d.id,...d.data()})):[];returnRequests=r?r.docs.map(d=>({id:d.id,...d.data()})):[];reviews=v?v.docs.map(d=>({id:d.id,...d.data()})):[];coupons=c?c.docs.map(d=>({id:d.id,...d.data()})):[];supportRulesReady=!!t&&!!r;
+ supportTickets=t?t.docs.map(d=>({id:d.id,...d.data()})):[];returnRequests=r?r.docs.map(d=>({id:d.id,...d.data()})):[];reviews=v?v.docs.map(d=>({id:d.id,...d.data()})):[];coupons=c?c.docs.map(d=>({id:d.id,...d.data()})):[];banners=b?b.docs.map(d=>({id:d.id,...d.data()})):[];supportRulesReady=!!t&&!!r;
  renderAll();
 }
 function renderAll(){
+ renderBanners();
  $("statProducts").textContent=products.length;$("statSellers").textContent=sellers.filter(x=>x.status==="approved").length;$("statOrders").textContent=orders.length;
  const total=orders.reduce((n,x)=>n+(x.status==="रद्द"?0:Number(x.total||0)),0);$("statRevenue").textContent=money(total);
  $("pendingSummary").innerHTML='<p>Seller approvals: <b>'+sellers.filter(x=>x.status==="pending").length+'</b></p><p>Product approvals: <b>'+products.filter(x=>x.status==="pending").length+'</b></p><p>New orders: <b>'+orders.filter(x=>x.status==="नया").length+'</b></p>';
@@ -212,6 +232,33 @@ function renderAll(){
  renderBars();renderProducts();renderSellers();renderOrders();renderPayments();renderSupport();renderAdminReviews();renderAdminCoupons();
 }
 function renderBars(){const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);days.push(d)}const counts=days.map(d=>orders.filter(o=>{const t=o.createdAt?.toDate?.();return t&&t.toDateString()===d.toDateString()}).length);const max=Math.max(1,...counts);$("orderBars").innerHTML=counts.map((n,i)=>'<div class="bar" style="height:'+Math.max(5,n/max*100)+'%"><span>'+days[i].toLocaleDateString("en-IN",{weekday:"short"})+'</span></div>').join("")}
+function clearBannerForm(){const f=$("bannerForm");f?.reset();$("bannerId").value="";$("bannerActive").checked=true;$("bannerSort").value="1";$("bannerEmoji").value="🛍️📦";$("bannerButtonText").value="अभी खरीदारी करें →";$("bannerFormTitle").textContent="नया Home Banner";$("bannerSaveBtn").textContent="Banner Save करें";}
+function renderBanners(){
+ const root=$("bannerRows");if(!root)return;
+ const q=($("bannerSearch")?.value||"").toLowerCase(),f=$("bannerFilter")?.value||"all";
+ const list=banners.filter(x=>(f==="all"||(f==="active"&&x.active)||(f==="inactive"&&!x.active))&&(!q||String(x.title||"").toLowerCase().includes(q))).sort((x,y)=>Number(x.sortOrder||0)-Number(y.sortOrder||0));
+ root.innerHTML=list.map(x=>'<tr><td><b>'+esc(x.title||"Banner")+'</b><br><small>'+esc(x.subtitle||"")+'</small></td><td>'+esc(x.category||"All")+'</td><td>'+Number(x.sortOrder||0)+'</td><td>'+statusPill(x.active?"approved":"inactive")+'</td><td><div class="actions"><button class="btn secondary" data-banner-edit="'+esc(x.id)+'">Edit</button><button class="btn danger" data-banner-delete="'+esc(x.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="5" class="empty">कोई Banner नहीं मिला।</td></tr>';
+}
+$("bannerForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const id=$("bannerId").value.trim(),title=$("bannerTitle").value.trim(),subtitle=$("bannerSubtitle").value.trim(),image=$("bannerImage").value.trim(),category=$("bannerCategory").value;
+ if(!title||!subtitle)return toast("Banner Title और Description भरें।");
+ let imageUrl="";if(image){try{const u=new URL(image);if(u.protocol!=="https:")throw new Error();imageUrl=u.href}catch{return toast("Image URL HTTPS होना चाहिए。")}}
+ const sortOrder=Math.max(0,Math.min(999,Number($("bannerSort").value)||0));
+ const data={title,subtitle,imageUrl,emoji:$("bannerEmoji").value.trim()||"🛍️",buttonText:$("bannerButtonText").value.trim()||"अभी खरीदारी करें →",category,sortOrder,active:$("bannerActive").checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+ const btn=$("bannerSaveBtn");btn.disabled=true;
+ try{if(id){await db.collection("homepageBanners").doc(id).update(data)}else{await db.collection("homepageBanners").add({...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}toast("Homepage Banner सेव हो गया");clearBannerForm();await loadAll()}
+ catch(err){toast("Banner सेव नहीं हुआ: "+err.message)}
+ finally{btn.disabled=false}
+});
+$("bannerCancelEdit")?.addEventListener("click",clearBannerForm);
+$("bannerRefresh")?.addEventListener("click",loadAll);
+$("bannerSearch")?.addEventListener("input",renderBanners);
+$("bannerFilter")?.addEventListener("change",renderBanners);
+document.addEventListener("click",async e=>{
+ const edit=e.target.closest("[data-banner-edit]"),del=e.target.closest("[data-banner-delete]");
+ if(edit){const item=banners.find(x=>x.id===edit.dataset.bannerEdit);if(!item)return; $("bannerId").value=item.id;$("bannerTitle").value=item.title||"";$("bannerSubtitle").value=item.subtitle||"";$("bannerImage").value=item.imageUrl||"";$("bannerEmoji").value=item.emoji||"🛍️";$("bannerButtonText").value=item.buttonText||"अभी खरीदारी करें →";$("bannerCategory").value=item.category||"";$("bannerSort").value=Number(item.sortOrder||0);$("bannerActive").checked=item.active===true;$("bannerFormTitle").textContent="Banner Edit करें";$("bannerSaveBtn").textContent="Changes Save करें";activeTab("banners");window.scrollTo({top:0,behavior:"smooth"})}
+ if(del){if(!confirm("यह Homepage Banner स्थायी रूप से हटाएँ?"))return;del.disabled=true;try{await db.collection("homepageBanners").doc(del.dataset.bannerDelete).delete();toast("Banner हट गया");await loadAll()}catch(err){toast("Banner नहीं हटा: "+err.message);del.disabled=false}}
+});
 function renderProducts(){const q=$("productSearch").value.toLowerCase(),f=$("productFilter").value;const rows=products.filter(p=>(f==="all"||p.status===f)&&(!q||(p.name+" "+p.category).toLowerCase().includes(q)));$("productRows").innerHTML=rows.map(p=>'<tr><td><b>'+esc(p.name||"Product")+'</b><br><span class="muted">#'+esc(p.id.slice(0,8))+'</span></td><td>'+esc(p.category||"—")+'</td><td>'+money(p.price)+'</td><td>'+Number(p.stock||0)+'</td><td>'+statusPill(p.status)+'</td><td><div class="actions">'+(p.status!=="approved"?'<button class="btn" data-approve-product="'+esc(p.id)+'">Approve</button>':'')+(p.status!=="rejected"?'<button class="btn secondary" data-reject-product="'+esc(p.id)+'">Reject</button>':'')+'<button class="btn danger" data-delete-product="'+esc(p.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="6" class="empty">कोई Product नहीं मिला।</td></tr>'}
 function renderSellers(){const q=$("sellerSearch").value.toLowerCase(),f=$("sellerFilter").value;const rows=sellers.filter(s=>(f==="all"||s.status===f)&&(!q||((s.name||s.shopName||"")+" "+(s.email||"")).toLowerCase().includes(q)));$("sellerRows").innerHTML=rows.map(s=>'<tr><td><b>'+esc(s.name||s.shopName||"Seller")+'</b><br><span class="muted">#'+esc(s.id.slice(0,8))+'</span></td><td>'+esc(s.email||"—")+'</td><td>'+esc(s.phone||"—")+' / '+esc(s.city||"—")+'</td><td>'+statusPill(s.status)+'</td><td><div class="actions">'+(s.status!=="approved"?'<button class="btn" data-approve-seller="'+esc(s.id)+'">Approve</button>':'')+(s.status!=="rejected"?'<button class="btn secondary" data-reject-seller="'+esc(s.id)+'">Reject</button>':'')+'</div></td></tr>').join("")||'<tr><td colspan="5" class="empty">कोई Seller नहीं मिला।</td></tr>'}
 function renderOrders(){
