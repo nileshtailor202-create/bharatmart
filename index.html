@@ -915,6 +915,7 @@ function bmRenderCouponBox(){
    if(snap.empty)throw new Error("यह कूपन उपलब्ध या सक्रिय नहीं है।");
    const c=snap.docs[0].data(),sub=bmCheckoutSubtotal();
    if(c.expiresAt?.toDate&&c.expiresAt.toDate().getTime()<Date.now())throw new Error("इस कूपन की अवधि समाप्त हो गई है।");
+   const usageLimit=Number(c.usageLimit||0),usedCount=Number(c.usedCount||0);if(usageLimit>0&&usedCount>=usageLimit)throw new Error("इस कूपन की उपयोग सीमा पूरी हो गई है।");
    if(sub<Number(c.minOrder||0))throw new Error("इस कूपन के लिए न्यूनतम ऑर्डर "+money(c.minOrder)+" होना चाहिए।");
    const raw=c.discountType==="percent"?sub*Number(c.discountValue||0)/100:Number(c.discountValue||0);
    bmCouponDiscount=Math.min(sub,Math.max(0,Math.round(raw)));bmActiveCoupon={code:c.code||code};
