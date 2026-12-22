@@ -438,6 +438,7 @@ const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let auth=null,db=null,functionsApi=null,currentUser=null,fbReady=false,products=[],mode="shop",category="",search="",cart=JSON.parse(localStorage.getItem("bm_cart")||"[]"),wishlist=JSON.parse(localStorage.getItem("bm_wishlist")||"[]"),orders=[];
+let activeHomepageBanner=null;
 const cats=[["सभी","✨"],["मोबाइल","📱"],["इलेक्ट्रॉनिक्स","🎧"],["फैशन","👕"],["घर और किचन","🏠"],["ब्यूटी","🧴"],["Grocery","🥦"],["खिलौने","🧸"],["अन्य","🎁"]];
 const demo=[
 {id:"demo1",name:"Android स्मार्टफोन",category:"मोबाइल",price:8999,oldPrice:10999,emoji:"📱",status:"approved",demo:true},
@@ -464,6 +465,22 @@ requestAnimationFrame(updateNavIndicator);
 function setMode(m){mode=m;document.querySelectorAll(".switch").forEach(b=>b.classList.toggle("active",b.dataset.mode===m));$("heroTitle").textContent=m==="grocery"?"रोज़मर्रा का सामान, घर बैठे!":"हर खरीदारी में बचत!";$("heroText").textContent=m==="grocery"?"फल, सब्ज़ियाँ और ज़रूरी ग्रोसरी एक जगह।":"मोबाइल, फैशन, इलेक्ट्रॉनिक्स और घर का सामान — सब एक जगह।";$("heroArt").textContent=m==="grocery"?"🥦🍎":"🛍️📦";$("recommendTitle").textContent=m==="grocery"?"आपकी ग्रोसरी के सुझाव":"आपके लिए सुझाव";category=m==="grocery"?"Grocery":"";renderAll()}
 document.querySelectorAll(".switch").forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
 function safeImageUrl(value){try{const u=new URL(String(value||""),location.href);return u.protocol==="https:"?u.href:""}catch(e){return ""}}
+async function loadHomepageBanners(){
+ if(!db)return;
+ try{
+  const snap=await db.collection("homepageBanners").where("active","==",true).get();
+  const list=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>Number(a.sortOrder||0)-Number(b.sortOrder||0));
+  if(!list.length)return;
+  activeHomepageBanner=list[0];
+  const hero=document.querySelector(".hero");
+  $("heroTitle").textContent=activeHomepageBanner.title||"हर खरीदारी में बचत!";
+  $("heroText").textContent=activeHomepageBanner.subtitle||"मोबाइल, फैशन, इलेक्ट्रॉनिक्स और घर का सामान — सब एक जगह।";
+  $("heroArt").textContent=activeHomepageBanner.emoji||"🛍️📦";
+  $("heroShop").textContent=activeHomepageBanner.buttonText||"अभी खरीदारी करें →";
+  const image=safeImageUrl(activeHomepageBanner.imageUrl||"");
+  if(hero)hero.style.backgroundImage=image?'linear-gradient(90deg,rgba(9,43,98,.92),rgba(23,105,232,.72)),url("'+image.replace(/"/g,"%22")+'")':"";
+ }catch(err){console.info("Homepage banners unavailable",err)}
+}
 function productVisual(p){const src=safeImageUrl(p.imageUrl);if(!src)return '<span class="fallback-emoji">'+esc(p.emoji||"🎁")+'</span>';return '<img src="'+esc(src)+'" alt="'+esc(p.name||"प्रोडक्ट")+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="fallback-emoji" style="display:none">'+esc(p.emoji||"🎁")+'</span>'}
 function card(p){const wished=wishlist.includes(p.id),discount=p.oldPrice>p.price?Math.round((p.oldPrice-p.price)*100/p.oldPrice):0;return '<article class="card" data-detail="'+esc(p.id)+'" role="button" tabindex="0"><div class="productpic">'+productVisual(p)+(discount?'<span class="badge">'+discount+'% OFF</span>':'')+'<button class="heart" data-wish="'+esc(p.id)+'" aria-label="विशलिस्ट">'+(wished?"♥":"♡")+'</button></div><div class="cardbody"><div class="pname" data-detail="'+esc(p.id)+'" style="cursor:pointer">'+esc(p.name)+'</div>'+(Number(p.rating)>0?'<div class="rating">★ '+Number(p.rating).toFixed(1)+' · रेटिंग</div>':'')+'<div><span class="price">'+money(p.price)+'</span>'+(p.oldPrice>p.price?'<span class="oldprice">'+money(p.oldPrice)+'</span>':'')+'</div><div class="discount">'+(p.demo?"डेमो प्रोडक्ट":"BharatMart पर उपलब्ध")+'</div><div class="cardactions"><button data-add="'+esc(p.id)+'">कार्ट में डालें</button><button data-buy="'+esc(p.id)+'">खरीदें</button></div></div></article>'}
 function availableProducts(){let list=products.filter(p=>p.status==="approved"||p.demo);if(mode==="grocery")list=list.filter(p=>String(p.category).toLowerCase().includes("grocery")||/grocery|किराना|सब्ज़|फल/.test(String(p.category)+" "+p.name));if(category)list=list.filter(p=>p.category===category);if(search)list=list.filter(p=>(p.name+" "+p.category).toLowerCase().includes(search.toLowerCase()));return list}
@@ -744,7 +761,7 @@ async function showOrders(){
  }catch(e){el.innerHTML='<div class="empty">ऑर्डर लोड नहीं हुए: '+esc(e.message)+'</div>'}
 }
 document.addEventListener("click",async e=>{const btn=e.target.closest("[data-cancel-order]");if(!btn)return;if(!currentUser)return toast("पहले लॉगिन करें");if(!confirm("क्या आप यह ऑर्डर रद्द करना चाहते हैं?"))return;btn.disabled=true;try{await db.collection("orders").doc(btn.dataset.cancelOrder).update({status:"रद्द"});toast("ऑर्डर रद्द कर दिया गया");await showOrders()}catch(err){btn.disabled=false;toast("ऑर्डर रद्द नहीं हुआ: "+err.message)}});
-$("headWish").onclick=()=>showView("wishlistView");$("heroShop").onclick=()=>{showView("categoriesView");category="";renderAll()};$("seeAll").onclick=()=>{showView("categoriesView");category="";renderAll()};
+$("headWish").onclick=()=>showView("wishlistView");$("heroShop").onclick=()=>{if(activeHomepageBanner?.category){category=activeHomepageBanner.category;search="";mode="shop";renderAll();renderCategoryPage();showView("categoryDetailView")}else{showView("categoriesView");category="";renderAll()}};$("seeAll").onclick=()=>{showView("categoriesView");category="";renderAll()};
 $("searchForm").onsubmit=e=>{e.preventDefault();search=$("searchInput").value.trim();category="";renderAll();renderCategoryPage();showView("categoryDetailView")};$("searchInput").addEventListener("input",()=>{search=$("searchInput").value.trim();renderAll()});
 $("shareBtn").onclick=async()=>{let url=location.href;try{if(navigator.share)await navigator.share({title:"BharatMart",text:"BharatMart पर शॉपिंग करें",url});else{await navigator.clipboard.writeText(url);toast("लिंक कॉपी हो गया")}}catch(e){}};
 $("copyBtn").onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$("inviteStatus").textContent="लिंक कॉपी हो गया! दोस्तों को भेजें।"}catch(e){$("inviteStatus").textContent=location.href}};
@@ -762,7 +779,7 @@ document.addEventListener("click",async e=>{let d=e.target.closest("[data-delete
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-save-tracking]");if(!b)return;if(!isAdmin())return toast("Admin अनुमति नहीं");const id=b.dataset.saveTracking,input=document.querySelector('[data-tracking-input="'+id+'"]'),trackingId=(input?.value||"").trim();if(!trackingId)return toast("कूरियर ट्रैकिंग नंबर भरें");b.disabled=true;try{await db.collection("orders").doc(id).update({trackingId});toast("ट्रैकिंग नंबर सेव हो गया");await renderAdminOrders()}catch(err){b.disabled=false;toast("ट्रैकिंग सेव नहीं हुई: "+err.message)}});
 document.addEventListener("change",async e=>{let s=e.target.closest("[data-order]");if(!s)return;if(!isAdmin())return toast("Admin अनुमति नहीं");s.disabled=true;try{await db.collection("orders").doc(s.dataset.order).update({status:s.value});toast("ऑर्डर स्टेटस अपडेट हुआ");await renderAdminOrders()}catch(err){toast("अपडेट नहीं हुआ: "+err.message);s.disabled=false}});
 function loadProducts(){let query=isAdmin()?db.collection("products"):db.collection("products").where("status","==","approved");return query.get().then(s=>{let cloud=s.docs.map(d=>({id:d.id,...d.data()}));products=cloud.length?cloud:demo;renderAll();if(category)renderCategoryPage();renderWishlistPage();renderCartPage();renderRecentProducts();if(isAdmin())renderAdminProducts();if(!cloud.length)console.info("Firebase में अभी कोई प्रोडक्ट नहीं है; डेमो सूची दिखाई जा रही है।")}).catch(e=>{console.warn(e);products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("डेमो प्रोडक्ट दिख रहे हैं; Firebase उत्पाद लोड नहीं हुए")})}
-try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();functionsApi=typeof firebase.functions==="function"?firebase.app().functions("asia-south1"):null;fbReady=true;auth.onAuthStateChanged(async u=>{currentUser=u;renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
+try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();functionsApi=typeof firebase.functions==="function"?firebase.app().functions("asia-south1"):null;fbReady=true;loadHomepageBanners();auth.onAuthStateChanged(async u=>{currentUser=u;renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
 updateCounts();renderAll();renderCartPage();renderWishlistPage();
 // SEO category deep links: open the matching live category inside the storefront.
 const categorySlugs={mobile:"मोबाइल",electronics:"इलेक्ट्रॉनिक्स",fashion:"फैशन","home-kitchen":"घर और किचन",beauty:"ब्यूटी",grocery:"Grocery",toys:"खिलौने"};
