@@ -131,6 +131,10 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
         : coupon.discountType === "fixed" ? discountValue : NaN;
       if (!Number.isFinite(rawDiscount)) fail("failed-precondition", "Coupon type सही नहीं है।");
       couponDiscount = Math.min(subtotal, Math.max(0, Math.round(rawDiscount)));
+      const usageLimit = Number(coupon.usageLimit || 0);
+      const usedCount = Number(coupon.usedCount || 0);
+      if (!Number.isSafeInteger(usageLimit) || usageLimit < 0 || !Number.isSafeInteger(usedCount) || usedCount < 0) fail("failed-precondition", "Coupon usage record सही नहीं है।");
+      if (usageLimit > 0 && usedCount >= usageLimit) fail("resource-exhausted", "इस Coupon की उपयोग सीमा पूरी हो गई है।");
     }
 
     const total = subtotal - couponDiscount;
@@ -185,6 +189,7 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
       });
     }
     if (utrClaimRef) tx.create(utrClaimRef, { orderId: orderRef.id, userId: uid, createdAt: FieldValue.serverTimestamp() });
+    if (couponSnap) tx.update(couponSnap.ref, { usedCount: Number(couponSnap.data().usedCount || 0) + 1, updatedAt: FieldValue.serverTimestamp() });
     tx.create(orderRef, order);
     return { orderId: orderRef.id, total, subtotal, couponDiscount, reused: false };
   });
