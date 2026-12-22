@@ -13,7 +13,7 @@ BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript, Fireb
 
 ## Admin, seller and delivery features
 
-- Admin product and seller approvals, inventory controls, order status management and courier tracking ID
+- Admin product and seller approvals, inventory controls, order status management, courier tracking ID and homepage banner management
 - Admin New Payments queue for manual UTR review
 - Support tickets, return requests and refund record management
 - Seller product listings, stock management and order fulfilment status
