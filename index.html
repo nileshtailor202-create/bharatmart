@@ -871,6 +871,7 @@ function bmCheckoutSummary(){const labels=bmCheckoutItems.map(x=>String(x.name||
 function bmSetCheckoutMode(active){document.body.classList.toggle("bm-checkout-active",!!active)}
 function bmReadSavedDelivery(){let d={};try{d=JSON.parse(localStorage.getItem("bm_checkout")||"{}")||{}}catch(e){}if(!d.address){try{const a=JSON.parse(localStorage.getItem("bm_addresses")||"[]");if(a.length)d=a[a.length-1]}catch(e){}}return d}
 function bmBeginCheckout(items,fromCart,returnView){
+ bmCheckoutRequestId=null;
  if(!currentUser){showAuth("खरीदारी जारी रखने के लिए लॉगिन करें",function(){if(!currentUser&&auth?.currentUser)currentUser=auth.currentUser;bmBeginCheckout(items,fromCart,returnView)});return}
  if(!Array.isArray(items)||!items.length)return toast("पहले प्रोडक्ट चुनें");
  if(items.some(x=>String(x.id).startsWith("demo")))return toast("डेमो प्रोडक्ट का असली ऑर्डर नहीं हो सकता। Admin द्वारा जोड़ा गया प्रोडक्ट चुनें।");
@@ -926,8 +927,8 @@ async function submitBmCheckoutOrder(){
  if(method!=="COD"&&!/^[A-Za-z0-9]{8,40}$/.test(utr)){toast("भुगतान के बाद सही UTR / Transaction ID भरें");$("bmCheckoutUtr")?.focus();return}
  if(!bmCheckoutItems.length||bmCheckoutItems.some(x=>String(x.id).startsWith("demo")))return toast("असली ऑर्डर के लिए Admin द्वारा जोड़ा गया प्रोडक्ट चुनें");
  const total=bmCheckoutTotal();if(!total||total<=0)return toast("ऑर्डर की कुल राशि सही नहीं है");
- // Re-read authoritative product documents immediately before checkout. This is a
- // preflight check only; atomic stock reservation requires a trusted backend.
+ // Extra customer-friendly preflight. The callable backend repeats every critical
+ // check and atomically reserves stock while creating the order.
  button.disabled=true;button.textContent="Stock जाँच रहे हैं…";
  try{
   const verifiedItems=[];
