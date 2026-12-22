@@ -136,7 +136,7 @@ service cloud.firestore {
 
       // Direct client cancellation is denied; the trusted callable restores stock atomically.
       allow update: if (isAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'trackingId', 'paymentStatus', 'paymentVerifiedAt', 'paymentVerifiedBy', 'paymentRejectedAt', 'paymentRejectedBy', 'deliveryAgentId', 'deliveryAgentName', 'deliveryAssignedAt'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'trackingId', 'paymentStatus', 'paymentVerifiedAt', 'paymentVerifiedBy', 'paymentRejectedAt', 'paymentRejectedBy', 'deliveryAgentId', 'deliveryAgentName', 'deliveryAssignedAt', 'items', 'sellerIds', 'sellerStatuses'])
           && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])) || request.resource.data.status in ['नया', 'प्रोसेसिंग', 'भेज दिया', 'डिलीवर', 'डिलीवरी असफल'])
           && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus'])) || request.resource.data.paymentStatus in ['COD - Due', 'COD - Cancelled', 'Verification Pending', 'Cancelled', 'Verified', 'Rejected'])
           && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus']) && request.resource.data.paymentStatus == 'Verified') || resource.data.status != 'रद्द'))
