@@ -1,4 +1,5 @@
 "use strict";
+const { createHash } = require("node:crypto");
 const { onCall, HttpsError } = require("firebase-functions/v2/https");
 const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, FieldValue } = require("firebase-admin/firestore");
@@ -63,6 +64,7 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
   const couponCode = typeof request.data?.couponCode === "string" ? request.data.couponCode.trim().toUpperCase().slice(0, 32) : "";
   const orderRef = db.collection("orders").doc(requestId);
   const productRefs = [...quantities.keys()].map(id => db.collection("products").doc(id));
+  const utrClaimRef = paymentMethod === "COD" ? null : db.collection("paymentUtrClaims").doc(createHash("sha256").update(utrId).digest("hex"));
 
   const result = await db.runTransaction(async (tx) => {
     const existingOrder = await tx.get(orderRef);
@@ -136,9 +138,9 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
       fail("failed-precondition", "Cart या coupon की कीमत बदल गई है। Checkout refresh करके दोबारा कोशिश करें।");
     }
 
-    if (paymentMethod !== "COD") {
-      const duplicateUtr = await tx.get(db.collection("orders").where("utrId", "==", utrId).limit(1));
-      if (!duplicateUtr.empty) fail("already-exists", "यह UTR पहले किसी order में इस्तेमाल हो चुका है।");
+    if (utrClaimRef) {
+      const utrClaim = await tx.get(utrClaimRef);
+      if (utrClaim.exists) fail("already-exists", "यह UTR पहले किसी order में इस्तेमाल हो चुका है।");
     }
 
     const items = productData.map(({ id, product, quantity, price, sellerId }) => ({
@@ -182,6 +184,7 @@ exports.createCheckoutOrder = onCall({ region: "asia-south1", maxInstances: 10 }
         updatedAt: FieldValue.serverTimestamp()
       });
     }
+    if (utrClaimRef) tx.create(utrClaimRef, { orderId: orderRef.id, userId: uid, createdAt: FieldValue.serverTimestamp() });
     tx.create(orderRef, order);
     return { orderId: orderRef.id, total, subtotal, couponDiscount, reused: false };
   });
