@@ -263,8 +263,17 @@ exports.cancelOrderAndRestoreStock = onCall({ region: "asia-south1", maxInstance
       restockedItems++;
     }
 
+    const cancellationPaymentStatus = order.paymentStatus === "Verified"
+      ? "Verified"
+      : order.paymentMethod === "COD"
+        ? "COD - Cancelled"
+        : ["UPI", "QR"].includes(order.paymentMethod)
+          ? "Cancelled"
+          : order.paymentStatus;
+
     tx.update(orderRef, {
       status: "रद्द",
+      ...(cancellationPaymentStatus ? { paymentStatus: cancellationPaymentStatus } : {}),
       cancellationReason: reason || (isAdmin ? "Admin द्वारा रद्द" : "ग्राहक द्वारा रद्द"),
       cancelledBy: isAdmin ? "admin" : "customer",
       cancelledAt: FieldValue.serverTimestamp(),
