@@ -264,6 +264,40 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    match /homepageBanners/{bannerId} {
+      function validBanner(data) {
+        return data.keys().hasOnly(['title', 'subtitle', 'imageUrl', 'emoji', 'buttonText', 'category', 'sortOrder', 'active', 'createdAt', 'updatedAt'])
+          && data.keys().hasAll(['title', 'subtitle', 'imageUrl', 'emoji', 'buttonText', 'category', 'sortOrder', 'active', 'createdAt', 'updatedAt'])
+          && data.title is string
+          && data.title.size() > 0
+          && data.title.size() <= 80
+          && data.subtitle is string
+          && data.subtitle.size() > 0
+          && data.subtitle.size() <= 150
+          && data.imageUrl is string
+          && data.imageUrl.size() <= 1500
+          && (data.imageUrl == '' || data.imageUrl.matches('https://.*'))
+          && data.emoji is string
+          && data.emoji.size() <= 24
+          && data.buttonText is string
+          && data.buttonText.size() <= 30
+          && data.category is string
+          && data.category.size() <= 80
+          && data.sortOrder is int
+          && data.sortOrder >= 0
+          && data.sortOrder <= 999
+          && data.active is bool
+          && data.createdAt is timestamp
+          && data.updatedAt is timestamp;
+      }
+      allow read: if isAdmin() || resource.data.active == true;
+      allow create: if isAdmin() && validBanner(request.resource.data);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'subtitle', 'imageUrl', 'emoji', 'buttonText', 'category', 'sortOrder', 'active', 'updatedAt'])
+        && validBanner(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
     // Everything not explicitly allowed above is denied.
     match /{document=**} {
       allow read, write: if false;
