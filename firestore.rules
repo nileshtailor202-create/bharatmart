@@ -118,29 +118,9 @@ service cloud.firestore {
           && resource.data.sellerIds is list
           && resource.data.sellerIds.hasAny([request.auth.uid]));
 
-      allow create: if signedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.keys().hasAll([
-          'userId', 'customerName', 'phone', 'address', 'items', 'total',
-          'paymentMethod', 'paymentStatus', 'status', 'createdAt'
-        ])
-        && request.resource.data.customerName is string
-        && request.resource.data.phone is string
-        && request.resource.data.address is string
-        && request.resource.data.items is list
-        && request.resource.data.items.size() > 0
-        && request.resource.data.sellerIds is list
-        && request.resource.data.sellerStatuses is map
-        && request.resource.data.total is number
-        && request.resource.data.total > 0
-        && request.resource.data.paymentMethod in ['UPI', 'QR', 'COD']
-        && request.resource.data.status == 'नया'
-        && ((request.resource.data.paymentMethod == 'COD' && request.resource.data.paymentStatus == 'COD - Due')
-          || (request.resource.data.paymentMethod in ['UPI', 'QR']
-            && request.resource.data.paymentStatus == 'Verification Pending'
-            && request.resource.data.utrId is string
-            && request.resource.data.utrId.size() >= 8
-            && request.resource.data.utrId.size() <= 40));
+      // Orders are created only by the trusted createCheckoutOrder callable.
+      // Admin SDK writes bypass client Firestore rules; customers cannot forge totals or stock.
+      allow create: if false;
 
       // Admin manages orders. A customer may cancel only their own new order,
       // and may change no field other than status.
