@@ -1,43 +1,51 @@
 # BharatMart
 
-BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript and Firebase Authentication / Cloud Firestore.
+BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript, Firebase Authentication, Cloud Firestore and Firebase Cloud Functions.
 
-## Current app features
+## Customer features
 
-- Mobile-first storefront with refreshed shopping header, promotional hero, trust strip, category browsing and product cards
-- Product browsing, categories, search, price sorting, wishlist and cart
-- Optional public HTTPS product image URLs for admin and seller product submissions (emoji fallback remains available)
-- Firebase email/password login and account creation
-- Seller application and product submission for admin approval
-- Admin product, seller and order management
-- Cash on Delivery checkout
-- Installable PWA shell
+- Responsive storefront, category browsing, search, product detail pages, wishlist and cart
+- Firebase email/password authentication and account profile
+- Delivery address, UPI, QR and Cash on Delivery checkout options
+- Coupon validation against the Firestore coupon record
+- Order history, delivery tracking, cancellation of new orders, return requests and refund status history
+- UPI/QR payments remain pending until an admin checks the actual bank/UPI transaction and marks the order Verified
 
-## Firestore security rules
+## Admin, seller and delivery features
 
-The `firestore.rules` file is the security policy for the current app data model:
+- Admin product and seller approvals, inventory controls, order status management and courier tracking ID
+- Admin New Payments queue for manual UTR review
+- Support tickets, return requests and refund record management
+- Seller product listings, stock management and order fulfilment status
+- Delivery partner applications, assignment, customer calling, directions, delivery updates and failure reasons
 
-- Public visitors can read approved products.
-- Signed-in sellers can read their own seller record and products.
-- Only approved sellers can submit products, and submissions start as `pending`.
-- Only the configured admin can approve/reject products and sellers, create admin products, and manage orders.
-- Customers can create orders only for their own Firebase Auth UID and read only their own orders.
-- Unlisted collections are denied by default.
+## Secure checkout backend
 
-### Publish the rules
+The callable function in `functions/index.js` creates orders through a Firestore transaction. It re-reads approved products, validates current prices and stock, checks seller approval and coupon eligibility, checks duplicate UTR values, decrements stock and creates the order in the same transaction.
 
-1. Open the Firebase project used by the app: `bharatmart-26a2f`.
-2. Open **Firestore Database → Rules** in the Firebase Console.
-3. Copy the complete contents of `firestore.rules` into the Rules editor.
-4. Confirm that the admin UID in the rules matches `ADMIN_UID` in `index.html`.
-5. Click **Publish**.
+The storefront intentionally does not create order documents directly. The Firestore client rule for order creation is denied; the trusted Firebase Admin SDK function creates the order. Do not re-enable direct client order creation or allow customers to update product stock.
 
-Do not replace the rules with test mode or public read/write access. Test customer checkout, seller application, seller product submission, and admin approval after publishing.
+### Deploy the callable function
 
-## Important deployment notes
+This repository is configured for Firebase project `bharatmart-26a2f`. From the repository root, in a local terminal with Node.js 22 and Firebase CLI installed:
 
-- The Firebase web config in `index.html` identifies the Firebase project; it is not a service-account credential. Never put Firebase Admin SDK private keys or service-account JSON in client-side files.
-- The app currently supports Cash on Delivery only. Online payments, shipment integrations, direct device photo uploads, and production-grade order notifications need separate provider setup and testing.
-- Product photos currently use an optional publicly reachable HTTPS image URL. This is not a file-upload feature; configure Firebase Storage and its security rules before enabling direct photo uploads.
-- The app's admin identity is currently tied to the Firebase Auth UID configured as `ADMIN_UID` in `index.html` and mirrored in `firestore.rules`. Keep these values synchronized.
-- This repository uses a static PWA structure. A Firebase CLI `firebase.json` deployment configuration is not currently present.
+```bash
+npm install -g firebase-tools
+firebase login
+firebase deploy --only functions --project bharatmart-26a2f
+```
+
+The function is deployed in `asia-south1`. The Firebase Cloud Functions deployment requires the project to use the Blaze billing plan. Configure budget alerts before enabling production traffic.
+
+### Firestore rules
+
+The complete policy is in `firestore.rules`. It protects products, sellers, customers, orders, payment verification, delivery updates, support tickets and returns/refunds. Publish the complete file in **Firebase Console → Firestore Database → Rules** only after reviewing the final version. Never replace rules with test mode or public read/write access.
+
+## Important limitations
+
+- UPI ID and QR are payment instructions, not a payment gateway. Admin must verify the actual bank/UPI transaction before marking an online order Verified.
+- Refund status and Transaction ID are records only. The actual money transfer must be completed in the bank/UPI app by the admin.
+- No courier provider API, automatic shipping labels, automatic bank verification, direct photo upload, or automated SMS/email/push provider has been connected.
+- Product images use public HTTPS image URLs with an emoji fallback. Direct device photo uploads need Firebase Storage and separate Storage Rules.
+- The admin account is tied to the Firebase Auth UID configured as `ADMIN_UID` in `index.html` and mirrored in `firestore.rules`. Keep both values synchronized.
+- Never place Firebase Admin service-account credentials in this public repository or in client-side files.
