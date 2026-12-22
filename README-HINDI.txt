@@ -1,84 +1,52 @@
-BHARATMART STARTER PROJECT — SETUP GUIDE (Hindi)
+BHARATMART — वर्तमान प्रोजेक्ट गाइड (Hindi)
 
-Is ZIP mein ye files hain:
-1. index.html — website ka structure
-2. style.css — responsive design
-3. app.js — search, category filters, cart, login, seller submission, pending approval UI
-4. firebase-config.js — Firebase web configuration
-5. firestore.rules — starter Firestore security rules
+यह repository BharatMart की responsive shopping website / PWA है।
 
-ZAROORI: Ye BharatMart ka starter project hai, Flipkart ka exact clone nahi. Ismein sample/demo products dikhte hain. Live orders, payments, shipping, returns, product images upload, OTP, coupons aur full order tracking ke liye alag secure backend/integrations chahiye.
+मुख्य फाइलें:
+- index.html — Customer storefront, product browsing, cart, checkout और order history
+- admin-dashboard.html — Advanced Admin Panel और New Payments
+- seller-dashboard.html — Seller Panel
+- delivery-dashboard.html — Delivery Partner Panel
+- firestore.rules — Firebase Firestore security rules
+- cloudflare-worker/ — Firebase Spark Plan के लिए trusted checkout/cancel backend
+- backend-config.js — Cloudflare Worker का URL यहाँ सेट होता है
+- backend-client.js — Website और Admin को trusted backend से जोड़ता है
 
-STEP 1 — GitHub par files upload karein
-- Apne BharatMart GitHub repository mein jayein.
-- Purani index.html ko replace karein.
-- Is ZIP se index.html, style.css, app.js, firebase-config.js upload karein.
-- README-HINDI.txt aur firestore.rules ko website ke root mein rakhna zaroori nahi; rules ko Firebase Console mein paste karna hai.
+## Firebase setup
+Firebase project: bharatmart-26a2f
+Authentication में Email/Password enabled होना चाहिए। Website की Firebase config public web config है; इसे service-account key न समझें।
 
-STEP 2 — Firebase config set karein
-- Firebase Console > Project settings (gear icon) > General > Your apps > Web app.
-- Firebase config se apiKey aur appId ki asli values copy karein.
-- firebase-config.js mein:
-  apiKey: "PASTE_YOUR_FIREBASE_API_KEY_HERE"
-  appId: "PASTE_YOUR_FIREBASE_APP_ID_HERE"
-  in dono placeholder values ko asli values se replace karein.
-- Project ID aur baaki values apne Firebase project se match karein. Andaza laga kar API key mat likhein.
+## Spark Free Plan पर Checkout चालू करना
+1. `SPARK-BACKEND-SETUP-HI.md` को खोलें और उसके सभी steps पूरे करें।
+2. Cloudflare Worker deploy करें।
+3. Google Cloud service account को `Cloud Datastore User` role दें।
+4. उसकी JSON key केवल Cloudflare Worker Secret `GOOGLE_SERVICE_ACCOUNT_JSON` में रखें। इसे GitHub या chat में कभी न डालें।
+5. Worker URL को `backend-config.js` में सेट करें।
+6. Worker के `/health` endpoint पर `ok: true` देखकर पुष्टि करें।
 
-STEP 3 — Email/Password login enable karein
-- Firebase Console > Authentication > Sign-in method > Email/Password enable karein.
+Cloud Functions वाला पुराना backend `functions/` folder में रखा है; उसे deploy करने के लिए Firebase Blaze billing चाहिए। Spark project में Cloudflare Worker वाला तरीका इस्तेमाल करें।
 
-STEP 4 — Admin UID set karein
-- Firebase Console > Authentication > Users mein admin account kholein aur UID copy karein.
-- Firestore Console > Rules mein firestore.rules ka content paste karne se pehle
-  'PASTE_ADMIN_UID_HERE' ko us admin account ke exact UID se replace karein.
-- Publish karein.
-- Kisi ka email/phone number UID ki jagah na dalein. UID Authentication > Users mein milta hai.
+## Firestore Rules
+Repository की मौजूदा `firestore.rules` में ग्राहक के लिए direct Order creation बंद है। इसे खुला न करें और customer को product stock लिखने की अनुमति न दें। GitHub पर Rules file बदलने से Firebase Console के live Rules अपने-आप update नहीं होते।
 
-SECURITY NOTE
-- Admin UID ko kabhi public chat ya public repo mein share na karein; Firestore rules mein rakhne par bhi rules ka kaam access control hai, lekin production marketplace ke liye custom claims + trusted server/admin SDK behtar hai.
-- Rules mein public write access nahi hai. Isliye UID/config galat hua to permission error aa sakta hai.
-- Firestore database pehle create hona chahiye.
+## Payment और Order की वास्तविक सीमाएँ
+- UPI ID और QR payment instructions हैं; bank से automatic payment confirmation नहीं।
+- UPI/QR के UTR को Admin को वास्तविक बैंक/UPI app में देखकर ही Verify करना है।
+- COD में डिलीवरी पर भुगतान किया जाता है।
+- Refund का status/transaction ID app में track होता है; वास्तविक refund Admin को बैंक/UPI ऐप से भेजना होगा।
+- कोई payment gateway, courier-provider API, automatic shipping label, automatic bank verification, OTP/SMS/WhatsApp/email/push notification provider, seller payout या automatic refund transfer अभी connected नहीं है।
+- Product image URL इस्तेमाल किए जा सकते हैं; device से photo upload के लिए अलग secure Storage setup चाहिए।
 
-STEP 5 — Test
-- GitHub Pages site kholein; zaroorat ho to refresh karein.
-- Demo products bina Firebase ke bhi dikh sakte hain, lekin login, seller submissions aur admin review ke liye config/rules sahi hone chahiye.
-- Agar login API key error aaye, firebase-config.js mein apiKey/appId aur Firebase authorized domains check karein.
-- Agar Missing or insufficient permissions aaye, admin UID, collection rules, login state aur Firestore database check karein.
+## Publish के बाद जाँचें
+- Customer login / logout
+- Admin login और Products / Sellers approvals
+- Seller login, product listing और stock update
+- Customer cart और प्रत्येक payment method का Checkout test
+- Same UTR दोबारा डालने पर rejection
+- Insufficient stock पर checkout rejection
+- Customer cancellation पर Stock restoration
+- Admin payment rejection और verified-order cancellation
+- Delivery assignment और payment verified होने के बाद ही dispatch
+- Return / refund record और Admin status
 
-LIMITATION
-- Starter app ke demo products sirf sample hain; unhe real inventory na samjhein.
-- Product approval, seller approval aur real user data ke liye Firebase setup required hai.
-
-
-MARKETPLACE UPGRADE (December 2026)
-
-New files:
-- marketplace-enhancements.js — Product comparison (up to 3 products), supported-browser voice search, price filters, feature hub, Trending / New Arrivals / Festival collection pages.
-- delivery-dashboard.html — Delivery Partner login/application and assigned-order status updates.
-- admin-delivery.js — Admin approval of delivery partners and assignment of orders.
-- seller-bulk-import.js — CSV bulk product listing for approved sellers.
-
-IMPORTANT FIREBASE STEP:
-1. Firebase Console खोलें: https://console.firebase.google.com/
-2. BharatMart project > Firestore Database > Rules खोलें।
-3. Repository की firestore.rules file का पूरा latest content Rules editor में paste करें और Publish दबाएँ।
-4. Admin dashboard में Orders खोलें। Delivery Partner application approve करें, फिर order को approved partner से assign करें। Assign होने पर नया order Processing में चला जाएगा।
-5. Seller Dashboard > Bulk Upload में दिए गए CSV template के format में products import करें। सभी imported products Admin approval के बाद ही live होंगे।
-
-CURRENT INTEGRATION LIMITS:
-- Store checkout अभी Cash on Delivery तक सीमित है। UPI/cards/EMI/BNPL के लिए payment gateway, server-side order verification और webhook configuration चाहिए।
-- Courier API, automatic shipping labels, live GPS, SMS/WhatsApp/email notifications, wallet ledger, cashback, seller payout/commission settlement, return pickup और automated refunds अभी third-party provider तथा trusted backend setup के बिना active नहीं हैं।
-- Voice Search केवल उन browsers में चलेगा जिनमें Web Speech API उपलब्ध है।
-- Product comparison और price filters storefront catalog पर काम करते हैं। Demo products sample हैं; demo items से वास्तविक orders नहीं बनते।
-- CSV bulk import केवल logged-in और Admin-approved Seller account से किया जा सकता है।
-- Delivery Partner approval/assignment के लिए ऊपर दी गई नई Firestore Rules publish करना जरूरी है। Repository में rules file बदलने से Firebase Console के live rules अपने-आप publish नहीं होते।
-
-
-EXPERIENCE UPGRADE (December 2026)
-- Storefront में persistent Dark/Light Mode, branded splash screen और supported browser में PWA Install button जोड़ा गया।
-- Help Centre में Customer Support Ticket और Returns page में delivered order आधारित Return Request जोड़ा गया।
-- Admin Dashboard में Support & Returns tab जोड़ा गया जहाँ status बदला जा सकता है और customer reply सेव किया जा सकता है।
-- इन दो workflows के लिए firestore.rules में supportTickets और returnRequests की owner/admin scoped security rules जोड़ी गई हैं।
-- IMPORTANT: Firebase Console > Firestore Database > Rules में repository की नई firestore.rules file paste करके Publish करना जरूरी है। GitHub पर rules file बदलने से Firebase के live rules अपने-आप नहीं बदलते।
-- Dark/Light Mode preference storefront, Admin Dashboard और Seller Dashboard में साझा रहती है।
-- ऑनलाइन पेमेंट अभी भी चालू नहीं है; checkout Cash on Delivery तक सीमित है और payment gateway + trusted server setup आवश्यक है।
+असली ग्राहक से order लेने से पहले ऊपर के tests test products और छोटी test amounts से करें।
