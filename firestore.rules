@@ -122,13 +122,12 @@ service cloud.firestore {
       // Admin SDK writes bypass client Firestore rules; customers cannot forge totals or stock.
       allow create: if false;
 
-      // Admin manages orders. A customer may cancel only their own new order,
-      // and may change no field other than status.
-      // Direct client cancellation is denied; the callable restores stock atomically.
+      // Direct client cancellation is denied; the trusted callable restores stock atomically.
       allow update: if (isAdmin()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'trackingId', 'paymentStatus', 'paymentVerifiedAt', 'paymentVerifiedBy', 'paymentRejectedAt', 'paymentRejectedBy', 'deliveryAgentId', 'deliveryAgentName', 'deliveryAssignedAt'])
           && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])) || request.resource.data.status in ['नया', 'प्रोसेसिंग', 'भेज दिया', 'डिलीवर', 'डिलीवरी असफल'])
-          && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus'])) || request.resource.data.paymentStatus in ['COD - Due', 'Verification Pending', 'Verified', 'Rejected']))
+          && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus'])) || request.resource.data.paymentStatus in ['COD - Due', 'Verification Pending', 'Verified', 'Rejected'])
+          && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus']) && request.resource.data.paymentStatus == 'Verified') || resource.data.status != 'रद्द'))
         || (signedIn()
           && deliveryApproved(request.auth.uid)
           && resource.data.deliveryAgentId == request.auth.uid
