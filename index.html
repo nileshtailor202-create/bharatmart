@@ -620,7 +620,7 @@ async function loadMyReturnRequests(){
   const snap=await db.collection("returnRequests").where("userId","==",currentUser.uid).limit(50).get();
   const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
   const labels={pending:"जाँच बाकी",approved:"रिटर्न मंजूर",rejected:"रिटर्न अस्वीकार",completed:"अनुरोध पूरा"};
-  el.innerHTML=rows.map(r=>'<article class="lineitem"><div class="liinfo"><strong>ऑर्डर #'+esc(r.orderId||"")+'</strong><small>'+esc(r.reason||"")+' · '+esc(r.message||"")+'</small><small>स्थिति: '+esc(labels[r.status]||r.status||"Pending")+'</small>'+(r.adminReply?'<small>Admin जवाब: '+esc(r.adminReply)+'</small>':'')+'</div></article>').join("")||'<p class="muted">अभी कोई Return Request नहीं है।</p>';
+  el.innerHTML=rows.map(r=>'<article class="lineitem"><div class="liinfo"><strong>ऑर्डर #'+esc(r.orderId||"")+'</strong><small>'+esc(r.reason||"")+' · '+esc(r.message||"")+'</small><small>Return स्थिति: '+esc(labels[r.status]||r.status||"Pending")+'</small><small>Refund स्थिति: '+esc(({pending:"Pending",processing:"Processing",refunded:"Refunded"})[r.refundStatus]||"Pending")+'</small>'+(r.refundAmount!==undefined?'<small>Refund Amount: ₹'+Number(r.refundAmount).toLocaleString("en-IN")+'</small>':'')+(r.refundTransactionId?'<small>Transaction ID: '+esc(r.refundTransactionId)+'</small>':'')+(r.adminReply?'<small>Admin जवाब: '+esc(r.adminReply)+'</small>':'')+'</div></article>').join("")||'<p class="muted">अभी कोई Return Request नहीं है।</p>';
  }catch(e){el.innerHTML='<p class="muted">अनुरोध लोड नहीं हुए: '+esc(e.message)+'</p>'}
 }
 document.addEventListener("submit",async e=>{
@@ -777,7 +777,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=82",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=83",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
