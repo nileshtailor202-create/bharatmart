@@ -77,6 +77,9 @@ service cloud.firestore {
           && request.resource.data.name.size() > 0
           && request.resource.data.price is number
           && request.resource.data.price > 0
+          && request.resource.data.stock is int
+          && request.resource.data.stock >= 0
+          && request.resource.data.stock <= 100000
           && sellerApproved(request.auth.uid));
 
       // Admin can moderate any listing. A seller can edit only their own
@@ -86,6 +89,12 @@ service cloud.firestore {
           && resource.data.sellerId == request.auth.uid
           && request.resource.data.sellerId == request.auth.uid
           && request.resource.data.status == resource.data.status
+          && request.resource.data.price is number
+          && request.resource.data.price > 0
+          && request.resource.data.stock is int
+          && request.resource.data.stock >= 0
+          && request.resource.data.stock <= 100000
+          && (!('mrp' in request.resource.data) || (request.resource.data.mrp is number && request.resource.data.mrp >= request.resource.data.price))
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
             'name', 'category', 'description', 'price', 'mrp', 'oldPrice',
             'stock', 'imageUrl', 'emoji', 'updatedAt'
