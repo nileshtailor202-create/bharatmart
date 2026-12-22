@@ -141,6 +141,8 @@ service cloud.firestore {
           && (resource.data.paymentMethod == 'COD' || resource.data.paymentStatus == 'Verified'))
         || (signedIn()
           && sellerApproved(request.auth.uid)
+          && resource.data.status != 'रद्द'
+          && resource.data.status != 'डिलीवर'
           && resource.data.sellerIds is list
           && resource.data.sellerIds.hasAny([request.auth.uid])
           && resource.data.sellerStatuses is map
