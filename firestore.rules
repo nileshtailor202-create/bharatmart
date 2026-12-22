@@ -247,8 +247,7 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt'])
         && request.resource.data.status in ['open', 'in_progress', 'resolved']
         && request.resource.data.updatedAt is timestamp
-        && (!('adminReply' in request.resource.data) || (request.resource.data.adminReply is string && request.resource.data.adminReply.size() <= 1500))
-        ;
+        && (!('adminReply' in request.resource.data) || (request.resource.data.adminReply is string && request.resource.data.adminReply.size() <= 1500));
       allow delete: if isAdmin();
     }
 
@@ -278,7 +277,10 @@ service cloud.firestore {
         && (!('refundAmount' in request.resource.data) || (request.resource.data.refundAmount is number && request.resource.data.refundAmount >= 0))
         && (!('refundTransactionId' in request.resource.data) || (request.resource.data.refundTransactionId is string && request.resource.data.refundTransactionId.size() <= 120))
         && (!('refundStatus' in request.resource.data) || request.resource.data.refundStatus in ['pending', 'processing', 'refunded'])
-        && (!('refundUpdatedAt' in request.resource.data) || request.resource.data.refundUpdatedAt is timestamp);
+        && (!('refundUpdatedAt' in request.resource.data) || request.resource.data.refundUpdatedAt is timestamp)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['refundAmount', 'refundTransactionId', 'refundStatus', 'refundUpdatedAt']) || resource.data.status in ['approved', 'completed'])
+        && (!('refundAmount' in request.resource.data) || (exists(/databases/$(database)/documents/orders/$(resource.data.orderId)) && request.resource.data.refundAmount <= get(/databases/$(database)/documents/orders/$(resource.data.orderId)).data.total))
+        && (!(('refundStatus' in request.resource.data) && request.resource.data.refundStatus == 'refunded') || (('refundAmount' in request.resource.data) && ('refundTransactionId' in request.resource.data) && request.resource.data.refundTransactionId is string && request.resource.data.refundTransactionId.size() > 0));
       allow delete: if isAdmin();
     }
 
