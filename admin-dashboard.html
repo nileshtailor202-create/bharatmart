@@ -243,7 +243,7 @@ $("bannerForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const id=$("bannerId").value.trim(),title=$("bannerTitle").value.trim(),subtitle=$("bannerSubtitle").value.trim(),image=$("bannerImage").value.trim(),category=$("bannerCategory").value;
  if(!title||!subtitle)return toast("Banner Title और Description भरें।");
  let imageUrl="";if(image){try{const u=new URL(image);if(u.protocol!=="https:")throw new Error();imageUrl=u.href}catch{return toast("Image URL HTTPS होना चाहिए。")}}
- const sortOrder=Math.max(0,Math.min(999,Number($("bannerSort").value)||0));
+ const sortOrder=Math.floor(Math.max(0,Math.min(999,Number($("bannerSort").value)||0)));
  const data={title,subtitle,imageUrl,emoji:$("bannerEmoji").value.trim()||"🛍️",buttonText:$("bannerButtonText").value.trim()||"अभी खरीदारी करें →",category,sortOrder,active:$("bannerActive").checked,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
  const btn=$("bannerSaveBtn");btn.disabled=true;
  try{if(id){await db.collection("homepageBanners").doc(id).update(data)}else{await db.collection("homepageBanners").add({...data,createdAt:firebase.firestore.FieldValue.serverTimestamp()})}toast("Homepage Banner सेव हो गया");clearBannerForm();await loadAll()}
