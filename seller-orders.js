@@ -6,7 +6,7 @@
  const esc2=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const money2=v=>"₹"+Number(v||0).toLocaleString("en-IN");
  const statuses=["नया","तैयारी में","भेजने के लिए तैयार","भेज दिया","डिलीवर"];
- function currentStatus(o){return o.sellerStatuses?.[user?.uid]||"नया"}
+ function currentStatus(o){return ["रद्द","डिलीवर"].includes(o.status)?o.status:(o.sellerStatuses?.[user?.uid]||"नया")}
  function render(){
   const root=$("sellerOrdersList");if(!root)return;
   const q=($("sellerOrderSearch")?.value||"").toLowerCase(),f=$("sellerOrderFilter")?.value||"all";
