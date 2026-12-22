@@ -7,7 +7,7 @@ BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript, Fireb
 - Responsive storefront, category browsing, search, product detail pages, wishlist and cart
 - Firebase email/password authentication and account profile
 - Delivery address, UPI, QR and Cash on Delivery checkout options
-- Coupon validation against the Firestore coupon record
+- Coupon validation against Firestore, including expiry, minimum order and global usage caps
 - Order history, delivery tracking, cancellation of new orders, return requests and refund status history
 - UPI/QR payments remain pending until an admin checks the actual bank/UPI transaction and marks the order Verified
 
