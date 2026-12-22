@@ -431,12 +431,13 @@ body.bm-dark-theme .bm-order-success h2{color:#edf3fc!important}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomain:"bharatmart-26a2f.firebaseapp.com",projectId:"bharatmart-26a2f",storageBucket:"bharatmart-26a2f.firebasestorage.app",messagingSenderId:"858559088379",appId:"1:858559088379:web:66ee91a3b6a2f97659d25e"};
 const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let auth=null,db=null,currentUser=null,fbReady=false,products=[],mode="shop",category="",search="",cart=JSON.parse(localStorage.getItem("bm_cart")||"[]"),wishlist=JSON.parse(localStorage.getItem("bm_wishlist")||"[]"),orders=[];
+let auth=null,db=null,functionsApi=null,currentUser=null,fbReady=false,products=[],mode="shop",category="",search="",cart=JSON.parse(localStorage.getItem("bm_cart")||"[]"),wishlist=JSON.parse(localStorage.getItem("bm_wishlist")||"[]"),orders=[];
 const cats=[["सभी","✨"],["मोबाइल","📱"],["इलेक्ट्रॉनिक्स","🎧"],["फैशन","👕"],["घर और किचन","🏠"],["ब्यूटी","🧴"],["Grocery","🥦"],["खिलौने","🧸"],["अन्य","🎁"]];
 const demo=[
 {id:"demo1",name:"Android स्मार्टफोन",category:"मोबाइल",price:8999,oldPrice:10999,emoji:"📱",status:"approved",demo:true},
@@ -760,7 +761,7 @@ document.addEventListener("click",async e=>{let d=e.target.closest("[data-delete
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-save-tracking]");if(!b)return;if(!isAdmin())return toast("Admin अनुमति नहीं");const id=b.dataset.saveTracking,input=document.querySelector('[data-tracking-input="'+id+'"]'),trackingId=(input?.value||"").trim();if(!trackingId)return toast("कूरियर ट्रैकिंग नंबर भरें");b.disabled=true;try{await db.collection("orders").doc(id).update({trackingId});toast("ट्रैकिंग नंबर सेव हो गया");await renderAdminOrders()}catch(err){b.disabled=false;toast("ट्रैकिंग सेव नहीं हुई: "+err.message)}});
 document.addEventListener("change",async e=>{let s=e.target.closest("[data-order]");if(!s)return;if(!isAdmin())return toast("Admin अनुमति नहीं");s.disabled=true;try{await db.collection("orders").doc(s.dataset.order).update({status:s.value});toast("ऑर्डर स्टेटस अपडेट हुआ");await renderAdminOrders()}catch(err){toast("अपडेट नहीं हुआ: "+err.message);s.disabled=false}});
 function loadProducts(){let query=isAdmin()?db.collection("products"):db.collection("products").where("status","==","approved");return query.get().then(s=>{let cloud=s.docs.map(d=>({id:d.id,...d.data()}));products=cloud.length?cloud:demo;renderAll();if(category)renderCategoryPage();renderWishlistPage();renderCartPage();renderRecentProducts();if(isAdmin())renderAdminProducts();if(!cloud.length)console.info("Firebase में अभी कोई प्रोडक्ट नहीं है; डेमो सूची दिखाई जा रही है।")}).catch(e=>{console.warn(e);products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("डेमो प्रोडक्ट दिख रहे हैं; Firebase उत्पाद लोड नहीं हुए")})}
-try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();fbReady=true;auth.onAuthStateChanged(async u=>{currentUser=u;renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
+try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();functionsApi=typeof firebase.functions==="function"?firebase.app().functions("asia-south1"):null;fbReady=true;auth.onAuthStateChanged(async u=>{currentUser=u;renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
 updateCounts();renderAll();renderCartPage();renderWishlistPage();
 // SEO category deep links: open the matching live category inside the storefront.
 const categorySlugs={mobile:"मोबाइल",electronics:"इलेक्ट्रॉनिक्स",fashion:"फैशन","home-kitchen":"घर और किचन",beauty:"ब्यूटी",grocery:"Grocery",toys:"खिलौने"};
@@ -777,7 +778,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=83",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=84",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
@@ -845,7 +846,7 @@ if("serviceWorker" in navigator){
 <script>
 
 /* BharatMart checkout: Delivery -> Payment -> Order confirmation */
-let bmCheckoutItems=[],bmCheckoutFromCart=false,bmCheckoutReturnView="homeView",bmCheckoutDelivery={},bmCheckoutPaymentMethod="UPI",bmActiveCoupon=null,bmCouponDiscount=0;
+let bmCheckoutItems=[],bmCheckoutFromCart=false,bmCheckoutReturnView="homeView",bmCheckoutDelivery={},bmCheckoutPaymentMethod="UPI",bmActiveCoupon=null,bmCouponDiscount=0,bmCheckoutRequestId=null;
 function bmCheckoutSubtotal(){return bmCheckoutItems.reduce((s,x)=>s+(Number(x.price)||0)*(Number(x.quantity)||1),0)}
 function bmCheckoutTotal(){return Math.max(0,bmCheckoutSubtotal()-bmCouponDiscount)}
 function bmCheckoutSummary(){const labels=bmCheckoutItems.map(x=>String(x.name||"Product")+" × "+Number(x.quantity||1));return '<div class="bm-checkout-summary"><strong>'+esc(labels.join(" · "))+'</strong><small>'+bmCheckoutItems.length+' आइटम · मूल राशि '+money(bmCheckoutSubtotal())+(bmCouponDiscount?' · कूपन छूट −'+money(bmCouponDiscount):'')+' · कुल '+money(bmCheckoutTotal())+'</small></div>'}
@@ -928,11 +929,11 @@ async function submitBmCheckoutOrder(){
   }
   bmCheckoutItems=verifiedItems;
  }catch(stockErr){toast(stockErr.message||"Stock जाँच नहीं हो सकी।");button.disabled=false;button.innerHTML='Place Order <span>→</span>';return}
- const d=bmCheckoutDelivery,fullAddress=[d.address,d.landmark,d.city,d.state].filter(Boolean).join(", ");
+ const d=bmCheckoutDelivery;bmCheckoutRequestId=bmCheckoutRequestId||db.collection("orders").doc().id;
  const orderItems=bmCheckoutItems.map(x=>({productId:x.id,name:x.name,price:x.price,quantity:x.quantity,...(x.sellerId?{sellerId:x.sellerId}:{})}));const sellerIds=[...new Set(orderItems.map(x=>x.sellerId).filter(Boolean))];const sellerStatuses=Object.fromEntries(sellerIds.map(id=>[id,"नया"]));const data={userId:currentUser.uid,email:currentUser.email||"",customerName:d.name,phone:d.phone,pincode:d.pincode,address:fullAddress,addressLine:d.address,city:d.city,state:d.state,landmark:d.landmark||"",addressType:d.addressType||"Home",items:orderItems,sellerIds,sellerStatuses,total,paymentMethod:method,paymentStatus:method==="COD"?"COD - Due":"Verification Pending",...(bmActiveCoupon?{couponCode:bmActiveCoupon.code,couponDiscount:bmCouponDiscount,subtotal:bmCheckoutSubtotal()}:{}),...(method!=="COD"?{utrId:utr}:{}),status:"नया",createdAt:firebase.firestore.FieldValue.serverTimestamp()};
  button.disabled=true;button.textContent="ऑर्डर सेव हो रहा है…";
- try{const ref=await db.collection("orders").add(data);localStorage.setItem("bm_checkout",JSON.stringify(d));if(bmCheckoutFromCart){cart=[];persist()}bmSetCheckoutMode(false);closeModal();showBmOrderConfirmation({id:ref.id,method,total,customer:d.name})}
- catch(err){const msg=err.code==="permission-denied"?"Firestore Rules ने ऑर्डर रोक दिया। Firebase Console में Orders create अनुमति जाँचें।":(err.message||"कृपया दोबारा कोशिश करें।");toast("ऑर्डर सेव नहीं हुआ: "+msg);console.error("BharatMart checkout error",err)}
+ try{if(!functionsApi)throw new Error("Secure Checkout Backend चालू नहीं है। Firebase Functions deploy होने के बाद ऑर्डर कर पाएँगे।");const createOrder=functionsApi.httpsCallable("createCheckoutOrder");const response=await createOrder({requestId:bmCheckoutRequestId,customerName:d.name,phone:d.phone,pincode:d.pincode,addressLine:d.address,city:d.city,state:d.state,landmark:d.landmark||"",addressType:d.addressType||"Home",items:bmCheckoutItems.map(x=>({productId:x.id,quantity:x.quantity})),paymentMethod:method,utrId:utr,couponCode:bmActiveCoupon?.code||"",expectedTotal:bmCheckoutTotal()});const order=response.data||{};if(!order.orderId)throw new Error("Server ने Order ID नहीं भेजी।");bmCheckoutRequestId=null;localStorage.setItem("bm_checkout",JSON.stringify(d));if(bmCheckoutFromCart){cart=[];persist()}bmSetCheckoutMode(false);closeModal();showBmOrderConfirmation({id:order.orderId,method,total:Number(order.total||total),customer:d.name})}
+ catch(err){const code=String(err.code||"");const msg=code.includes("functions/not-found")||code.includes("functions/unavailable")?"Secure Checkout Backend अभी deploy नहीं हुआ है।":(err.message||"कृपया दोबारा कोशिश करें।");toast("ऑर्डर सेव नहीं हुआ: "+msg);console.error("BharatMart checkout error",err)}
  finally{button.disabled=false;button.innerHTML='Place Order <span>→</span>'}
 }
 function showBmOrderConfirmation(o){
