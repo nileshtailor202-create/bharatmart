@@ -114,12 +114,13 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
   <div class="field"><label>Discount Type</label><select id="couponType"><option value="percent">Percentage (%)</option><option value="fixed">Fixed Amount (₹)</option></select></div>
   <div class="field"><label>Discount Value</label><input id="couponValue" type="number" min="1" max="100000" required></div>
   <div class="field"><label>Minimum Order (₹)</label><input id="couponMin" type="number" min="0" value="0"></div>
+  <div class="field"><label>Usage Limit (0 = unlimited)</label><input id="couponUsageLimit" type="number" min="0" max="1000000" step="1" value="0"></div>
   <div class="field"><label>Expiry Date (optional)</label><input id="couponExpiry" type="date"></div>
   <div class="span2"><button class="btn">Coupon Save & Activate</button></div>
  </form></div>
  <div class="toolbar"><input id="couponSearch" placeholder="Coupon code खोजें…"><select id="couponFilter"><option value="all">सभी</option><option value="active">Active</option><option value="inactive">Inactive</option></select></div>
  <div class="table-wrap"><table><thead><tr><th>Code</th><th>Discount</th><th>Minimum Order</th><th>Expiry</th><th>Status</th><th>Action</th></tr></thead><tbody id="adminCouponRows"><tr><td colspan="6" class="empty">Coupons लोड हो रहे हैं…</td></tr></tbody></table></div>
- <p class="muted">ध्यान दें: यह basic coupon flow है। सुरक्षित usage limits और server-side discount validation के लिए Cloud Functions / trusted backend अभी आवश्यक है।</p>
+ <p class="muted">Usage limit और discount की जाँच सुरक्षित Checkout backend करता है। 0 usage limit का अर्थ unlimited उपयोग है।</p>
 </section>
 <section id="banners" class="section">
  <div class="pagehead"><div><h1>Homepage Banners</h1><p>Home page का hero promotion और category link manage करें।</p></div><button class="btn secondary" id="bannerRefresh">↻ Refresh</button></div>
@@ -287,13 +288,13 @@ function renderPayments(){
 function renderAdminCoupons(){
  const q=($("couponSearch")?.value||"").toLowerCase(),f=$("couponFilter")?.value||"all";
  const rows=coupons.filter(c=>(f==="all"||(f==="active"&&c.active)||(f==="inactive"&&!c.active))&&String(c.code||c.id).toLowerCase().includes(q));
- $("adminCouponRows").innerHTML=rows.map(c=>'<tr><td><b>'+esc(c.code||c.id)+'</b></td><td>'+(c.discountType==="percent"?Number(c.discountValue)+'%':money(c.discountValue))+'</td><td>'+money(c.minOrder||0)+'</td><td>'+(c.expiresAt?.toDate?c.expiresAt.toDate().toLocaleDateString("en-IN"):"—")+'</td><td>'+(c.active?'<span class="pill good">Active</span>':'<span class="pill bad">Inactive</span>')+'</td><td><div class="actions"><button class="btn secondary" data-coupon-toggle="'+esc(c.id)+'" data-active="'+(c.active?"1":"0")+'">'+(c.active?"Deactivate":"Activate")+'</button><button class="btn danger" data-coupon-delete="'+esc(c.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="6" class="empty">कोई Coupon नहीं मिला।</td></tr>';
+ $("adminCouponRows").innerHTML=rows.map(c=>'<tr><td><b>'+esc(c.code||c.id)+'</b></td><td>'+(c.discountType==="percent"?Number(c.discountValue)+'%':money(c.discountValue))+'</td><td>'+money(c.minOrder||0)+'<br><small>Uses: '+Number(c.usedCount||0)+' / '+(Number(c.usageLimit||0)>0?Number(c.usageLimit):'∞')+'</small></td><td>'+(c.expiresAt?.toDate?c.expiresAt.toDate().toLocaleDateString("en-IN"):"—")+'</td><td>'+(c.active?'<span class="pill good">Active</span>':'<span class="pill bad">Inactive</span>')+'</td><td><div class="actions"><button class="btn secondary" data-coupon-toggle="'+esc(c.id)+'" data-active="'+(c.active?"1":"0")+'">'+(c.active?"Deactivate":"Activate")+'</button><button class="btn danger" data-coupon-delete="'+esc(c.id)+'">Delete</button></div></td></tr>').join("")||'<tr><td colspan="6" class="empty">कोई Coupon नहीं मिला।</td></tr>';
 }
 $("couponForm").onsubmit=async e=>{
- e.preventDefault();const code=$("couponCode").value.trim().toUpperCase(),type=$("couponType").value,value=Number($("couponValue").value),minOrder=Number($("couponMin").value)||0,expiry=$("couponExpiry").value;
- if(!/^[A-Z0-9_-]{3,32}$/.test(code)||value<=0||minOrder<0||(type==="percent"&&value>100))return toast("Coupon details सही भरें");
+ e.preventDefault();const code=$("couponCode").value.trim().toUpperCase(),type=$("couponType").value,value=Number($("couponValue").value),minOrder=Number($("couponMin").value)||0,usageLimit=Math.floor(Number($("couponUsageLimit").value)||0),expiry=$("couponExpiry").value;
+ if(!/^[A-Z0-9_-]{3,32}$/.test(code)||value<=0||minOrder<0||usageLimit<0||usageLimit>1000000||(type==="percent"&&value>100))return toast("Coupon details सही भरें");
  try{const existing=await db.collection("coupons").where("code","==",code).limit(1).get();if(!existing.empty)throw new Error("यह Coupon Code पहले से मौजूद है।");
-  const data={code,discountType:type,discountValue:value,minOrder,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  const data={code,discountType:type,discountValue:value,minOrder,usageLimit,usedCount:0,active:true,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
   if(expiry){const d=new Date(expiry+"T23:59:59");if(Number.isNaN(d.getTime())||d.getTime()<Date.now())throw new Error("Expiry date भविष्य की चुनें।");data.expiresAt=firebase.firestore.Timestamp.fromDate(d)}
   await db.collection("coupons").add(data);e.target.reset();$("couponMin").value="0";toast("Coupon activate हो गया");await loadAll();
  }catch(err){toast("Coupon save नहीं हुआ: "+err.message)}
