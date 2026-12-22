@@ -9,7 +9,8 @@
     const route = routes[action];
     if (!route) throw new Error("यह सुरक्षित backend action उपलब्ध नहीं है।");
 
-    const base = String(global.BHARATMART_API_BASE || "").trim().replace(/\\/+$/, "");
+    let base = String(global.BHARATMART_API_BASE || "").trim();
+    while (base.endsWith("/")) base = base.slice(0, -1);
     if (base) {
       const firebase = global.firebase;
       const user = firebase && typeof firebase.auth === "function"
