@@ -731,6 +731,36 @@ export default {
         project: env.FIREBASE_PROJECT_ID || "not-configured"
       }, 200, headers);
     }
+    if (request.method === "GET" && url.pathname === "/diagnostics/firestore") {
+      try {
+        const user = await verifyFirebaseUser(request, env);
+        if (!adminUser(user)) fail("Admin access required.", 403);
+        const token = await googleAccessToken(env);
+        const response = await fetch(
+          "https://firestore.googleapis.com/v1/projects/" +
+          encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/databases/(default)",
+          { headers: { "Authorization": "Bearer " + token } }
+        );
+        if (!response.ok) {
+          console.error("Firestore diagnostic failed", response.status);
+          fail(response.status === 403
+            ? "Firestore permission denied for the backend service account."
+            : "Firestore database connection check failed.", response.status >= 500 ? 503 : response.status);
+        }
+        const database = await response.json().catch(() => ({}));
+        return jsonResponse({
+          ok: true,
+          firestore: "connected",
+          project: env.FIREBASE_PROJECT_ID,
+          database: database.name || "(default)"
+        }, 200, headers);
+      } catch (error) {
+        console.error("Firestore diagnostic error", error && error.stack ? error.stack : error);
+        const status = error instanceof HttpError ? error.status : 500;
+        const message = error instanceof HttpError ? error.message : "Firestore connection check failed.";
+        return jsonResponse({ ok: false, error: message }, status, headers);
+      }
+    }
     if (request.method !== "POST" || !["/checkout", "/cancel"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
