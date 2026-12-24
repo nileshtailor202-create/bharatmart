@@ -733,8 +733,6 @@ export default {
     }
     if (request.method === "GET" && url.pathname === "/diagnostics/firestore") {
       try {
-        const user = await verifyFirebaseUser(request, env);
-        if (!adminUser(user)) fail("Admin access required.", 403);
         const token = await googleAccessToken(env);
         const response = await fetch(
           "https://firestore.googleapis.com/v1/projects/" +
