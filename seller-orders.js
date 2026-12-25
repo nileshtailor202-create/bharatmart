@@ -6,7 +6,7 @@
  const esc2=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const money2=v=>"₹"+Number(v||0).toLocaleString("en-IN");
  const statuses=["नया","तैयारी में","भेजने के लिए तैयार","भेज दिया","डिलीवर"];
- function currentStatus(o){return ["रद्द","डिलीवर"].includes(o.status)?o.status:(o.sellerStatuses?.[user?.uid]||"नया")}
+ function currentStatus(o){return ["रद्द","डिलीवर"].includes(o.status)?o.status:(o.sellerStatus||"नया")}
  function render(){
   const root=$("sellerOrdersList");if(!root)return;
   const q=($("sellerOrderSearch")?.value||"").toLowerCase(),f=$("sellerOrderFilter")?.value||"all";
@@ -28,7 +28,8 @@
   root.innerHTML=list.map(o=>{
    const items=(o.items||[]).filter(i=>i.sellerId===user?.uid);
    const itemHtml=items.map(i=>'<div class="metric"><span>'+esc2(i.name||"Product")+' × '+Number(i.quantity||1)+'</span><b>'+money2(Number(i.price||0)*Number(i.quantity||1))+'</b></div>').join("");
-   const when=o.createdAt?.toDate?.().toLocaleString("en-IN")||"";
+   const created=o.createdAt?new Date(o.createdAt):null;
+   const when=created&&Number.isFinite(created.getTime())?created.toLocaleString("en-IN"):"";
    const st=currentStatus(o),paymentReady=o.paymentMethod==="COD"||o.paymentStatus==="Verified",canUpdate=paymentReady&&!["रद्द","डिलीवर"].includes(o.status);
    return '<article class="panel" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0 0 5px">Order #'+esc2(o.id.slice(0,10).toUpperCase())+'</h3><small class="muted">'+esc2(when)+'</small></div><span class="pill '+(st==="डिलीवर"?"good":st==="भेज दिया"?"warn":"")+'">'+esc2(st)+'</span></div><h4 style="margin:14px 0 7px">आपके Products</h4>'+itemHtml+'<div class="metric"><span>Customer</span><b>'+esc2(o.customerName||"—")+'</b></div><div class="metric"><span>Phone</span><b>'+esc2(o.phone||"—")+'</b></div><div class="metric"><span>Delivery Address</span><b>'+esc2(o.address||"—")+', '+esc2(o.pincode||"")+'</b></div><div class="metric"><span>Payment</span><b>'+esc2(o.paymentMethod||"—")+' · '+esc2(o.paymentStatus||"—")+'</b></div>'+(paymentReady?'':'<div class="notice" style="margin-top:10px">ऑनलाइन पेमेंट Admin से Verified होने तक इस Order की तैयारी / dispatch रोकें।</div>')+(['रद्द','डिलीवर'].includes(o.status)?'<div class="notice" style="margin-top:10px">यह Order बंद हो चुका है; Seller status अब नहीं बदलेगा।</div>':'')+'<div class="actions" style="margin-top:12px"><select '+(canUpdate?'':'disabled')+' data-seller-order-next="'+esc2(o.id)+'" style="min-width:180px;padding:10px;border:1px solid #d9e1ed;border-radius:14px">'+statuses.map(v=>'<option value="'+esc2(v)+'" '+(v===st?"selected":"")+'>'+esc2(v)+'</option>').join("")+'</select><button class="btn" '+(canUpdate?'':'disabled')+' data-seller-order-save="'+esc2(o.id)+'">Update Status</button></div></article>';
   }).join("")||'<div class="empty">'+(loaded?"अभी आपके किसी Product का Order नहीं मिला। पुराने orders के लिए Admin से Sync Seller Orders चलवाएँ।":"Orders लोड करने के लिए tab खोलें।")+'</div>';
@@ -38,8 +39,9 @@
   if(!user||seller?.status!=="approved"){loaded=true;rows=[];root.innerHTML='<div class="notice">Seller approval के बाद ही Seller Orders खुलेंगे।</div>';render();return}
   root.innerHTML='<div class="empty">आपके Orders लोड हो रहे हैं…</div>';
   try{
-   const snap=await db.collection("orders").where("sellerIds","array-contains",user.uid).limit(300).get();
-   rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+   const response=await window.bmTrustedCall("sellerOrders",{});
+   rows=response?.data?.orders||[];
+   rows.sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
    loaded=true;render();
   }catch(err){loaded=false;root.innerHTML='<div class="notice">Orders नहीं खुल पाए: '+esc2(err.message)+'<br>Admin/Seller Orders की नई Firestore Rules Firebase Console में Publish करना जरूरी है।</div>';}
  }
@@ -55,9 +57,8 @@
   if(!statuses.includes(next))return toast("Order status सही चुनें।");
   b.disabled=true;
   try{
-   const patch={};patch["sellerStatuses."+user.uid]=next;
-   await db.collection("orders").doc(id).update(patch);
-   const item=rows.find(x=>x.id===id);if(item){item.sellerStatuses=item.sellerStatuses||{};item.sellerStatuses[user.uid]=next}
+   await window.bmTrustedCall("sellerOrderStatus",{orderId:id,status:next});
+   const item=rows.find(x=>x.id===id);if(item)item.sellerStatus=next;
    toast("आपके Order का status अपडेट हो गया");render();
   }catch(err){toast("Status अपडेट नहीं हुआ: "+err.message);b.disabled=false}
  });
