@@ -122,47 +122,23 @@ service cloud.firestore {
     }
 
     match /orders/{orderId} {
+      // Full order documents contain customer PII and payment references.
+      // Seller and Delivery receive role-scoped projections from the trusted Worker.
       allow read: if isAdmin()
-        || (signedIn() && resource.data.userId == request.auth.uid)
-        || (signedIn() && deliveryApproved(request.auth.uid)
-          && resource.data.deliveryAgentId == request.auth.uid)
-        || (signedIn() && sellerApproved(request.auth.uid)
-          && resource.data.sellerIds is list
-          && resource.data.sellerIds.hasAny([request.auth.uid]));
+        || (signedIn() && resource.data.userId == request.auth.uid);
 
       // Orders are created only by the trusted createCheckoutOrder callable.
       // Admin SDK writes bypass client Firestore rules; customers cannot forge totals or stock.
       allow create: if false;
 
       // Direct client cancellation is denied; the trusted callable restores stock atomically.
-      allow update: if (isAdmin()
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'trackingId', 'paymentStatus', 'paymentVerifiedAt', 'paymentVerifiedBy', 'paymentRejectedAt', 'paymentRejectedBy', 'deliveryAgentId', 'deliveryAgentName', 'deliveryAssignedAt', 'items', 'sellerIds', 'sellerStatuses'])
-          && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])) || request.resource.data.status in ['नया', 'प्रोसेसिंग', 'भेज दिया', 'डिलीवर', 'डिलीवरी असफल'])
-          && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus'])) || request.resource.data.paymentStatus in ['COD - Due', 'COD - Cancelled', 'Verification Pending', 'Cancelled', 'Verified', 'Rejected'])
-          && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus']) && request.resource.data.paymentStatus == 'Verified') || resource.data.status != 'रद्द'))
-        || (signedIn()
-          && deliveryApproved(request.auth.uid)
-          && resource.data.deliveryAgentId == request.auth.uid
-          && resource.data.status in ['प्रोसेसिंग', 'भेज दिया', 'डिलीवरी असफल']
-          && request.resource.data.status in ['भेज दिया', 'डिलीवर', 'डिलीवरी असफल']
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'deliveryNote', 'deliveryUpdatedAt'])
-          && request.resource.data.deliveryNote is string
-          && request.resource.data.deliveryNote.size() >= 5
-          && request.resource.data.deliveryNote.size() <= 300
-          && request.resource.data.deliveryUpdatedAt is timestamp
-          && (resource.data.paymentMethod == 'COD' || resource.data.paymentStatus == 'Verified'))
-        || (signedIn()
-          && sellerApproved(request.auth.uid)
-          && resource.data.status != 'रद्द'
-          && resource.data.status != 'डिलीवर'
-          && resource.data.sellerIds is list
-          && resource.data.sellerIds.hasAny([request.auth.uid])
-          && resource.data.sellerStatuses is map
-          && request.resource.data.sellerStatuses is map
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sellerStatuses'])
-          && request.resource.data.sellerStatuses.diff(resource.data.sellerStatuses).affectedKeys().hasOnly([request.auth.uid])
-          && request.resource.data.sellerStatuses[request.auth.uid] in ['नया', 'तैयारी में', 'भेजने के लिए तैयार', 'भेज दिया', 'डिलीवर']
-           && (resource.data.paymentMethod == 'COD' || resource.data.paymentStatus == 'Verified'));
+      // Trusted Worker handles Seller and Delivery status changes using service credentials.
+      // Direct full-order writes are reserved for Admin only.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt', 'trackingId', 'paymentStatus', 'paymentVerifiedAt', 'paymentVerifiedBy', 'paymentRejectedAt', 'paymentRejectedBy', 'deliveryAgentId', 'deliveryAgentName', 'deliveryAssignedAt', 'items', 'sellerIds', 'sellerStatuses'])
+        && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['status'])) || request.resource.data.status in ['नया', 'प्रोसेसिंग', 'भेज दिया', 'डिलीवर', 'डिलीवरी असफल'])
+        && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus'])) || request.resource.data.paymentStatus in ['COD - Due', 'COD - Cancelled', 'Verification Pending', 'Cancelled', 'Verified', 'Rejected'])
+        && (!(request.resource.data.diff(resource.data).affectedKeys().hasAny(['paymentStatus']) && request.resource.data.paymentStatus == 'Verified') || resource.data.status != 'रद्द');
       allow delete: if isAdmin();
     }
 
