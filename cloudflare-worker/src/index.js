@@ -1,4 +1,4 @@
-const API_VERSION = "1.0.0";
+const API_VERSION = "1.1.0";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -714,6 +714,164 @@ async function cancelOrderAndRestoreStock(env, user, body) {
   };
 }
 
+
+async function approvedRoleToken(env, user, collection, label) {
+  const token = await googleAccessToken(env);
+  const ref = docName(env, collection, user.uid);
+  const snapshots = await batchGet(env, token, undefined, [ref]);
+  const role = snapshots.get(ref);
+  if (!role || role.fields.status !== "approved") {
+    fail(label + " approval जरूरी है।", 403);
+  }
+  return token;
+}
+
+async function queryOrdersByField(env, token, fieldPath, op, value) {
+  const rows = await firestoreRequest(env, token, ":runQuery", {
+    structuredQuery: {
+      from: [{ collectionId: "orders" }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: fieldPath },
+          op: op,
+          value: encodeValue(value)
+        }
+      },
+      limit: 300
+    }
+  });
+  return rows.filter(row => row && row.document).map(row => ({
+    id: row.document.name.split("/").pop(),
+    fields: decodeFields(row.document.fields || {})
+  }));
+}
+
+function clientDate(value) {
+  return value instanceof Date ? value.toISOString() :
+    (typeof value === "string" ? value : "");
+}
+
+async function getSellerOrders(env, user) {
+  const token = await approvedRoleToken(env, user, "sellers", "Seller");
+  const docs = await queryOrdersByField(env, token, "sellerIds", "ARRAY_CONTAINS", user.uid);
+  const orders = docs.map(({ id, fields: order }) => {
+    const items = (Array.isArray(order.items) ? order.items : [])
+      .filter(item => item && item.sellerId === user.uid)
+      .map(item => ({
+        productId: String(item.productId || ""),
+        name: String(item.name || "Product").slice(0, 100),
+        price: Number(item.price || 0),
+        quantity: Number(item.quantity || 1)
+      }));
+    if (!items.length) return null;
+    const paymentReady = order.paymentMethod === "COD" || order.paymentStatus === "Verified";
+    return {
+      id: id,
+      createdAt: clientDate(order.createdAt),
+      status: String(order.status || "नया"),
+      sellerStatus: String((order.sellerStatuses || {})[user.uid] || "नया"),
+      customerName: paymentReady ? String(order.customerName || "") : "",
+      phone: paymentReady ? String(order.phone || "") : "",
+      address: paymentReady ? String(order.address || "") : "",
+      pincode: paymentReady ? String(order.pincode || "") : "",
+      paymentMethod: String(order.paymentMethod || "COD"),
+      paymentStatus: String(order.paymentStatus || "Pending"),
+      items: items
+    };
+  }).filter(Boolean);
+  orders.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  return { orders: orders };
+}
+
+async function updateSellerOrderStatus(env, user, body) {
+  const token = await approvedRoleToken(env, user, "sellers", "Seller");
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  const next = cleanString(body.status, 40, "Order status");
+  const allowed = ["नया", "तैयारी में", "भेजने के लिए तैयार", "भेज दिया", "डिलीवर"];
+  if (!/^[A-Za-z0-9_-]+$/.test(orderId) || !allowed.includes(next)) {
+    fail("Order ID या status सही नहीं है।", 400);
+  }
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "orders", orderId);
+  const snapshots = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshots.get(ref);
+  if (!snap) fail("Order नहीं मिला।", 404);
+  const order = snap.fields || {};
+  const ownsItem = (Array.isArray(order.items) ? order.items : [])
+    .some(item => item && item.sellerId === user.uid);
+  if (!ownsItem || !(Array.isArray(order.sellerIds) && order.sellerIds.includes(user.uid))) {
+    fail("यह Order आपके Seller account का नहीं है।", 403);
+  }
+  if (["रद्द", "डिलीवर"].includes(order.status)) fail("यह Order बंद हो चुका है।", 409);
+  if (!(order.paymentMethod === "COD" || order.paymentStatus === "Verified")) {
+    fail("Admin payment Verified होने के बाद ही status बदला जा सकता है।", 409);
+  }
+  const write = updateWrite(ref, {
+    sellerStatuses: { [user.uid]: next }
+  }, ["sellerStatuses." + user.uid], snap.updateTime);
+  await commitWrites(env, token, transaction, [write]);
+  return { orderId: orderId, sellerStatus: next };
+}
+
+async function getDeliveryOrders(env, user) {
+  const token = await approvedRoleToken(env, user, "deliveryAgents", "Delivery Partner");
+  const docs = await queryOrdersByField(env, token, "deliveryAgentId", "EQUAL", user.uid);
+  const orders = docs.filter(({ fields: order }) =>
+    order.paymentMethod === "COD" || order.paymentStatus === "Verified"
+  ).map(({ id, fields: order }) => ({
+    id: id,
+    createdAt: clientDate(order.createdAt),
+    status: String(order.status || "नया"),
+    customerName: String(order.customerName || ""),
+    phone: String(order.phone || ""),
+    address: String(order.address || ""),
+    pincode: String(order.pincode || ""),
+    paymentMethod: String(order.paymentMethod || "COD"),
+    paymentStatus: String(order.paymentStatus || "Pending"),
+    trackingId: String(order.trackingId || ""),
+    deliveryNote: String(order.deliveryNote || ""),
+    items: (Array.isArray(order.items) ? order.items : []).map(item => ({
+      name: String(item && item.name || "Product").slice(0, 100),
+      quantity: Number(item && item.quantity || 1)
+    }))
+  }));
+  orders.sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  return { orders: orders };
+}
+
+async function updateDeliveryStatus(env, user, body) {
+  const token = await approvedRoleToken(env, user, "deliveryAgents", "Delivery Partner");
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  const next = cleanString(body.status, 40, "Delivery status");
+  const note = cleanString(body.note, 300, "Delivery note");
+  if (!/^[A-Za-z0-9_-]+$/.test(orderId) || note.length < 5 ||
+      !["भेज दिया", "डिलीवर", "डिलीवरी असफल"].includes(next)) {
+    fail("Delivery status या note सही भरें।", 400);
+  }
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "orders", orderId);
+  const snapshots = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshots.get(ref);
+  if (!snap) fail("Order नहीं मिला।", 404);
+  const order = snap.fields || {};
+  if (order.deliveryAgentId !== user.uid) fail("यह Order आपको assign नहीं है।", 403);
+  if (!(order.paymentMethod === "COD" || order.paymentStatus === "Verified")) {
+    fail("Payment verification के बाद ही delivery update हो सकती है।", 409);
+  }
+  const validTransition =
+    (next === "भेज दिया" && ["प्रोसेसिंग", "डिलीवरी असफल"].includes(order.status)) ||
+    (["डिलीवर", "डिलीवरी असफल"].includes(next) && order.status === "भेज दिया");
+  if (!validTransition) fail("यह Delivery status transition अभी मान्य नहीं है।", 409);
+  const now = timestampNow();
+  const write = updateWrite(ref, {
+    status: next,
+    deliveryNote: note,
+    deliveryUpdatedAt: now
+  }, ["status", "deliveryNote", "deliveryUpdatedAt"], snap.updateTime);
+  await commitWrites(env, token, transaction, [write]);
+  return { orderId: orderId, status: next };
+}
+
 export default {
   async fetch(request, env) {
     const headers = corsHeaders(request, env);
@@ -759,16 +917,22 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/seller-orders", "/seller-order-status", "/delivery-orders", "/delivery-status"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
       const user = await verifyFirebaseUser(request, env);
       const body = await request.json().catch(() => null);
       if (!body || typeof body !== "object") fail("Invalid JSON request.", 400);
-      const result = url.pathname === "/checkout"
-        ? await createCheckoutOrder(request, env, user, body)
-        : await cancelOrderAndRestoreStock(env, user, body);
+      const handlers = {
+        "/checkout": () => createCheckoutOrder(request, env, user, body),
+        "/cancel": () => cancelOrderAndRestoreStock(env, user, body),
+        "/seller-orders": () => getSellerOrders(env, user),
+        "/seller-order-status": () => updateSellerOrderStatus(env, user, body),
+        "/delivery-orders": () => getDeliveryOrders(env, user),
+        "/delivery-status": () => updateDeliveryStatus(env, user, body)
+      };
+      const result = await handlers[url.pathname]();
       return jsonResponse(Object.assign({ ok: true }, result), 200, headers);
     } catch (error) {
       console.error("BharatMart API error", error && error.stack ? error.stack : error);
