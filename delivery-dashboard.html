@@ -32,6 +32,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="./backend-config.js?v=1"></script>
+<script src="./backend-client.js?v=2"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomain:"bharatmart-26a2f.firebaseapp.com",projectId:"bharatmart-26a2f",storageBucket:"bharatmart-26a2f.firebasestorage.app",messagingSenderId:"858559088379",appId:"1:858559088379:web:66ee91a3b6a2f97659d25e"};
 firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
@@ -61,7 +63,8 @@ function renderDeliveryOrders(){
   const phone=String(o.phone||"").replace(/[^0-9+]/g,"");
   const address=[o.address,o.pincode].filter(Boolean).join(", ");
   const mapUrl="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(address);
-  const when=o.createdAt?.toDate?.().toLocaleString("en-IN")||"";
+  const created=o.createdAt?new Date(o.createdAt):null;
+  const when=created&&Number.isFinite(created.getTime())?created.toLocaleString("en-IN"):"";
   return '<article class="order"><div class="topline"><div><h3>Order #'+esc(o.id.slice(0,9).toUpperCase())+'</h3><small class="muted">'+esc(when)+'</small></div><span class="tag">'+esc(o.status||"नया")+'</span></div><div class="meta"><span>Customer</span><strong>'+esc(o.customerName||"—")+'</strong></div><div class="meta"><span>Phone</span><strong>'+esc(o.phone||"—")+'</strong></div><div class="meta"><span>Address</span><strong>'+esc(address||"—")+'</strong></div><div class="meta"><span>Items</span><strong>'+items+'</strong></div><div class="meta"><span>Payment</span><strong>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</strong></div>'+(o.trackingId?'<div class="meta"><span>Tracking ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(o.status==="डिलीवरी असफल"?'<div class="status">असफलता का कारण: '+esc(o.deliveryNote||"कारण दर्ज नहीं") +'</div>':'')+'<div class="actions">'+(phone?'<a class="btn secondary" href="tel:'+esc(phone)+'">Call Customer</a>':'')+(address?'<a class="btn secondary" href="'+esc(mapUrl)+'" target="_blank" rel="noopener">Directions</a>':'')+(next?'<button class="btn" data-update-status="'+esc(o.id)+'" data-next-status="'+next+'">'+(o.status==="डिलीवरी असफल"?"Retry · Mark ":"Mark ")+next+'</button>':'')+(o.status==="भेज दिया"?'<button class="btn secondary" data-failed-delivery="'+esc(o.id)+'">Delivery Failed</button>':'')+'</div>'+(o.status==="डिलीवर"?'<p class="status">Delivery complete · History में सुरक्षित</p>':!next?'<p class="status">Admin द्वारा order process होने के बाद delivery update उपलब्ध होगा।</p>':'')+'</article>';
  }).join("")||'<div class="status">'+(deliveryOrders.length?"इस filter में कोई Order नहीं मिला।":"अभी कोई delivery assign नहीं हुई है। Admin से संपर्क करें।")+'</div>';
 }
@@ -73,15 +76,39 @@ async function loadAgent(){
   agent=snap.data();
   if(agent.status!=="approved"){show("pendingPanel");$("pendingStatus").textContent="Status: "+(agent.status||"pending")+" · Admin approval के बाद काम शुरू होगा।";return}
   show("dashboardPanel");$("agentInfo").textContent=(agent.name||"Delivery Partner")+" · "+(agent.city||"");
-  const q=await db.collection("orders").where("deliveryAgentId","==",currentUser.uid).get();
-  deliveryOrders=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+  const response=await window.bmTrustedCall("deliveryOrders",{});
+  deliveryOrders=response?.data?.orders||[];
+  deliveryOrders.sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
   renderDeliveryOrders();
  }catch(err){show("pendingPanel");$("pendingStatus").textContent="डेटा नहीं खुला: "+err.message}
 }
 $("refreshDeliveryBtn")?.addEventListener("click",loadAgent);
 $("deliverySearch")?.addEventListener("input",renderDeliveryOrders);
 $("deliveryFilter")?.addEventListener("change",renderDeliveryOrders);
-document.addEventListener("click",async e=>{const failed=e.target.closest("[data-failed-delivery]");if(failed){const reason=window.prompt("Delivery असफल क्यों हुई? कारण लिखें (कम से कम 5 अक्षर):");if(reason===null)return;const note=reason.trim();if(note.length<5||note.length>300)return alert("कृपया 5 से 300 अक्षरों में कारण लिखें।");failed.disabled=true;try{await db.collection("orders").doc(failed.dataset.failedDelivery).update({status:"डिलीवरी असफल",deliveryNote:note,deliveryUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadAgent()}catch(err){failed.disabled=false;alert("Failed delivery सेव नहीं हुई: "+err.message)}return}const b=e.target.closest("[data-update-status]");if(!b)return;b.disabled=true;try{await db.collection("orders").doc(b.dataset.updateStatus).update({status:b.dataset.nextStatus,deliveryNote:b.dataset.nextStatus==="डिलीवर"?"Delivered by partner":b.dataset.nextStatus==="भेज दिया"?"Delivery retry / shipment started":"Shipment handed to customer route",deliveryUpdatedAt:firebase.firestore.FieldValue.serverTimestamp()});await loadAgent()}catch(err){b.disabled=false;alert("Status update नहीं हुआ: "+err.message)}});
+document.addEventListener("click",async e=>{
+ const failed=e.target.closest("[data-failed-delivery]");
+ if(failed){
+  const reason=window.prompt("Delivery असफल क्यों हुई? कारण लिखें (कम से कम 5 अक्षर):");
+  if(reason===null)return;
+  const note=reason.trim();
+  if(note.length<5||note.length>300)return alert("कृपया 5 से 300 अक्षरों में कारण लिखें।");
+  failed.disabled=true;
+  try{
+   await window.bmTrustedCall("deliveryStatus",{orderId:failed.dataset.failedDelivery,status:"डिलीवरी असफल",note});
+   await loadAgent();
+  }catch(err){failed.disabled=false;alert("Failed delivery सेव नहीं हुई: "+err.message)}
+  return;
+ }
+ const b=e.target.closest("[data-update-status]");
+ if(!b)return;
+ b.disabled=true;
+ const next=b.dataset.nextStatus;
+ const note=next==="डिलीवर"?"Delivered by partner":"Shipment handed to customer route";
+ try{
+  await window.bmTrustedCall("deliveryStatus",{orderId:b.dataset.updateStatus,status:next,note});
+  await loadAgent();
+ }catch(err){b.disabled=false;alert("Status update नहीं हुआ: "+err.message)}
+});
 auth.onAuthStateChanged(async user=>{currentUser=user;if(!user){agent=null;show("authPanel");return}await loadAgent()});
 </script>
 </body></html>
