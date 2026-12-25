@@ -2,7 +2,11 @@
   "use strict";
   const routes = {
     checkout: { path: "/checkout", callable: "createCheckoutOrder" },
-    cancel: { path: "/cancel", callable: "cancelOrderAndRestoreStock" }
+    cancel: { path: "/cancel", callable: "cancelOrderAndRestoreStock" },
+    sellerOrders: { path: "/seller-orders" },
+    sellerOrderStatus: { path: "/seller-order-status" },
+    deliveryOrders: { path: "/delivery-orders" },
+    deliveryStatus: { path: "/delivery-status" }
   };
 
   async function call(action, payload, functionsApi) {
@@ -38,7 +42,7 @@
       return { data: result };
     }
 
-    if (functionsApi && typeof functionsApi.httpsCallable === "function") {
+    if (route.callable && functionsApi && typeof functionsApi.httpsCallable === "function") {
       return functionsApi.httpsCallable(route.callable)(payload || {});
     }
     throw new Error("Spark backend अभी configure नहीं हुआ है। Cloudflare Worker deploy करके backend-config.js में उसका URL डालें।");
