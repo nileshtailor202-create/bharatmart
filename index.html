@@ -433,7 +433,7 @@ body.bm-dark-theme .bm-order-success h2{color:#edf3fc!important}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
 <script src="./backend-config.js?v=1"></script>
-<script src="./backend-client.js?v=1"></script>
+<script src="./backend-client.js?v=2"></script>
 <script>
 const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomain:"bharatmart-26a2f.firebaseapp.com",projectId:"bharatmart-26a2f",storageBucket:"bharatmart-26a2f.firebasestorage.app",messagingSenderId:"858559088379",appId:"1:858559088379:web:66ee91a3b6a2f97659d25e"};
 const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
@@ -809,7 +809,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=92",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=93",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
@@ -872,7 +872,7 @@ if("serviceWorker" in navigator){
   document.addEventListener("click",e=>{const coupon=e.target.closest("[data-copy-coupon]");if(coupon){const code=coupon.dataset.copyCoupon;navigator.clipboard?.writeText(code).then(()=>toast("कूपन कॉपी हो गया")).catch(()=>toast("कूपन कोड: "+code));return}const b=e.target.closest("#headCart,#cartOpen,[data-add],.cardactions button");if(!b)return;const count=$("cartCount");if(count){count.classList.remove("bm-pop");void count.offsetWidth;count.classList.add("bm-pop")}});
 })();
 </script>
-<script src="./marketplace-enhancements.js?v=1"></script>
+<script src="./marketplace-enhancements.js?v=2"></script>
 <script src="./bharatmart-experience.js?v=1"></script>
 <script>
 
