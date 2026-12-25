@@ -121,7 +121,10 @@
       const min = Number($("bmMinPrice").value || 0);
       const max = Number($("bmMaxPrice").value || 0);
       if (max && max < min) return window.toast("अधिकतम कीमत, न्यूनतम कीमत से कम नहीं हो सकती।");
-      const current = typeof products !== "undefined" && Array.isArray(products) ? products : [];
+      // Read the live product data, not the DOM container named "products".
+      // The previous code treated that element as an array, so every lookup
+      // returned undefined and a minimum-price filter hid all product cards.
+      const current = typeof getProducts === "function" ? getProducts() : [];
       products?.querySelectorAll(".card[data-detail]").forEach((node) => {
         const p = current.find((x) => x.id === node.dataset.detail);
         const price = Number(p?.price || 0);
