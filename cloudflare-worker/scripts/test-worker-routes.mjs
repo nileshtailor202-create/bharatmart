@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+const allowedOrigin = "https://nileshtailor202-create.github.io";
+const env = {
+  ALLOWED_ORIGINS: allowedOrigin,
+  FIREBASE_PROJECT_ID: "bharatmart-26a2f"
+};
+
+async function call(path, options = {}) {
+  const headers = {};
+  if (options.origin) headers.Origin = options.origin;
+  if (options.authorization) headers.Authorization = options.authorization;
+  if (options.body !== undefined) headers["Content-Type"] = "application/json";
+
+  return worker.fetch(new Request("https://bharatmart-test.local" + path, {
+    method: options.method || "GET",
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body)
+  }), env);
+}
+
+const health = await call("/health", { origin: allowedOrigin });
+assert.equal(health.status, 200, "health endpoint should respond successfully");
+assert.equal(health.headers.get("Access-Control-Allow-Origin"), allowedOrigin);
+assert.equal(health.headers.get("Cache-Control"), "no-store");
+const healthData = await health.json();
+assert.equal(healthData.ok, true);
+assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
+assert.equal(healthData.version, "1.1.0");
+
+const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
+assert.equal(preflight.status, 204, "CORS preflight should return 204");
+assert.equal(preflight.headers.get("Access-Control-Allow-Origin"), allowedOrigin);
+assert.match(preflight.headers.get("Access-Control-Allow-Methods") || "", /POST/);
+
+const forbiddenOrigin = await call("/health", { origin: "https://unexpected.example" });
+assert.equal(forbiddenOrigin.status, 403, "unapproved browser origins should be rejected");
+
+const unknownRoute = await call("/not-a-bharatmart-route", { method: "POST", body: {} });
+assert.equal(unknownRoute.status, 404, "unknown API routes should return 404");
+
+for (const route of [
+  "/checkout",
+  "/cancel",
+  "/seller-orders",
+  "/seller-order-status",
+  "/delivery-orders",
+  "/delivery-status"
+]) {
+  const response = await call(route, { method: "POST", body: {} });
+  assert.equal(response.status, 401, route + " should require a Firebase login token");
+  const data = await response.json();
+  assert.equal(data.ok, false);
+}
+
+console.log("Worker route smoke tests passed: health, CORS, origin guard, route guard and authentication gates.");
