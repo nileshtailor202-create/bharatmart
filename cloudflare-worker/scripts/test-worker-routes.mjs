@@ -1,5 +1,14 @@
 import assert from "node:assert/strict";
 import worker from "../src/index.js";
+import fs from "node:fs";
+
+const workerSource = fs.readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+const sellerProjection = workerSource.match(/async function getSellerOrders[\\s\\S]*?async function updateSellerOrderStatus/);
+assert.ok(sellerProjection, "seller order projection should exist");
+assert.match(sellerProjection[0], /sellerId:\\s*user\\.uid/, "seller items must include the authenticated seller ID expected by seller-orders.js");
+assert.doesNotMatch(sellerProjection[0], /utrId\\s*:/, "seller projection must not expose customer UTR references");
+assert.doesNotMatch(sellerProjection[0], /email\\s*:/, "seller projection must not expose customer email");
+
 
 const allowedOrigin = "https://nileshtailor202-create.github.io";
 const env = {
