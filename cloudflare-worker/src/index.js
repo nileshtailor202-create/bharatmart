@@ -791,7 +791,8 @@ function settlementRate(order, sellerId, seller, payout) {
 }
 
 function settlementView(orderId, order, sellerId, seller, payout) {
-  const grossAmount = Number(payout && payout.grossAmount);
+  const grossAmount = payout && payout.grossAmount !== undefined && payout.grossAmount !== null
+    ? Number(payout.grossAmount) : NaN;
   const gross = Number.isFinite(grossAmount) && grossAmount >= 0
     ? grossAmount : settlementGross(order, sellerId);
   const rate = settlementRate(order, sellerId, seller, payout);
