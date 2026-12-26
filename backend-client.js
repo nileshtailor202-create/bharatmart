@@ -5,6 +5,10 @@
     cancel: { path: "/cancel", callable: "cancelOrderAndRestoreStock" },
     sellerOrders: { path: "/seller-orders" },
     sellerOrderStatus: { path: "/seller-order-status" },
+    sellerFinance: { path: "/seller-finance" },
+    adminFinance: { path: "/admin-finance" },
+    adminSetCommission: { path: "/admin-set-commission" },
+    adminMarkSettlementPaid: { path: "/admin-mark-settlement-paid" },
     deliveryOrders: { path: "/delivery-orders" },
     deliveryStatus: { path: "/delivery-status" }
   };
