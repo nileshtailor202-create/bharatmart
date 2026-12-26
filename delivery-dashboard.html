@@ -44,7 +44,32 @@ function message(s){$("authMessage").textContent=s}
 $("showApply").onclick=()=>{show("applyPanel");$("applyEmail").value=$("email").value};
 $("backLogin").onclick=()=>show("authPanel");
 $("loginForm").onsubmit=async e=>{e.preventDefault();try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);message("")}catch(err){message("Login नहीं हुआ: "+err.message)}};
-$("applyForm").onsubmit=async e=>{e.preventDefault();const email=$("applyEmail").value.trim(),password=$("applyPassword").value,name=$("agentName").value.trim(),phone=$("agentPhone").value.trim(),city=$("agentCity").value.trim(),vehicleType=$("vehicleType").value;if(!/^[0-9]{10}$/.test(phone))return alert("10 अंकों का मोबाइल नंबर भरें।");try{let cred;try{cred=await auth.createUserWithEmailAndPassword(email,password)}catch(err){if(err.code==="auth/email-already-in-use"){cred=await auth.signInWithEmailAndPassword(email,password)}else throw err}await db.collection("deliveryAgents").doc(cred.user.uid).set({uid:cred.user.uid,email,name,phone,city,vehicleType,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});$("applyForm").reset();message("आवेदन भेज दिया गया है। Admin approval बाकी है।");await loadAgent();}catch(err){alert("आवेदन सेव नहीं हुआ: "+err.message)}};
+$("applyForm").onsubmit=async e=>{
+ e.preventDefault();
+ const email=$("applyEmail").value.trim(),password=$("applyPassword").value,name=$("agentName").value.trim(),phone=$("agentPhone").value.trim(),city=$("agentCity").value.trim(),vehicleType=$("vehicleType").value;
+ if(!/^[0-9]{10}$/.test(phone))return alert("10 अंकों का मोबाइल नंबर भरें।");
+ if(!name||!city)return alert("पूरा नाम और शहर भरें।");
+ try{
+  let applicant=auth.currentUser;
+  if(!applicant||String(applicant.email||"").toLowerCase()!==email.toLowerCase()){
+   try{const credential=await auth.createUserWithEmailAndPassword(email,password);applicant=credential.user}
+   catch(err){if(err.code==="auth/email-already-in-use"){const credential=await auth.signInWithEmailAndPassword(email,password);applicant=credential.user}else throw err}
+  }
+  const agentRef=db.collection("deliveryAgents").doc(applicant.uid);
+  const existing=await agentRef.get();
+  if(existing.exists){
+   const status=existing.data().status||"pending";
+   $("applyForm").reset();
+   message(status==="approved"?"इस अकाउंट का Delivery Partner आवेदन पहले से approved है।":status==="rejected"?"इस अकाउंट का आवेदन पहले reject हुआ था। Admin से संपर्क करें।":"इस अकाउंट का आवेदन पहले से जमा है। Admin approval का इंतज़ार करें।");
+   await loadAgent();
+   return;
+  }
+  await agentRef.set({uid:applicant.uid,email:applicant.email||email,name,phone,city,vehicleType,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+  $("applyForm").reset();
+  message("आवेदन भेज दिया गया है। Admin approval बाकी है।");
+  await loadAgent();
+ }catch(err){alert("आवेदन सेव नहीं हुआ: "+err.message)}
+};
 $("logoutBtn").onclick=()=>auth.signOut();
 $("refreshBtn").onclick=loadAgent;
 function renderDeliveryOrders(){
