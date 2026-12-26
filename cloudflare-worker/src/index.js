@@ -759,6 +759,7 @@ async function getSellerOrders(env, user) {
       .filter(item => item && item.sellerId === user.uid)
       .map(item => ({
         productId: String(item.productId || ""),
+        sellerId: user.uid,
         name: String(item.name || "Product").slice(0, 100),
         price: Number(item.price || 0),
         quantity: Number(item.quantity || 1)
