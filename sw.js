@@ -1,4 +1,4 @@
-const CACHE_NAME = "bharatmart-v93";
+const CACHE_NAME = "bharatmart-v94";
 
 self.addEventListener("install", (event) => {
   self.skipWaiting();
@@ -27,7 +27,6 @@ self.addEventListener("install", (event) => {
       "./flipkart.css",
       "./assets/bharatmart-logo.svg",
       "./icons/bharatmart-icon.svg",
-      "./assets/bharatmart-logo.svg",
       "./icons/bharatmart-upi-qr.png",
       "./icons/bharatmart-upi-qr.svg"
     ]))
