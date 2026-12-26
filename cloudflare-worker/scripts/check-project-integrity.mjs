@@ -66,8 +66,8 @@ for (const file of files.filter((f) => /\.html?$/i.test(f))) {
   while ((tag = tagPattern.exec(source))) {
     const kind = tag[1].toLowerCase();
     const attr = kind === "script" ? "src" : kind === "link" ? "href" : "src";
-    const match = tag[2].match(new RegExp("\\b" + attr + "\\s*=\\s*([\\"'])(.*?)\\1", "i"));
-    if (match) checkReference(match[2], file, kind + " " + attr);
+    const match = tag[2].match(new RegExp("\\b" + attr + "\\s*=\\s*(?:\"([^\"]*)\"|\'([^\']*)\')", "i"));
+    if (match) checkReference(match[1] ?? match[2], file, kind + " " + attr);
   }
 
   const scripts = /<script\b([^>]*)>([\s\S]*?)<\/script\s*>/gi;
