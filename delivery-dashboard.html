@@ -128,9 +128,12 @@ document.addEventListener("click",async e=>{
  if(!b)return;
  b.disabled=true;
  const next=b.dataset.nextStatus;
+ const order=deliveryOrders.find(x=>x.id===b.dataset.updateStatus);
+ const isCod=next==="डिलीवर"&&order?.paymentMethod==="COD";
+ if(isCod&&!confirm("क्या आपने ग्राहक से पूरा Cash on Delivery भुगतान प्राप्त कर लिया है? केवल रकम मिलने के बाद ही OK दबाएँ।")){b.disabled=false;return}
  const note=next==="डिलीवर"?"Delivered by partner":"Shipment handed to customer route";
  try{
-  await window.bmTrustedCall("deliveryStatus",{orderId:b.dataset.updateStatus,status:next,note});
+  await window.bmTrustedCall("deliveryStatus",{orderId:b.dataset.updateStatus,status:next,note,cashCollected:isCod});
   await loadAgent();
  }catch(err){b.disabled=false;alert("Status update नहीं हुआ: "+err.message)}
 });
