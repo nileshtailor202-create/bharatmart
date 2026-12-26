@@ -17,6 +17,7 @@ assert.match(workerSource, /async function getSellerFinance[\s\S]*?sellerPayouts
 assert.match(workerSource, /async function setAdminCommission[\s\S]*?commissionRate: rate/, "admin commission endpoint must set seller commission rates");
 assert.match(workerSource, /async function markAdminSettlementPaid[\s\S]*?transactionRef: transactionRef/, "admin payout records must require a bank/UPI reference");
 assert.match(workerSource, /sellerCommissionRates: sellerCommissionRates/, "checkout must snapshot commission rates for each seller");
+assert.match(workerSource, /payout && payout\.grossAmount !== undefined && payout\.grossAmount !== null/, "unpersisted historical settlements must calculate gross from order items");
 assert.match(workerSource, /async function getSellerFinance[\s\S]*?sellerPayouts/, "seller finance must read the private settlement ledger");
 assert.match(workerSource, /async function setAdminCommission[\s\S]*?commissionRate: rate/, "admin commission endpoint must set seller commission rates");
 assert.match(workerSource, /async function markAdminSettlementPaid[\s\S]*?transactionRef: transactionRef/, "admin payout records must require a bank/UPI reference");
