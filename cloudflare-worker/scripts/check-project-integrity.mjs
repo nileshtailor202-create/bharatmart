@@ -30,6 +30,8 @@ const insideRoot = (file) => file === root || file.startsWith(root + path.sep);
 function checkReference(raw, owner, description) {
   const value = String(raw || "").trim();
   if (!value || /^(?:https?:|data:|blob:|\/\/|#|mailto:|tel:|javascript:)/i.test(value)) return;
+  // Values assembled at runtime inside template-generated HTML are not filesystem paths.
+  if (value.includes("${") || value.includes("'+") || value.includes("+'")) return;
   let pathname;
   try {
     const base = "https://bharatmart.local/" + relative(owner);
