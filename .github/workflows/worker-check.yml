@@ -5,17 +5,27 @@ on:
     branches: [main, spark-compatible-backend]
     paths:
       - "cloudflare-worker/**"
-      - "index.html"
-      - "admin-dashboard.html"
-      - "seller-dashboard.html"
-      - "delivery-dashboard.html"
+      - "*.html"
+      - "*.js"
+      - "*.css"
+      - "*.json"
+      - "firestore.rules"
+      - "sw.js"
+      - ".firebaserc"
+      - "icons/**"
+      - "assets/**"
   pull_request:
     paths:
       - "cloudflare-worker/**"
-      - "index.html"
-      - "admin-dashboard.html"
-      - "seller-dashboard.html"
-      - "delivery-dashboard.html"
+      - "*.html"
+      - "*.js"
+      - "*.css"
+      - "*.json"
+      - "firestore.rules"
+      - "sw.js"
+      - ".firebaserc"
+      - "icons/**"
+      - "assets/**"
 
 jobs:
   syntax-and-build:
@@ -28,7 +38,7 @@ jobs:
       - name: Install Worker tooling
         working-directory: cloudflare-worker
         run: npm install
-      - name: Check JavaScript syntax
+      - name: Check JavaScript syntax and project integrity
         working-directory: cloudflare-worker
         run: npm run check
       - name: Build Worker bundle without deploying
