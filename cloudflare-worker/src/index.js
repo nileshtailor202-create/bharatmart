@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.2";
+const API_VERSION = "1.1.3";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -491,11 +491,13 @@ async function createCheckoutOrder(request, env, user, body) {
 
   const sellerNames = Array.from(sellerIds).map(id => docName(env, "sellers", id));
   const sellersRead = await batchGet(env, accessToken, transaction, sellerNames);
+  const sellerCommissionRates = {};
   for (const id of sellerIds) {
     const seller = sellersRead.get(docName(env, "sellers", id));
     if (!seller || seller.fields.status !== "approved") {
       fail("इस product का Seller अभी approved नहीं है।", 409);
     }
+    sellerCommissionRates[id] = validCommissionRate(seller.fields.commissionRate);
   }
 
   let couponSnap = null;
@@ -565,6 +567,7 @@ async function createCheckoutOrder(request, env, user, body) {
     items: items,
     sellerIds: sellers,
     sellerStatuses: sellerStatuses,
+    sellerCommissionRates: sellerCommissionRates,
     subtotal: subtotal,
     total: total,
     paymentMethod: paymentMethod,
@@ -726,10 +729,10 @@ async function approvedRoleToken(env, user, collection, label) {
   return token;
 }
 
-async function queryOrdersByField(env, token, fieldPath, op, value) {
+async function queryCollectionByField(env, token, collection, fieldPath, op, value) {
   const rows = await firestoreRequest(env, token, ":runQuery", {
     structuredQuery: {
-      from: [{ collectionId: "orders" }],
+      from: [{ collectionId: collection }],
       where: {
         fieldFilter: {
           field: { fieldPath: fieldPath },
@@ -744,6 +747,195 @@ async function queryOrdersByField(env, token, fieldPath, op, value) {
     id: row.document.name.split("/").pop(),
     fields: decodeFields(row.document.fields || {})
   }));
+}
+
+async function queryCollection(env, token, collection) {
+  const rows = await firestoreRequest(env, token, ":runQuery", {
+    structuredQuery: { from: [{ collectionId: collection }], limit: 300 }
+  });
+  return rows.filter(row => row && row.document).map(row => ({
+    id: row.document.name.split("/").pop(),
+    fields: decodeFields(row.document.fields || {})
+  }));
+}
+
+async function queryOrdersByField(env, token, fieldPath, op, value) {
+  return queryCollectionByField(env, token, "orders", fieldPath, op, value);
+}
+
+function validCommissionRate(value) {
+  const rate = Number(value);
+  return Number.isFinite(rate) && rate >= 0 && rate <= 50 ? rate : null;
+}
+
+function settlementDocumentId(orderId, sellerId) {
+  return "settlement_" + orderId + "_" + sellerId;
+}
+
+function settlementGross(order, sellerId) {
+  const items = Array.isArray(order.items) ? order.items : [];
+  return Math.round(items.filter(item => item && item.sellerId === sellerId)
+    .reduce((sum, item) => sum + Number(item.price || 0) * Number(item.quantity || 1), 0) * 100) / 100;
+}
+
+function settlementRate(order, sellerId, seller, payout) {
+  const stored = payout && validCommissionRate(payout.commissionRate);
+  if (stored !== null) return stored;
+  const orderRates = order && order.sellerCommissionRates;
+  if (orderRates && Object.prototype.hasOwnProperty.call(orderRates, sellerId)) {
+    return validCommissionRate(orderRates[sellerId]);
+  }
+  return validCommissionRate(seller && seller.commissionRate);
+}
+
+function settlementView(orderId, order, sellerId, seller, payout) {
+  const grossAmount = Number(payout && payout.grossAmount);
+  const gross = Number.isFinite(grossAmount) && grossAmount >= 0
+    ? grossAmount : settlementGross(order, sellerId);
+  const rate = settlementRate(order, sellerId, seller, payout);
+  const commissionAmount = rate === null ? null : Math.round(gross * rate) / 100;
+  const netAmount = rate === null ? null : Math.round((gross - commissionAmount) * 100) / 100;
+  return {
+    id: settlementDocumentId(orderId, sellerId),
+    orderId: orderId,
+    sellerId: sellerId,
+    sellerName: String((seller && (seller.shopName || seller.name)) || "Seller").slice(0, 100),
+    grossAmount: gross,
+    commissionRate: rate,
+    commissionAmount: commissionAmount,
+    netAmount: netAmount,
+    status: payout && payout.status === "paid" ? "paid" : (rate === null ? "rate_required" : "pending"),
+    transactionRef: String(payout && payout.transactionRef || ""),
+    paidAt: clientDate(payout && payout.paidAt),
+    createdAt: clientDate(order && order.createdAt)
+  };
+}
+
+async function getSellerFinance(env, user) {
+  const token = await approvedRoleToken(env, user, "sellers", "Seller");
+  const sellerRef = docName(env, "sellers", user.uid);
+  const sellerDocs = await batchGet(env, token, undefined, [sellerRef]);
+  const seller = (sellerDocs.get(sellerRef) || {}).fields || {};
+  const orders = await queryOrdersByField(env, token, "sellerIds", "ARRAY_CONTAINS", user.uid);
+  const eligible = orders.filter(({ fields: order }) =>
+    order.status === "डिलीवर" && (order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid")
+  );
+  const payoutRefs = eligible.map(({ id }) => docName(env, "sellerPayouts", settlementDocumentId(id, user.uid)));
+  const payoutDocs = await batchGet(env, token, undefined, payoutRefs);
+  const rows = eligible.map(({ id, fields: order }) => {
+    const ref = docName(env, "sellerPayouts", settlementDocumentId(id, user.uid));
+    return settlementView(id, order, user.uid, seller, payoutDocs.get(ref)?.fields || null);
+  }).sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  return {
+    commissionRate: validCommissionRate(seller.commissionRate),
+    settlements: rows,
+    totals: {
+      eligible: rows.reduce((sum, row) => sum + (row.netAmount === null ? 0 : row.netAmount), 0),
+      pending: rows.filter(row => row.status !== "paid").reduce((sum, row) => sum + (row.netAmount === null ? 0 : row.netAmount), 0),
+      paid: rows.filter(row => row.status === "paid").reduce((sum, row) => sum + (row.netAmount === null ? 0 : row.netAmount), 0),
+      rateRequired: rows.filter(row => row.status === "rate_required").length
+    }
+  };
+}
+
+async function getAdminFinance(env, user) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const token = await googleAccessToken(env);
+  const [sellerRows, orderRows] = await Promise.all([
+    queryCollection(env, token, "sellers"),
+    queryOrdersByField(env, token, "status", "EQUAL", "डिलीवर")
+  ]);
+  const sellerMap = new Map(sellerRows.map(row => [row.id, row.fields || {}]));
+  const pairs = [];
+  for (const row of orderRows) {
+    const order = row.fields || {};
+    if (!(order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid")) continue;
+    for (const sellerId of (Array.isArray(order.sellerIds) ? order.sellerIds : [])) {
+      if (settlementGross(order, sellerId) > 0) pairs.push({ orderId: row.id, order, sellerId });
+    }
+  }
+  const refs = pairs.map(row => docName(env, "sellerPayouts", settlementDocumentId(row.orderId, row.sellerId)));
+  const payoutDocs = await batchGet(env, token, undefined, refs);
+  const settlements = pairs.map(row => {
+    const ref = docName(env, "sellerPayouts", settlementDocumentId(row.orderId, row.sellerId));
+    return settlementView(row.orderId, row.order, row.sellerId, sellerMap.get(row.sellerId) || {}, payoutDocs.get(ref)?.fields || null);
+  }).sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  return {
+    sellers: sellerRows.map(row => ({
+      id: row.id,
+      name: String((row.fields && (row.fields.shopName || row.fields.name)) || "Seller"),
+      status: String((row.fields && row.fields.status) || "pending"),
+      commissionRate: validCommissionRate(row.fields && row.fields.commissionRate)
+    })).sort((a, b) => a.name.localeCompare(b.name)),
+    settlements: settlements
+  };
+}
+
+async function setAdminCommission(env, user, body) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const sellerId = cleanString(body.sellerId, 128, "Seller ID");
+  const rate = Number(body.commissionRate);
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(sellerId) || !Number.isFinite(rate) || rate < 0 || rate > 50) {
+    fail("Commission 0 से 50 प्रतिशत के बीच दर्ज करें।", 400);
+  }
+  const token = await googleAccessToken(env);
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "sellers", sellerId);
+  const docs = await batchGet(env, token, transaction, [ref]);
+  const snap = docs.get(ref);
+  if (!snap || snap.fields.status !== "approved") fail("Approved Seller नहीं मिला।", 404);
+  const now = timestampNow();
+  const write = updateWrite(ref, {
+    commissionRate: rate,
+    commissionUpdatedAt: now,
+    commissionUpdatedBy: user.uid
+  }, ["commissionRate", "commissionUpdatedAt", "commissionUpdatedBy"], snap.updateTime);
+  await commitWrites(env, token, transaction, [write]);
+  return { sellerId, commissionRate: rate };
+}
+
+async function markAdminSettlementPaid(env, user, body) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  const sellerId = cleanString(body.sellerId, 128, "Seller ID");
+  const transactionRef = cleanString(body.transactionRef, 120, "Bank / UPI reference");
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(orderId) || !/^[A-Za-z0-9_-]{1,128}$/.test(sellerId)) {
+    fail("Order या Seller ID सही नहीं है।", 400);
+  }
+  const token = await googleAccessToken(env);
+  const transaction = await beginTransaction(env, token);
+  const orderRef = docName(env, "orders", orderId);
+  const sellerRef = docName(env, "sellers", sellerId);
+  const payoutRef = docName(env, "sellerPayouts", settlementDocumentId(orderId, sellerId));
+  const docs = await batchGet(env, token, transaction, [orderRef, sellerRef, payoutRef]);
+  const orderSnap = docs.get(orderRef), sellerSnap = docs.get(sellerRef), payoutSnap = docs.get(payoutRef);
+  if (!orderSnap || !sellerSnap || sellerSnap.fields.status !== "approved") fail("Order या Approved Seller नहीं मिला।", 404);
+  const order = orderSnap.fields || {};
+  if (order.status !== "डिलीवर" || !(order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid")) {
+    fail("केवल पूरी तरह डिलीवर और भुगतान प्राप्त Order का settlement हो सकता है।", 409);
+  }
+  if (!(Array.isArray(order.sellerIds) && order.sellerIds.includes(sellerId)) || settlementGross(order, sellerId) <= 0) {
+    fail("यह Order इस Seller का नहीं है।", 403);
+  }
+  if (payoutSnap && payoutSnap.fields.status === "paid") fail("इस Order का Seller settlement पहले ही Paid है।", 409);
+  const previous = payoutSnap && payoutSnap.fields || {};
+  const rate = settlementRate(order, sellerId, sellerSnap.fields || {}, previous);
+  if (rate === null) fail("पहले Seller के लिए Commission Rate सेट करें।", 409);
+  const gross = settlementGross(order, sellerId);
+  const commission = Math.round(gross * rate) / 100;
+  const net = Math.round((gross - commission) * 100) / 100;
+  const now = timestampNow();
+  const record = {
+    orderId, sellerId, grossAmount: gross, commissionRate: rate,
+    commissionAmount: commission, netAmount: net, status: "paid",
+    transactionRef: transactionRef, paidAt: now, paidBy: user.uid,
+    updatedAt: now, currency: "INR"
+  };
+  const write = payoutSnap
+    ? updateWrite(payoutRef, record, Object.keys(record), payoutSnap.updateTime)
+    : createWrite(payoutRef, { ...record, createdAt: now });
+  await commitWrites(env, token, transaction, [write]);
+  return { orderId, sellerId, grossAmount: gross, commissionAmount: commission, netAmount: net, commissionRate: rate, status: "paid" };
 }
 
 function clientDate(value) {
@@ -879,8 +1071,30 @@ async function updateDeliveryStatus(env, user, body) {
     patch.codCollectedBy = user.uid;
     updateMask.push("paymentStatus", "codCollectedAt", "codCollectedBy");
   }
-  const write = updateWrite(ref, patch, updateMask, snap.updateTime);
-  await commitWrites(env, token, transaction, [write]);
+  const writes = [updateWrite(ref, patch, updateMask, snap.updateTime)];
+  if (next === "डिलीवर") {
+    const sellerIds = Array.isArray(order.sellerIds) ? order.sellerIds.filter(id => /^[A-Za-z0-9_-]{1,128}$/.test(String(id))) : [];
+    const sellerRefs = sellerIds.map(id => docName(env, "sellers", id));
+    const payoutRefs = sellerIds.map(id => docName(env, "sellerPayouts", settlementDocumentId(orderId, id)));
+    const related = await batchGet(env, token, transaction, sellerRefs.concat(payoutRefs));
+    for (const sellerId of sellerIds) {
+      const payoutRef = docName(env, "sellerPayouts", settlementDocumentId(orderId, sellerId));
+      if (related.get(payoutRef)) continue;
+      const gross = settlementGross(order, sellerId);
+      if (gross <= 0) continue;
+      const seller = related.get(docName(env, "sellers", sellerId))?.fields || {};
+      const rate = settlementRate(order, sellerId, seller, null);
+      const commission = rate === null ? null : Math.round(gross * rate) / 100;
+      const net = rate === null ? null : Math.round((gross - commission) * 100) / 100;
+      writes.push(createWrite(payoutRef, {
+        orderId: orderId, sellerId: sellerId, grossAmount: gross,
+        commissionRate: rate, commissionAmount: commission, netAmount: net,
+        status: rate === null ? "rate_required" : "pending",
+        createdAt: now, currency: "INR"
+      }));
+    }
+  }
+  await commitWrites(env, token, transaction, writes);
   return {
     orderId: orderId,
     status: next,
@@ -933,7 +1147,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/seller-orders", "/seller-order-status", "/delivery-orders", "/delivery-status"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/seller-orders", "/seller-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -945,6 +1159,10 @@ export default {
         "/cancel": () => cancelOrderAndRestoreStock(env, user, body),
         "/seller-orders": () => getSellerOrders(env, user),
         "/seller-order-status": () => updateSellerOrderStatus(env, user, body),
+        "/seller-finance": () => getSellerFinance(env, user),
+        "/admin-finance": () => getAdminFinance(env, user),
+        "/admin-set-commission": () => setAdminCommission(env, user, body),
+        "/admin-mark-settlement-paid": () => markAdminSettlementPaid(env, user, body),
         "/delivery-orders": () => getDeliveryOrders(env, user),
         "/delivery-status": () => updateDeliveryStatus(env, user, body)
       };
