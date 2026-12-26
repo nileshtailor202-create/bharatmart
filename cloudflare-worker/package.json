@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "check": "node --check src/index.js && node scripts/check-inline-js.mjs && node scripts/check-project-integrity.mjs"
+    "check": "node --check src/index.js && node scripts/check-inline-js.mjs && node scripts/check-project-integrity.mjs && node scripts/test-worker-routes.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.0.0"
