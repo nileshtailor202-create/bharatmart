@@ -9,6 +9,12 @@ assert.match(sellerProjection[0], /sellerId:\s*user\.uid/, "seller items must in
 assert.doesNotMatch(sellerProjection[0], /utrId\s*:/, "seller projection must not expose customer UTR references");
 assert.doesNotMatch(sellerProjection[0], /email\s*:/, "seller projection must not expose customer email");
 
+const deliveryHandler = workerSource.match(/async function updateDeliveryStatus[\s\S]*?export default/);
+assert.ok(deliveryHandler, "delivery status handler should exist");
+assert.match(deliveryHandler[0], /body\.cashCollected !== true/, "COD delivery must require an explicit cash collection confirmation");
+assert.match(deliveryHandler[0], /patch\.paymentStatus = "COD - Paid"/, "completed COD deliveries must record collected payment");
+
+
 
 const allowedOrigin = "https://nileshtailor202-create.github.io";
 const env = {
@@ -36,7 +42,7 @@ assert.equal(health.headers.get("Cache-Control"), "no-store");
 const healthData = await health.json();
 assert.equal(healthData.ok, true);
 assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
-assert.equal(healthData.version, "1.1.1");
+assert.equal(healthData.version, "1.1.2");
 
 const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
 assert.equal(preflight.status, 204, "CORS preflight should return 204");
