@@ -857,9 +857,11 @@ async function getAdminFinance(env, user) {
       if (settlementGross(order, sellerId) > 0) pairs.push({ orderId: row.id, order, sellerId });
     }
   }
-  const refs = pairs.map(row => docName(env, "sellerPayouts", settlementDocumentId(row.orderId, row.sellerId)));
+  // Keep the dashboard response and Firestore batchGet bounded on the free plan.
+  const visiblePairs = pairs.slice(0, 300);
+  const refs = visiblePairs.map(row => docName(env, "sellerPayouts", settlementDocumentId(row.orderId, row.sellerId)));
   const payoutDocs = await batchGet(env, token, undefined, refs);
-  const settlements = pairs.map(row => {
+  const settlements = visiblePairs.map(row => {
     const ref = docName(env, "sellerPayouts", settlementDocumentId(row.orderId, row.sellerId));
     return settlementView(row.orderId, row.order, row.sellerId, sellerMap.get(row.sellerId) || {}, payoutDocs.get(ref)?.fields || null);
   }).sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
