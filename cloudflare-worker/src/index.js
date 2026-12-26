@@ -864,13 +864,28 @@ async function updateDeliveryStatus(env, user, body) {
     (["डिलीवर", "डिलीवरी असफल"].includes(next) && order.status === "भेज दिया");
   if (!validTransition) fail("यह Delivery status transition अभी मान्य नहीं है।", 409);
   const now = timestampNow();
-  const write = updateWrite(ref, {
+  const patch = {
     status: next,
     deliveryNote: note,
     deliveryUpdatedAt: now
-  }, ["status", "deliveryNote", "deliveryUpdatedAt"], snap.updateTime);
+  };
+  const updateMask = ["status", "deliveryNote", "deliveryUpdatedAt"];
+  if (next === "डिलीवर" && order.paymentMethod === "COD") {
+    if (body.cashCollected !== true || order.paymentStatus !== "COD - Due") {
+      fail("COD ऑर्डर पूरा करने से पहले ग्राहक से पूरी रकम मिलने की पुष्टि जरूरी है।", 409);
+    }
+    patch.paymentStatus = "COD - Paid";
+    patch.codCollectedAt = now;
+    patch.codCollectedBy = user.uid;
+    updateMask.push("paymentStatus", "codCollectedAt", "codCollectedBy");
+  }
+  const write = updateWrite(ref, patch, updateMask, snap.updateTime);
   await commitWrites(env, token, transaction, [write]);
-  return { orderId: orderId, status: next };
+  return {
+    orderId: orderId,
+    status: next,
+    paymentStatus: patch.paymentStatus || order.paymentStatus || "Verified"
+  };
 }
 
 export default {
