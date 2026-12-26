@@ -784,7 +784,8 @@ function settlementRate(order, sellerId, seller, payout) {
   if (stored !== null) return stored;
   const orderRates = order && order.sellerCommissionRates;
   if (orderRates && Object.prototype.hasOwnProperty.call(orderRates, sellerId)) {
-    return validCommissionRate(orderRates[sellerId]);
+    const snapshotRate = validCommissionRate(orderRates[sellerId]);
+    if (snapshotRate !== null) return snapshotRate;
   }
   return validCommissionRate(seller && seller.commissionRate);
 }
