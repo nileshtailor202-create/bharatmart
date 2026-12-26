@@ -17,7 +17,7 @@
       '<h3 style="margin-top:18px">Commission Rates (0–50%)</h3><div class="table-wrap"><table><thead><tr><th>Seller</th><th>Status</th><th>Commission %</th><th>Action</th></tr></thead><tbody id="bmCommissionRows"><tr><td colspan="4">Finance data लोड हो रहा है…</td></tr></tbody></table></div>' +
       '<h3 style="margin-top:20px">Delivered Orders — Seller Payout Ledger</h3><div class="toolbar"><input id="bmSettlementSearch" type="search" placeholder="Order ID / Seller खोजें…"><select id="bmSettlementFilter"><option value="all">सभी</option><option value="pending">Pending</option><option value="rate_required">Rate required</option><option value="paid">Paid</option></select></div>' +
       '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Seller</th><th>Gross</th><th>Commission</th><th>Seller Net</th><th>Status / Payout</th></tr></thead><tbody id="bmSettlementRows"><tr><td colspan="6">Settlement data लोड हो रहा है…</td></tr></tbody></table></div>' +
-      '<p class="muted">अधिकतम 300 delivered orders तक की हाल की जानकारी दिखाई जाती है। पुराने delivered orders का settlement record भी इसी सूची में calculate होता है।</p>';
+      '<p class="muted">अधिकतम 300 seller-order settlement rows दिखाई जाती हैं। बड़े marketplace के लिए आगे pagination जोड़ी जा सकती है।</p>';
     grid.insertAdjacentElement("afterend", panel);
     $("bmAdminFinanceRefresh").addEventListener("click", load);
     $("bmSettlementSearch").addEventListener("input", renderSettlements);
