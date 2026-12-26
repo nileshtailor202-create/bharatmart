@@ -764,6 +764,7 @@ async function queryOrdersByField(env, token, fieldPath, op, value) {
 }
 
 function validCommissionRate(value) {
+  if (value === null || value === undefined || value === "") return null;
   const rate = Number(value);
   return Number.isFinite(rate) && rate >= 0 && rate <= 50 ? rate : null;
 }
