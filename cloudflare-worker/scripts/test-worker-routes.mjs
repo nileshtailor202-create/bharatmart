@@ -13,6 +13,10 @@ const deliveryHandler = workerSource.match(/async function updateDeliveryStatus[
 assert.ok(deliveryHandler, "delivery status handler should exist");
 assert.match(deliveryHandler[0], /body\.cashCollected !== true/, "COD delivery must require an explicit cash collection confirmation");
 assert.match(deliveryHandler[0], /patch\.paymentStatus = "COD - Paid"/, "completed COD deliveries must record collected payment");
+assert.match(workerSource, /async function getSellerFinance[\\s\\S]*?sellerPayouts/, "seller finance must read the private settlement ledger");
+assert.match(workerSource, /async function setAdminCommission[\\s\\S]*?commissionRate: rate/, "admin commission endpoint must set seller commission rates");
+assert.match(workerSource, /async function markAdminSettlementPaid[\\s\\S]*?transactionRef: transactionRef/, "admin payout records must require a bank/UPI reference");
+assert.match(workerSource, /sellerCommissionRates: sellerCommissionRates/, "checkout must snapshot commission rates for each seller");
 
 
 
@@ -42,7 +46,7 @@ assert.equal(health.headers.get("Cache-Control"), "no-store");
 const healthData = await health.json();
 assert.equal(healthData.ok, true);
 assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
-assert.equal(healthData.version, "1.1.2");
+assert.equal(healthData.version, "1.1.3");
 
 const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
 assert.equal(preflight.status, 204, "CORS preflight should return 204");
@@ -60,6 +64,10 @@ for (const route of [
   "/cancel",
   "/seller-orders",
   "/seller-order-status",
+  "/seller-finance",
+  "/admin-finance",
+  "/admin-set-commission",
+  "/admin-mark-settlement-paid",
   "/delivery-orders",
   "/delivery-status"
 ]) {
