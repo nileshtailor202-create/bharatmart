@@ -34,7 +34,8 @@ Repository की मौजूदा `firestore.rules` में ग्राह
 - UPI/QR के UTR को Admin को वास्तविक बैंक/UPI app में देखकर ही Verify करना है।
 - COD में डिलीवरी पर भुगतान किया जाता है।
 - Refund का status/transaction ID app में track होता है; वास्तविक refund Admin को बैंक/UPI ऐप से भेजना होगा।
-- कोई payment gateway, courier-provider API, automatic shipping label, automatic bank verification, OTP/SMS/WhatsApp/email/push notification provider, seller payout या automatic refund transfer अभी connected नहीं है।
+- Seller Commission और Settlement Ledger उपलब्ध है: Admin commission rate सेट कर सकता है और वास्तविक Bank / UPI transfer के बाद transaction reference के साथ payout Paid दर्ज कर सकता है। App अपने-आप पैसा transfer नहीं करता।
+- Automatic UPI/Card gateway confirmation, automatic refund transfer, courier-provider API, shipping labels/live tracking, OTP/SMS/WhatsApp/email/push provider अभी connected नहीं हैं.
 - Product image URL इस्तेमाल किए जा सकते हैं; device से photo upload के लिए अलग secure Storage setup चाहिए।
 
 ## Publish के बाद जाँचें

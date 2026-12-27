@@ -1,8 +1,25 @@
 import assert from "node:assert/strict";
-import worker from "../src/index.js";
+import worker, { canExposeFulfilmentDetails, sellerStatusTransitionAllowed } from "../src/index.js";
 import fs from "node:fs";
 
 const workerSource = fs.readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+
+assert.equal(canExposeFulfilmentDetails({ status: "रद्द", paymentMethod: "COD" }), false,
+  "cancelled COD orders must not expose fulfilment PII");
+assert.equal(canExposeFulfilmentDetails({ status: "नया", paymentMethod: "COD" }), true,
+  "active COD orders may expose fulfilment PII");
+assert.equal(canExposeFulfilmentDetails({ status: "नया", paymentMethod: "UPI", paymentStatus: "Verification Pending" }), false,
+  "unverified online orders must not expose fulfilment PII");
+assert.equal(canExposeFulfilmentDetails({ status: "नया", paymentMethod: "UPI", paymentStatus: "Verified" }), true,
+  "verified online orders may expose fulfilment PII");
+assert.equal(sellerStatusTransitionAllowed("नया", "तैयारी में"), true,
+  "Seller status may move forward");
+assert.equal(sellerStatusTransitionAllowed("भेज दिया", "तैयारी में"), false,
+  "Seller status must not move backwards");
+assert.equal(sellerStatusTransitionAllowed("तैयारी में", "डिलीवर"), false,
+  "Seller may not self-confirm final delivery");
+assert.equal(sellerStatusTransitionAllowed("तैयारी में", "तैयारी में"), true,
+  "re-saving the current Seller stage is harmless");
 const sellerProjection = workerSource.match(/async function getSellerOrders[\s\S]*?async function updateSellerOrderStatus/);
 assert.ok(sellerProjection, "seller order projection should exist");
 assert.match(sellerProjection[0], /sellerId:\s*user\.uid/, "seller items must include the authenticated seller ID expected by seller-orders.js");
@@ -23,6 +40,11 @@ assert.match(workerSource, /async function setAdminCommission[\s\S]*?commissionR
 assert.match(workerSource, /async function markAdminSettlementPaid[\s\S]*?transactionRef: transactionRef/, "admin payout records must require a bank/UPI reference");
 assert.match(workerSource, /sellerCommissionRates: sellerCommissionRates/, "checkout must snapshot commission rates for each seller");
 
+
+const deliveryProjection = workerSource.match(/async function getDeliveryOrders[\s\S]*?async function updateDeliveryStatus/);
+assert.ok(deliveryProjection, "delivery order projection should exist");
+assert.match(deliveryProjection[0], /canExposeFulfilmentDetails\(order\)/,
+  "cancelled or unverified assigned orders must not expose fulfilment PII");
 
 
 const allowedOrigin = "https://nileshtailor202-create.github.io";
@@ -51,7 +73,7 @@ assert.equal(health.headers.get("Cache-Control"), "no-store");
 const healthData = await health.json();
 assert.equal(healthData.ok, true);
 assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
-assert.equal(healthData.version, "1.1.3");
+assert.equal(healthData.version, "1.1.4");
 
 const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
 assert.equal(preflight.status, 204, "CORS preflight should return 204");

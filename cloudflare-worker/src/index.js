@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.3";
+const API_VERSION = "1.1.4";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -763,6 +763,18 @@ async function queryOrdersByField(env, token, fieldPath, op, value) {
   return queryCollectionByField(env, token, "orders", fieldPath, op, value);
 }
 
+export function canExposeFulfilmentDetails(order) {
+  return !!order && order.status !== "रद्द" &&
+    (order.paymentMethod === "COD" || order.paymentStatus === "Verified");
+}
+
+export function sellerStatusTransitionAllowed(current, next) {
+  const stages = ["नया", "तैयारी में", "भेजने के लिए तैयार", "भेज दिया"];
+  const from = stages.indexOf(current || "नया");
+  const to = stages.indexOf(next);
+  return from >= 0 && to >= 0 && to >= from;
+}
+
 function validCommissionRate(value) {
   if (value === null || value === undefined || value === "") return null;
   const rate = Number(value);
@@ -962,7 +974,7 @@ async function getSellerOrders(env, user) {
         quantity: Number(item.quantity || 1)
       }));
     if (!items.length) return null;
-    const paymentReady = order.paymentMethod === "COD" || order.paymentStatus === "Verified";
+    const paymentReady = canExposeFulfilmentDetails(order);
     return {
       id: id,
       createdAt: clientDate(order.createdAt),
@@ -985,7 +997,7 @@ async function updateSellerOrderStatus(env, user, body) {
   const token = await approvedRoleToken(env, user, "sellers", "Seller");
   const orderId = cleanString(body.orderId, 128, "Order ID");
   const next = cleanString(body.status, 40, "Order status");
-  const allowed = ["नया", "तैयारी में", "भेजने के लिए तैयार", "भेज दिया", "डिलीवर"];
+  const allowed = ["नया", "तैयारी में", "भेजने के लिए तैयार", "भेज दिया"];
   if (!/^[A-Za-z0-9_-]+$/.test(orderId) || !allowed.includes(next)) {
     fail("Order ID या status सही नहीं है।", 400);
   }
@@ -1004,6 +1016,13 @@ async function updateSellerOrderStatus(env, user, body) {
   if (!(order.paymentMethod === "COD" || order.paymentStatus === "Verified")) {
     fail("Admin payment Verified होने के बाद ही status बदला जा सकता है।", 409);
   }
+  const currentSellerStatus = (order.sellerStatuses || {})[user.uid] || "नया";
+  if (!sellerStatusTransitionAllowed(currentSellerStatus, next)) {
+    fail("Seller Order status पीछे नहीं किया जा सकता। केवल आगे का status चुनें।", 409);
+  }
+  if (currentSellerStatus === next) {
+    return { orderId: orderId, sellerStatus: next, unchanged: true };
+  }
   const write = updateWrite(ref, {
     sellerStatuses: { [user.uid]: next }
   }, ["sellerStatuses." + user.uid], snap.updateTime);
@@ -1015,7 +1034,7 @@ async function getDeliveryOrders(env, user) {
   const token = await approvedRoleToken(env, user, "deliveryAgents", "Delivery Partner");
   const docs = await queryOrdersByField(env, token, "deliveryAgentId", "EQUAL", user.uid);
   const orders = docs.filter(({ fields: order }) =>
-    order.paymentMethod === "COD" || order.paymentStatus === "Verified"
+    canExposeFulfilmentDetails(order)
   ).map(({ id, fields: order }) => ({
     id: id,
     createdAt: clientDate(order.createdAt),

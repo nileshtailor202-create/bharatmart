@@ -105,7 +105,15 @@ async function loadAgent(){
   deliveryOrders=response?.data?.orders||[];
   deliveryOrders.sort((a,b)=>Date.parse(b.createdAt||0)-Date.parse(a.createdAt||0));
   renderDeliveryOrders();
- }catch(err){show("pendingPanel");$("pendingStatus").textContent="डेटा नहीं खुला: "+err.message}
+ }catch(err){
+  if(agent?.status==="approved"){
+   show("dashboardPanel");
+   $("ordersList").innerHTML='<div class="status">Orders नहीं खुल पाए: '+esc(err.message)+'</div>';
+  }else{
+   show("pendingPanel");
+   $("pendingStatus").textContent="डेटा नहीं खुला: "+err.message;
+  }
+ }
 }
 $("refreshDeliveryBtn")?.addEventListener("click",loadAgent);
 $("deliverySearch")?.addEventListener("input",renderDeliveryOrders);

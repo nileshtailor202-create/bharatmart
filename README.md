@@ -16,7 +16,7 @@ BharatMart is a Hindi-first shopping PWA built with HTML, CSS, JavaScript, Fireb
 - Admin product and seller approvals, inventory controls, order status management, courier tracking ID and homepage banner management
 - Admin New Payments queue for manual UTR review
 - Support tickets, return requests and refund record management
-- Seller product listings, stock management and order fulfilment status
+- Seller product listings, stock management, order fulfilment status, commission rates and a manual settlement ledger (actual bank/UPI transfers remain admin-operated)
 - Delivery partner applications, assignment, customer calling, directions, delivery updates and failure reasons
 
 ## Spark-plan secure backend (recommended)
@@ -55,7 +55,8 @@ The complete policy is in `firestore.rules`. It protects products, sellers, cust
 
 - UPI ID and QR are payment instructions, not a payment gateway. Admin must verify the actual bank/UPI transaction before marking an online order Verified.
 - Refund status and Transaction ID are records only. The actual money transfer must be completed in the bank/UPI app by the admin.
-- No courier provider API, automatic shipping labels, automatic bank verification, direct photo upload, or automated SMS/email/push provider has been connected.
+- Seller commission and settlement ledger are implemented; the Admin records a payout only after the real bank/UPI transfer and enters its reference. The app does not transfer money automatically.
+- No automatic UPI/card gateway verification or refund transfer, courier provider API, shipping labels/live tracking, direct photo upload, or automated SMS/email/push provider has been connected.
 - Product images use public HTTPS image URLs with an emoji fallback. Direct device photo uploads need Firebase Storage and separate Storage Rules.
 - The admin account is tied to the Firebase Auth UID configured as `ADMIN_UID` in `index.html` and mirrored in `firestore.rules`. Keep both values synchronized.
 - Never place Firebase Admin service-account credentials in this public repository or in client-side files.

@@ -5,7 +5,7 @@
  let rows=[],loaded=false;
  const esc2=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const money2=v=>"₹"+Number(v||0).toLocaleString("en-IN");
- const statuses=["नया","तैयारी में","भेजने के लिए तैयार","भेज दिया","डिलीवर"];
+ const statuses=["नया","तैयारी में","भेजने के लिए तैयार","भेज दिया"];
  function currentStatus(o){return ["रद्द","डिलीवर"].includes(o.status)?o.status:(o.sellerStatus||"नया")}
  function render(){
   const root=$("sellerOrdersList");if(!root)return;
@@ -24,14 +24,14 @@
   if($("gAwaiting"))$("gAwaiting").textContent=awaiting;
   if($("gDelivered"))$("gDelivered").textContent=delivered;
   const summary=$("sellerOrdersSummary");
-  if(summary)summary.innerHTML='<div class="stat"><small>आपके कुल Orders</small><strong>'+list.length+'</strong></div><div class="stat"><small>तैयारी में</small><strong>'+list.filter(o=>["तैयारी में","भेजने के लिए तैयार"].includes(currentStatus(o))).length+'</strong></div><div class="stat"><small>भेज दिए</small><strong>'+list.filter(o=>["भेज दिया","डिलीवर"].includes(currentStatus(o))).length+'</strong></div><div class="stat"><small>नए Orders</small><strong>'+list.filter(o=>currentStatus(o)==="नया").length+'</strong></div>';
+  if(summary)summary.innerHTML='<div class="stat"><small>आपके कुल Orders</small><strong>'+sellerOrders.length+'</strong></div><div class="stat"><small>तैयारी में</small><strong>'+list.filter(o=>["तैयारी में","भेजने के लिए तैयार"].includes(currentStatus(o))).length+'</strong></div><div class="stat"><small>भेज दिए</small><strong>'+list.filter(o=>["भेज दिया","डिलीवर"].includes(currentStatus(o))).length+'</strong></div><div class="stat"><small>नए Orders</small><strong>'+list.filter(o=>currentStatus(o)==="नया").length+'</strong></div>';
   root.innerHTML=list.map(o=>{
    const items=(o.items||[]).filter(i=>i.sellerId===user?.uid);
    const itemHtml=items.map(i=>'<div class="metric"><span>'+esc2(i.name||"Product")+' × '+Number(i.quantity||1)+'</span><b>'+money2(Number(i.price||0)*Number(i.quantity||1))+'</b></div>').join("");
    const created=o.createdAt?new Date(o.createdAt):null;
    const when=created&&Number.isFinite(created.getTime())?created.toLocaleString("en-IN"):"";
-   const st=currentStatus(o),paymentReady=o.paymentMethod==="COD"||o.paymentStatus==="Verified",canUpdate=paymentReady&&!["रद्द","डिलीवर"].includes(o.status);
-   return '<article class="panel" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0 0 5px">Order #'+esc2(o.id.slice(0,10).toUpperCase())+'</h3><small class="muted">'+esc2(when)+'</small></div><span class="pill '+(st==="डिलीवर"?"good":st==="भेज दिया"?"warn":"")+'">'+esc2(st)+'</span></div><h4 style="margin:14px 0 7px">आपके Products</h4>'+itemHtml+'<div class="metric"><span>Customer</span><b>'+esc2(o.customerName||"—")+'</b></div><div class="metric"><span>Phone</span><b>'+esc2(o.phone||"—")+'</b></div><div class="metric"><span>Delivery Address</span><b>'+esc2(o.address||"—")+', '+esc2(o.pincode||"")+'</b></div><div class="metric"><span>Payment</span><b>'+esc2(o.paymentMethod||"—")+' · '+esc2(o.paymentStatus||"—")+'</b></div>'+(paymentReady?'':'<div class="notice" style="margin-top:10px">ऑनलाइन पेमेंट Admin से Verified होने तक इस Order की तैयारी / dispatch रोकें।</div>')+(['रद्द','डिलीवर'].includes(o.status)?'<div class="notice" style="margin-top:10px">यह Order बंद हो चुका है; Seller status अब नहीं बदलेगा।</div>':'')+'<div class="actions" style="margin-top:12px"><select '+(canUpdate?'':'disabled')+' data-seller-order-next="'+esc2(o.id)+'" style="min-width:180px;padding:10px;border:1px solid #d9e1ed;border-radius:14px">'+statuses.map(v=>'<option value="'+esc2(v)+'" '+(v===st?"selected":"")+'>'+esc2(v)+'</option>').join("")+'</select><button class="btn" '+(canUpdate?'':'disabled')+' data-seller-order-save="'+esc2(o.id)+'">Update Status</button></div></article>';
+   const st=currentStatus(o),stageIndex=statuses.indexOf(st),paymentReady=o.paymentMethod==="COD"||o.paymentStatus==="Verified",canUpdate=paymentReady&&stageIndex>=0&&!["रद्द","डिलीवर"].includes(o.status);
+   return '<article class="panel" style="margin:12px 0"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><h3 style="margin:0 0 5px">Order #'+esc2(o.id.slice(0,10).toUpperCase())+'</h3><small class="muted">'+esc2(when)+'</small></div><span class="pill '+(st==="डिलीवर"?"good":st==="भेज दिया"?"warn":"")+'">'+esc2(st)+'</span></div><h4 style="margin:14px 0 7px">आपके Products</h4>'+itemHtml+'<div class="metric"><span>Customer</span><b>'+esc2(o.customerName||"—")+'</b></div><div class="metric"><span>Phone</span><b>'+esc2(o.phone||"—")+'</b></div><div class="metric"><span>Delivery Address</span><b>'+esc2(o.address||"—")+', '+esc2(o.pincode||"")+'</b></div><div class="metric"><span>Payment</span><b>'+esc2(o.paymentMethod||"—")+' · '+esc2(o.paymentStatus||"—")+'</b></div>'+(paymentReady?'':'<div class="notice" style="margin-top:10px">ऑनलाइन पेमेंट Admin से Verified होने तक इस Order की तैयारी / dispatch रोकें।</div>')+(['रद्द','डिलीवर'].includes(o.status)?'<div class="notice" style="margin-top:10px">यह Order बंद हो चुका है; Seller status अब नहीं बदलेगा।</div>':'')+(st==="डिलीवर"&&o.status!=="डिलीवर"?'<div class="notice" style="margin-top:10px">Seller update में यह Order Delivered दिख रहा है। अंतिम delivery confirmation Delivery Partner/Admin से होगी।</div>':'')+(canUpdate?'<div class="actions" style="margin-top:12px"><select data-seller-order-next="'+esc2(o.id)+'" style="min-width:180px;padding:10px;border:1px solid #d9e1ed;border-radius:14px">'+statuses.slice(stageIndex).map(v=>'<option value="'+esc2(v)+'" '+(v===st?"selected":"")+'>'+esc2(v)+'</option>').join("")+'</select><button class="btn" data-seller-order-save="'+esc2(o.id)+'">Update Status</button></div>':'')+'</article>';
   }).join("")||'<div class="empty">'+(loaded?"अभी आपके किसी Product का Order नहीं मिला। पुराने orders के लिए Admin से Sync Seller Orders चलवाएँ।":"Orders लोड करने के लिए tab खोलें।")+'</div>';
  }
  async function load(){
@@ -48,7 +48,7 @@
  $("sellerOrdersRefresh")?.addEventListener("click",load);
  $("sellerOrderSearch")?.addEventListener("input",render);
  $("sellerOrderFilter")?.addEventListener("change",render);
- $("nav")?.addEventListener("click",e=>{const id=e.target.closest("[data-tab]")?.dataset.tab;if(id==="orders"||id==="finance")load()});
+ $("nav")?.addEventListener("click",e=>{const id=e.target.closest("[data-tab]")?.dataset.tab;if(id==="orders")load()});
  document.addEventListener("click",async e=>{
   const b=e.target.closest("[data-seller-order-save]");if(!b)return;
   if(seller?.status!=="approved")return toast("Approved Seller account जरूरी है।");
