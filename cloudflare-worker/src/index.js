@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.4";
+const API_VERSION = "1.1.5";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -775,6 +775,13 @@ export function sellerStatusTransitionAllowed(current, next) {
   return from >= 0 && to >= 0 && to >= from;
 }
 
+export function isVerifiedDeliveredPurchase(order, userId, productId) {
+  if (!order || order.userId !== userId || order.status !== "डिलीवर") return false;
+  const paid = order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid";
+  return paid && Array.isArray(order.items) &&
+    order.items.some(item => item && item.productId === productId);
+}
+
 function validCommissionRate(value) {
   if (value === null || value === undefined || value === "") return null;
   const rate = Number(value);
@@ -993,6 +1000,52 @@ async function getSellerOrders(env, user) {
   return { orders: orders };
 }
 
+async function createCustomerReview(env, user, body) {
+  const productId = cleanString(body.productId, 150, "Product ID");
+  if (!/^[A-Za-z0-9_-]{1,150}$/.test(productId)) fail("Product ID सही नहीं है।", 400);
+  const rating = Number(body.rating);
+  if (!Number.isSafeInteger(rating) || rating < 1 || rating > 5) {
+    fail("Review rating 1 से 5 के बीच पूरी संख्या होनी चाहिए।", 400);
+  }
+  const text = typeof body.text === "string" ? body.text.trim() : "";
+  if (text.length > 500) fail("Review 500 अक्षरों से अधिक नहीं हो सकता।", 400);
+
+  const token = await googleAccessToken(env);
+  const customerOrders = await queryOrdersByField(env, token, "userId", "EQUAL", user.uid);
+  const eligible = customerOrders.some(({ fields: order }) =>
+    isVerifiedDeliveredPurchase(order, user.uid, productId)
+  );
+  if (!eligible) {
+    fail("Review केवल उसी Product पर दे सकते हैं जो आपको deliver हो चुका है और जिसका payment पूरा है।", 403);
+  }
+
+  // Prevent duplicates from legacy auto-ID reviews as well as concurrent new requests.
+  const previousReviews = await queryCollectionByField(env, token, "reviews", "userId", "EQUAL", user.uid);
+  if (previousReviews.some(({ fields: review }) => review.productId === productId)) {
+    fail("आप इस Product पर पहले ही Review दे चुके हैं।", 409);
+  }
+
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(user.uid + ":" + productId)
+  ));
+  const reviewId = "verified_" + Array.from(digest).map(value => value.toString(16).padStart(2, "0")).join("");
+  const transaction = await beginTransaction(env, token);
+  const reviewRef = docName(env, "reviews", reviewId);
+  const snapshots = await batchGet(env, token, transaction, [reviewRef]);
+  if (snapshots.get(reviewRef)) fail("आप इस Product पर पहले ही Review दे चुके हैं।", 409);
+
+  const createdAt = timestampNow();
+  await commitWrites(env, token, transaction, [createWrite(reviewRef, {
+    userId: user.uid,
+    productId: productId,
+    rating: rating,
+    text: text,
+    createdAt: createdAt
+  })]);
+  return { reviewId: reviewId, productId: productId, created: true };
+}
+
 async function updateSellerOrderStatus(env, user, body) {
   const token = await approvedRoleToken(env, user, "sellers", "Seller");
   const orderId = cleanString(body.orderId, 128, "Order ID");
@@ -1171,7 +1224,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/seller-orders", "/seller-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1181,6 +1234,7 @@ export default {
       const handlers = {
         "/checkout": () => createCheckoutOrder(request, env, user, body),
         "/cancel": () => cancelOrderAndRestoreStock(env, user, body),
+        "/create-review": () => createCustomerReview(env, user, body),
         "/seller-orders": () => getSellerOrders(env, user),
         "/seller-order-status": () => updateSellerOrderStatus(env, user, body),
         "/seller-finance": () => getSellerFinance(env, user),

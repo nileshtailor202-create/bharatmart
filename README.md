@@ -57,6 +57,7 @@ The complete policy is in `firestore.rules`. It protects products, sellers, cust
 - Refund status and Transaction ID are records only. The actual money transfer must be completed in the bank/UPI app by the admin.
 - Seller commission and settlement ledger are implemented; the Admin records a payout only after the real bank/UPI transfer and enters its reference. The app does not transfer money automatically.
 - No automatic UPI/card gateway verification or refund transfer, courier provider API, shipping labels/live tracking, direct photo upload, or automated SMS/email/push provider has been connected.
+- Reviews require a delivered, fully paid order; each customer can review a product once. Client-side review creation is denied by Firestore Rules and routed through the authenticated Worker.
 - Product images use public HTTPS image URLs with an emoji fallback. Direct device photo uploads need Firebase Storage and separate Storage Rules.
 - The admin account is tied to the Firebase Auth UID configured as `ADMIN_UID` in `index.html` and mirrored in `firestore.rules`. Keep both values synchronized.
 - Never place Firebase Admin service-account credentials in this public repository or in client-side files.

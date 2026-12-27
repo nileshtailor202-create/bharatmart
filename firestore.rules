@@ -166,22 +166,9 @@ service cloud.firestore {
     match /reviews/{reviewId} {
       allow read: if true;
 
-      allow create: if signedIn()
-        && request.resource.data.keys().hasOnly([
-          'userId', 'productId', 'rating', 'text'
-        ])
-        && request.resource.data.keys().hasAll([
-          'userId', 'productId', 'rating', 'text'
-        ])
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.productId is string
-        && request.resource.data.rating is int
-        && request.resource.data.rating >= 1
-        && request.resource.data.rating <= 5
-        && request.resource.data.text is string
-        && request.resource.data.text.size() <= 500
-        && exists(/databases/$(database)/documents/products/$(request.resource.data.productId))
-        && get(/databases/$(database)/documents/products/$(request.resource.data.productId)).data.status == 'approved';
+      // Review creation is server-only. The Worker verifies a delivered,
+      // fully paid order and enforces one review per customer/product.
+      allow create: if false;
 
       // Review authors may edit only the rating and text; ownership and
       // product association stay unchanged.

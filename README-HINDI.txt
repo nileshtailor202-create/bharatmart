@@ -36,6 +36,7 @@ Repository की मौजूदा `firestore.rules` में ग्राह
 - Refund का status/transaction ID app में track होता है; वास्तविक refund Admin को बैंक/UPI ऐप से भेजना होगा।
 - Seller Commission और Settlement Ledger उपलब्ध है: Admin commission rate सेट कर सकता है और वास्तविक Bank / UPI transfer के बाद transaction reference के साथ payout Paid दर्ज कर सकता है। App अपने-आप पैसा transfer नहीं करता।
 - Automatic UPI/Card gateway confirmation, automatic refund transfer, courier-provider API, shipping labels/live tracking, OTP/SMS/WhatsApp/email/push provider अभी connected नहीं हैं.
+- Review केवल Delivered और पूरा भुगतान हुए order के खरीदार दे सकते हैं; एक ग्राहक एक Product पर एक Review दे सकता है। नई Rules में direct client review creation बंद है।
 - Product image URL इस्तेमाल किए जा सकते हैं; device से photo upload के लिए अलग secure Storage setup चाहिए।
 
 ## Publish के बाद जाँचें
@@ -50,4 +51,4 @@ Repository की मौजूदा `firestore.rules` में ग्राह
 - Delivery assignment और payment verified होने के बाद ही dispatch
 - Return / refund record और Admin status
 
-असली ग्राहक से order लेने से पहले ऊपर के tests test products और छोटी test amounts से करें।
+Testing के लिए COD और test products इस्तेमाल करें। UPI/QR जाँचने के लिए वास्तविक पैसा न भेजें; असली ग्राहक का भुगतान आए तो बैंक/UPI ऐप में पुष्टि के बाद ही Admin Verify करे।

@@ -3,6 +3,7 @@
   const routes = {
     checkout: { path: "/checkout", callable: "createCheckoutOrder" },
     cancel: { path: "/cancel", callable: "cancelOrderAndRestoreStock" },
+    createReview: { path: "/create-review" },
     sellerOrders: { path: "/seller-orders" },
     sellerOrderStatus: { path: "/seller-order-status" },
     sellerFinance: { path: "/seller-finance" },

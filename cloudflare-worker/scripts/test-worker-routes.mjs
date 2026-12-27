@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { canExposeFulfilmentDetails, sellerStatusTransitionAllowed } from "../src/index.js";
+import worker, { canExposeFulfilmentDetails, sellerStatusTransitionAllowed, isVerifiedDeliveredPurchase } from "../src/index.js";
 import fs from "node:fs";
 
 const workerSource = fs.readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
@@ -20,6 +20,30 @@ assert.equal(sellerStatusTransitionAllowed("तैयारी में", "ड�
   "Seller may not self-confirm final delivery");
 assert.equal(sellerStatusTransitionAllowed("तैयारी में", "तैयारी में"), true,
   "re-saving the current Seller stage is harmless");
+assert.equal(isVerifiedDeliveredPurchase({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "Verified",
+  items: [{ productId: "prod-1" }]
+}, "buyer-1", "prod-1"), true, "verified delivered UPI orders may review purchased products");
+assert.equal(isVerifiedDeliveredPurchase({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "COD - Paid",
+  items: [{ productId: "prod-1" }]
+}, "buyer-1", "prod-1"), true, "paid COD orders may review purchased products");
+assert.equal(isVerifiedDeliveredPurchase({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "COD - Due",
+  items: [{ productId: "prod-1" }]
+}, "buyer-1", "prod-1"), false, "unpaid COD orders may not review");
+assert.equal(isVerifiedDeliveredPurchase({
+  userId: "buyer-1", status: "रद्द", paymentStatus: "Verified",
+  items: [{ productId: "prod-1" }]
+}, "buyer-1", "prod-1"), false, "cancelled orders may not review");
+assert.equal(isVerifiedDeliveredPurchase({
+  userId: "buyer-2", status: "डिलीवर", paymentStatus: "Verified",
+  items: [{ productId: "prod-1" }]
+}, "buyer-1", "prod-1"), false, "a different buyer may not review this purchase");
+assert.equal(isVerifiedDeliveredPurchase({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "Verified",
+  items: [{ productId: "prod-2" }]
+}, "buyer-1", "prod-1"), false, "buyers may review only products in their order");
 const sellerProjection = workerSource.match(/async function getSellerOrders[\s\S]*?async function updateSellerOrderStatus/);
 assert.ok(sellerProjection, "seller order projection should exist");
 assert.match(sellerProjection[0], /sellerId:\s*user\.uid/, "seller items must include the authenticated seller ID expected by seller-orders.js");
@@ -45,6 +69,12 @@ const deliveryProjection = workerSource.match(/async function getDeliveryOrders[
 assert.ok(deliveryProjection, "delivery order projection should exist");
 assert.match(deliveryProjection[0], /canExposeFulfilmentDetails\(order\)/,
   "cancelled or unverified assigned orders must not expose fulfilment PII");
+
+const firestoreRules = fs.readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8");
+const reviewRules = firestoreRules.match(/match \/reviews\\{reviewId\\}[\\s\\S]*?match \/supportTickets/);
+assert.ok(reviewRules, "review Firestore rules should exist");
+assert.match(reviewRules[0], /allow create: if false;/,
+  "client-side review creation must be blocked in Firestore Rules");
 
 
 const allowedOrigin = "https://nileshtailor202-create.github.io";
@@ -73,7 +103,7 @@ assert.equal(health.headers.get("Cache-Control"), "no-store");
 const healthData = await health.json();
 assert.equal(healthData.ok, true);
 assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
-assert.equal(healthData.version, "1.1.4");
+assert.equal(healthData.version, "1.1.5");
 
 const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
 assert.equal(preflight.status, 204, "CORS preflight should return 204");
@@ -89,6 +119,7 @@ assert.equal(unknownRoute.status, 404, "unknown API routes should return 404");
 for (const route of [
   "/checkout",
   "/cancel",
+  "/create-review",
   "/seller-orders",
   "/seller-order-status",
   "/seller-finance",
