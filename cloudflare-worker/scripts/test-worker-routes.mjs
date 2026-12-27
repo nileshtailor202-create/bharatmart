@@ -71,9 +71,11 @@ assert.match(deliveryProjection[0], /canExposeFulfilmentDetails\(order\)/,
   "cancelled or unverified assigned orders must not expose fulfilment PII");
 
 const firestoreRules = fs.readFileSync(new URL("../../firestore.rules", import.meta.url), "utf8");
-const reviewRules = firestoreRules.match(/match \/reviews\\{reviewId\\}[\\s\\S]*?match \/supportTickets/);
-assert.ok(reviewRules, "review Firestore rules should exist");
-assert.match(reviewRules[0], /allow create: if false;/,
+const reviewStart = firestoreRules.indexOf("match /reviews/{reviewId}");
+const supportStart = firestoreRules.indexOf("match /supportTickets/", reviewStart);
+assert.ok(reviewStart >= 0 && supportStart > reviewStart, "review Firestore rules should exist");
+const reviewRules = firestoreRules.slice(reviewStart, supportStart);
+assert.match(reviewRules, /allow create: if false;/,
   "client-side review creation must be blocked in Firestore Rules");
 
 
