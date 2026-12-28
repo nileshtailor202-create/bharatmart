@@ -11,7 +11,14 @@
     adminSetCommission: { path: "/admin-set-commission" },
     adminMarkSettlementPaid: { path: "/admin-mark-settlement-paid" },
     deliveryOrders: { path: "/delivery-orders" },
-    deliveryStatus: { path: "/delivery-status" }
+    deliveryStatus: { path: "/delivery-status" },
+    createReturnRequest: { path: "/create-return-request" },
+    customerReturns: { path: "/customer-returns" },
+    sellerReturns: { path: "/seller-returns" },
+    sellerConfirmReturn: { path: "/seller-confirm-return" },
+    sellerDecideReturn: { path: "/seller-decide-return" },
+    adminRefunds: { path: "/admin-refunds" },
+    adminRefundComplete: { path: "/admin-refund-complete" }
   };
 
   async function call(action, payload, functionsApi) {
