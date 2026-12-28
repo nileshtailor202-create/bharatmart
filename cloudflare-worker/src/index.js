@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.6";
+const API_VERSION = "1.1.7";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
