@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.5";
+const API_VERSION = "1.1.6";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -967,6 +967,260 @@ function clientDate(value) {
     (typeof value === "string" ? value : "");
 }
 
+export function isEligibleReturnOrder(order, userId, productId) {
+  if (!order || order.userId !== userId || order.status !== "डिलीवर") return false;
+  if (!(order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid")) return false;
+  return Array.isArray(order.items) && order.items.some(item =>
+    item && String(item.productId || "") === productId &&
+    /^[A-Za-z0-9_-]{1,128}$/.test(String(item.sellerId || "")) &&
+    Number.isFinite(Number(item.price)) && Number(item.price) > 0 &&
+    Number.isSafeInteger(Number(item.quantity || 1)) && Number(item.quantity || 1) > 0
+  );
+}
+
+async function stableReturnRequestId(userId, orderId, productId) {
+  const digest = new Uint8Array(await crypto.subtle.digest(
+    "SHA-256", new TextEncoder().encode(userId + ":" + orderId + ":" + productId)
+  ));
+  return "return_" + Array.from(digest).map(value => value.toString(16).padStart(2, "0")).join("");
+}
+
+async function createCustomerReturnRequest(env, user, body) {
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  const productId = cleanString(body.productId, 128, "Product ID");
+  const reason = cleanString(body.reason, 100, "रिटर्न का कारण");
+  const message = typeof body.message === "string" ? body.message.trim().slice(0, 600) : "";
+  const upiId = cleanString(body.upiId, 120, "UPI ID").replace(/\s/g, "");
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{1,90}@[A-Za-z0-9][A-Za-z0-9.-]{1,40}$/.test(upiId)) {
+    fail("Refund के लिए सही UPI ID दर्ज करें।", 400);
+  }
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(orderId) || !/^[A-Za-z0-9_-]{1,128}$/.test(productId)) {
+    fail("Order या Product ID सही नहीं है।", 400);
+  }
+  const imageDataUrl = typeof body.imageDataUrl === "string" ? body.imageDataUrl : "";
+  if (imageDataUrl && (
+    imageDataUrl.length > 400000 ||
+    !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(imageDataUrl)
+  )) {
+    fail("फोटो JPEG होनी चाहिए और compress करने के बाद 300 KB के करीब या कम रखें।", 400);
+  }
+
+  const token = await googleAccessToken(env);
+  const requestId = await stableReturnRequestId(user.uid, orderId, productId);
+  const orderRef = docName(env, "orders", orderId);
+  const returnRef = docName(env, "returnRequests", requestId);
+  const transaction = await beginTransaction(env, token);
+  const snapshots = await batchGet(env, token, transaction, [orderRef, returnRef]);
+  const orderSnap = snapshots.get(orderRef);
+  if (!orderSnap) fail("यह Order नहीं मिला।", 404);
+  const order = orderSnap.fields || {};
+  if (order.userId !== user.uid) fail("यह Order आपके अकाउंट का नहीं है।", 403);
+  if (!isEligibleReturnOrder(order, user.uid, productId)) {
+    fail("रिटर्न केवल डिलीवर और पूरा भुगतान हो चुके Order के Product पर भेज सकते हैं।", 409);
+  }
+  if (snapshots.get(returnRef)) fail("इस Product के लिए Return Request पहले से मौजूद है।", 409);
+
+  const item = (order.items || []).find(row => row && String(row.productId || "") === productId);
+  const quantity = Number(item.quantity || 1);
+  const itemPrice = Math.round(Number(item.price) * 100) / 100;
+  const itemSubtotal = Math.round(itemPrice * quantity * 100) / 100;
+  const now = timestampNow();
+  const request = {
+    workflowVersion: 2,
+    userId: user.uid,
+    name: String(order.customerName || "Customer").slice(0, 80),
+    orderId: orderId,
+    sellerId: String(item.sellerId),
+    productId: productId,
+    productName: String(item.name || "Product").slice(0, 120),
+    itemPrice: itemPrice,
+    quantity: quantity,
+    itemSubtotal: itemSubtotal,
+    reason: reason,
+    message: message,
+    upiId: upiId,
+    status: "requested",
+    refundStatus: "pending",
+    createdAt: now,
+    updatedAt: now
+  };
+  if (imageDataUrl) request.imageDataUrl = imageDataUrl;
+  await commitWrites(env, token, transaction, [createWrite(returnRef, request)]);
+  return { requestId: requestId, status: "requested", orderId: orderId, productId: productId };
+}
+
+async function getCustomerReturns(env, user) {
+  const token = await googleAccessToken(env);
+  const rows = await queryCollectionByField(env, token, "returnRequests", "userId", "EQUAL", user.uid);
+  const requests = rows.filter(row => Number(row.fields.workflowVersion) === 2).map(row => {
+    const r = row.fields || {};
+    return {
+      id: row.id,
+      orderId: String(r.orderId || ""),
+      productId: String(r.productId || ""),
+      productName: String(r.productName || "Product"),
+      quantity: Number(r.quantity || 1),
+      itemSubtotal: Number(r.itemSubtotal || 0),
+      reason: String(r.reason || ""),
+      message: String(r.message || ""),
+      status: String(r.status || "requested"),
+      sellerNote: String(r.sellerNote || ""),
+      refundStatus: String(r.refundStatus || "pending"),
+      refundAmount: r.refundAmount === undefined ? null : Number(r.refundAmount),
+      refundTransactionId: String(r.refundTransactionId || ""),
+      createdAt: clientDate(r.createdAt),
+      updatedAt: clientDate(r.updatedAt),
+      refundCompletedAt: clientDate(r.refundCompletedAt)
+    };
+  }).sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  return { requests: requests };
+}
+
+async function getSellerReturns(env, user) {
+  const token = await approvedRoleToken(env, user, "sellers", "Seller");
+  const rows = await queryCollectionByField(env, token, "returnRequests", "sellerId", "EQUAL", user.uid);
+  const requests = rows.filter(row => Number(row.fields.workflowVersion) === 2).map(row => {
+    const r = row.fields || {};
+    return {
+      id: row.id,
+      orderId: String(r.orderId || ""),
+      productId: String(r.productId || ""),
+      productName: String(r.productName || "Product"),
+      itemPrice: Number(r.itemPrice || 0),
+      quantity: Number(r.quantity || 1),
+      itemSubtotal: Number(r.itemSubtotal || 0),
+      customerName: String(r.name || "Customer"),
+      reason: String(r.reason || ""),
+      message: String(r.message || ""),
+      imageDataUrl: String(r.imageDataUrl || ""),
+      status: String(r.status || "requested"),
+      sellerNote: String(r.sellerNote || ""),
+      createdAt: clientDate(r.createdAt),
+      updatedAt: clientDate(r.updatedAt),
+      returnReceivedAt: clientDate(r.returnReceivedAt),
+      sellerApprovedAt: clientDate(r.sellerApprovedAt)
+    };
+  }).sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  return { requests: requests };
+}
+
+async function confirmSellerReturn(env, user, body) {
+  const token = await approvedRoleToken(env, user, "sellers", "Seller");
+  const requestId = cleanString(body.requestId, 128, "Return Request ID");
+  const action = cleanString(body.action, 20, "Action");
+  const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId) || !["received", "reject"].includes(action)) {
+    fail("Return action सही नहीं है।", 400);
+  }
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "returnRequests", requestId);
+  const snapshot = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshot.get(ref);
+  if (!snap) fail("Return Request नहीं मिला।", 404);
+  const r = snap.fields || {};
+  if (Number(r.workflowVersion) !== 2 || r.sellerId !== user.uid) fail("यह Return Request आपके Seller account का नहीं है।", 403);
+  if (r.status !== "requested") fail("यह Return Request पहले ही process हो चुकी है।", 409);
+  const now = timestampNow();
+  const patch = action === "received"
+    ? { status: "return_received", sellerDecision: "received", sellerNote: note, returnReceivedAt: now, updatedAt: now }
+    : { status: "seller_rejected", sellerDecision: "rejected_before_receipt", sellerNote: note || "Seller ने Return स्वीकार नहीं किया।", sellerDecidedAt: now, updatedAt: now };
+  await commitWrites(env, token, transaction, [updateWrite(ref, patch, Object.keys(patch), snap.updateTime)]);
+  return { requestId: requestId, status: patch.status };
+}
+
+async function decideSellerReturn(env, user, body) {
+  const token = await approvedRoleToken(env, user, "sellers", "Seller");
+  const requestId = cleanString(body.requestId, 128, "Return Request ID");
+  const action = cleanString(body.action, 20, "Action");
+  const note = typeof body.note === "string" ? body.note.trim().slice(0, 500) : "";
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId) || !["approve", "reject"].includes(action)) {
+    fail("Refund decision सही नहीं है।", 400);
+  }
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "returnRequests", requestId);
+  const snapshot = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshot.get(ref);
+  if (!snap) fail("Return Request नहीं मिला।", 404);
+  const r = snap.fields || {};
+  if (Number(r.workflowVersion) !== 2 || r.sellerId !== user.uid) fail("यह Return Request आपके Seller account का नहीं है।", 403);
+  if (r.status !== "return_received") fail("पहले Return Product मिलने की पुष्टि करें।", 409);
+  const now = timestampNow();
+  const patch = action === "approve"
+    ? { status: "seller_approved", sellerDecision: "approved", sellerNote: note, sellerApprovedAt: now, updatedAt: now }
+    : { status: "seller_rejected", sellerDecision: "rejected_after_inspection", sellerNote: note || "जाँच के बाद Seller ने Return अस्वीकार किया।", sellerDecidedAt: now, updatedAt: now };
+  await commitWrites(env, token, transaction, [updateWrite(ref, patch, Object.keys(patch), snap.updateTime)]);
+  return { requestId: requestId, status: patch.status };
+}
+
+async function getAdminRefunds(env, user) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const token = await googleAccessToken(env);
+  const rows = await queryCollection(env, token, "returnRequests");
+  const requests = rows.filter(row => Number(row.fields.workflowVersion) === 2).map(row => {
+    const r = row.fields || {};
+    return {
+      id: row.id,
+      orderId: String(r.orderId || ""),
+      productId: String(r.productId || ""),
+      productName: String(r.productName || "Product"),
+      sellerId: String(r.sellerId || ""),
+      customerName: String(r.name || "Customer"),
+      upiId: String(r.upiId || ""),
+      itemPrice: Number(r.itemPrice || 0),
+      quantity: Number(r.quantity || 1),
+      itemSubtotal: Number(r.itemSubtotal || 0),
+      reason: String(r.reason || ""),
+      message: String(r.message || ""),
+      imageDataUrl: String(r.imageDataUrl || ""),
+      status: String(r.status || "requested"),
+      sellerNote: String(r.sellerNote || ""),
+      refundAmount: r.refundAmount === undefined ? null : Number(r.refundAmount),
+      refundTransactionId: String(r.refundTransactionId || ""),
+      createdAt: clientDate(r.createdAt),
+      updatedAt: clientDate(r.updatedAt),
+      refundCompletedAt: clientDate(r.refundCompletedAt)
+    };
+  }).sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  return { requests: requests };
+}
+
+async function completeAdminRefund(env, user, body) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const requestId = cleanString(body.requestId, 128, "Return Request ID");
+  const amountRaw = Number(body.amount);
+  const transactionRef = cleanString(body.transactionRef, 120, "Refund Transaction ID");
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(requestId) || !Number.isFinite(amountRaw) || amountRaw <= 0) {
+    fail("Refund Amount या Request ID सही नहीं है।", 400);
+  }
+  const amount = Math.round(amountRaw * 100) / 100;
+  const token = await googleAccessToken(env);
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "returnRequests", requestId);
+  const snapshot = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshot.get(ref);
+  if (!snap) fail("Refund Request नहीं मिला।", 404);
+  const r = snap.fields || {};
+  if (Number(r.workflowVersion) !== 2 || r.status !== "seller_approved") {
+    fail("Refund केवल Seller की मंजूरी के बाद पूरा किया जा सकता है।", 409);
+  }
+  const maxAmount = Math.round(Number(r.itemSubtotal || 0) * 100) / 100;
+  if (!Number.isFinite(maxAmount) || maxAmount <= 0 || amount > maxAmount) {
+    fail("Refund Amount इस Product की कुल कीमत से अधिक नहीं हो सकता।", 400);
+  }
+  const now = timestampNow();
+  const patch = {
+    status: "refunded",
+    refundStatus: "refunded",
+    refundAmount: amount,
+    refundTransactionId: transactionRef,
+    refundCompletedAt: now,
+    refundCompletedBy: user.uid,
+    updatedAt: now
+  };
+  await commitWrites(env, token, transaction, [updateWrite(ref, patch, Object.keys(patch), snap.updateTime)]);
+  return { requestId: requestId, status: "refunded", refundAmount: amount, refundTransactionId: transactionRef };
+}
+
 async function getSellerOrders(env, user) {
   const token = await approvedRoleToken(env, user, "sellers", "Seller");
   const docs = await queryOrdersByField(env, token, "sellerIds", "ARRAY_CONTAINS", user.uid);
@@ -1224,7 +1478,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1242,7 +1496,14 @@ export default {
         "/admin-set-commission": () => setAdminCommission(env, user, body),
         "/admin-mark-settlement-paid": () => markAdminSettlementPaid(env, user, body),
         "/delivery-orders": () => getDeliveryOrders(env, user),
-        "/delivery-status": () => updateDeliveryStatus(env, user, body)
+        "/delivery-status": () => updateDeliveryStatus(env, user, body),
+        "/create-return-request": () => createCustomerReturnRequest(env, user, body),
+        "/customer-returns": () => getCustomerReturns(env, user),
+        "/seller-returns": () => getSellerReturns(env, user),
+        "/seller-confirm-return": () => confirmSellerReturn(env, user, body),
+        "/seller-decide-return": () => decideSellerReturn(env, user, body),
+        "/admin-refunds": () => getAdminRefunds(env, user),
+        "/admin-refund-complete": () => completeAdminRefund(env, user, body)
       };
       const result = await handlers[url.pathname]();
       return jsonResponse(Object.assign({ ok: true }, result), 200, headers);
