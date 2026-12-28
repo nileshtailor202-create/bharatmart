@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { canExposeFulfilmentDetails, sellerStatusTransitionAllowed, isVerifiedDeliveredPurchase, isEligibleReturnOrder } from "../src/index.js";
+import worker, { canExposeFulfilmentDetails, sellerStatusTransitionAllowed, isVerifiedDeliveredPurchase, isEligibleReturnOrder, calculateReturnRefundCap } from "../src/index.js";
 import fs from "node:fs";
 
 const workerSource = fs.readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
@@ -72,6 +72,16 @@ assert.equal(isEligibleReturnOrder({
   userId: "buyer-1", status: "डिलीवर", paymentStatus: "Verified",
   items: [{ productId: "prod-1", price: 120, quantity: 1 }]
 }, "buyer-1", "prod-1"), false, "a returned item must be mapped to an approved seller");
+assert.equal(calculateReturnRefundCap({ subtotal: 500 }, { price: 200, quantity: 1 }), 200,
+  "without coupon discount the refund cap equals the item price");
+assert.equal(calculateReturnRefundCap({ subtotal: 500, couponDiscount: 50 }, { price: 200, quantity: 1 }), 180,
+  "coupon discount is allocated proportionally to the returned item");
+assert.equal(calculateReturnRefundCap({ subtotal: 500, couponDiscount: 50 }, { price: 100, quantity: 2 }), 180,
+  "multiple units receive the matching proportional discount");
+assert.equal(calculateReturnRefundCap({ subtotal: 100, couponDiscount: 100 }, { price: 100, quantity: 1 }), 0,
+  "a fully discounted item has no cash refund cap");
+assert.equal(calculateReturnRefundCap({ subtotal: 0 }, { price: 100, quantity: 1 }), 100,
+  "a missing legacy subtotal safely falls back to the item value");
 assert.match(workerSource, /async function createCustomerReturnRequest[\s\S]*?async function getCustomerReturns/,
   "customer return requests should be written through the trusted Worker");
 assert.match(workerSource, /async function completeAdminRefund[\s\S]*?async function getSellerOrders/,
