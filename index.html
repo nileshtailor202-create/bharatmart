@@ -624,55 +624,101 @@ function renderHelpPage(){
  `;
 }
 function renderReturnsPage(){
- $("returnsPageContent").innerHTML = `
-  <article class="bm-feature-card">
-   <div class="bm-feature-icon">↩️</div><h3>Returns & Refunds</h3>
-   <p>डिलीवर हो चुके ऑर्डर के लिए रिटर्न अनुरोध भेजें। अनुरोध Admin द्वारा जाँचा जाएगा। रिफंड अपने-आप प्रोसेस नहीं होगा।</p>
-  </article>
-  <section class="bm-help-card bm-support-form-card">
-   <h3>रिटर्न अनुरोध</h3>
-   <form id="bmReturnForm" class="form">
-    <div><label for="bmReturnOrderId">Order ID</label><input id="bmReturnOrderId" required maxlength="80" placeholder="My Orders में दिखने वाली Order ID"></div>
-    <div><label for="bmReturnReason">रिटर्न का कारण</label><select id="bmReturnReason" required><option value="Damaged product">प्रोडक्ट खराब / टूटा हुआ</option><option value="Wrong product">गलत प्रोडक्ट मिला</option><option value="Missing item">सामान अधूरा मिला</option><option value="Other">अन्य कारण</option></select></div>
-    <div><label for="bmReturnMessage">विवरण</label><textarea id="bmReturnMessage" required minlength="10" maxlength="1200" rows="4" placeholder="समस्या का विवरण लिखें"></textarea></div>
-    <button class="btn blue" type="submit">रिटर्न अनुरोध भेजें</button>
-    <p id="bmReturnResult" class="bm-form-result" aria-live="polite"></p>
-   </form>
-  </section>
-  <section class="bm-help-card" style="margin-top:14px"><h3>मेरे Return Requests</h3><div id="bmMyReturnRequests"><p class="muted">लॉगिन के बाद आपके अनुरोध यहाँ दिखेंगे।</p></div></section>
-  <div class="notice">रिटर्न अनुरोध केवल डिलीवर ऑर्डर के लिए स्वीकार होगा। Admin की मंजूरी और वास्तविक रिफंड अलग प्रक्रिया है। मंजूरी के बाद रिफंड Admin द्वारा अलग से किया जाएगा।</div>
- `;
+ $("returnsPageContent").innerHTML = '<article class="bm-feature-card"><div class="bm-feature-icon">↩️</div><h3>Returns & Refunds</h3><p>अपने डिलीवर हुए ऑर्डर में जाकर प्रोडक्ट चुनें, कारण और फोटो भेजें। Seller जाँच के बाद Admin मैन्युअल Refund करेगा।</p><button class="btn blue" type="button" id="bmStartReturnFromPage">मेरे ऑर्डर खोलें →</button></article><section class="bm-help-card" style="margin-top:14px"><h3>मेरे Return & Refund</h3><div id="bmMyReturnRequests"><p class="muted">आपके अनुरोध यहाँ दिखेंगे।</p></div></section><div class="notice">Refund केवल Seller द्वारा Product मिलने और मंजूर करने के बाद Admin queue में जाएगा। Admin आपके UPI ID पर स्वयं भुगतान करेगा और Transaction ID डालकर पूरा करेगा।</div>';
+ $("bmStartReturnFromPage")?.addEventListener("click",showOrders);
+ loadMyReturnRequests();
 }
+const bmReturnStatusLabels={
+ requested:"Seller confirmation का इंतज़ार",
+ return_received:"Product Seller को मिल गया",
+ seller_approved:"Seller ने Refund मंजूर किया · Admin payment बाकी",
+ seller_rejected:"Seller ने Return अस्वीकार किया",
+ refunded:"Refund पूरा हो गया"
+};
 async function loadMyReturnRequests(){
  const el=$("bmMyReturnRequests");if(!el)return;
- if(!currentUser||!fbReady){el.innerHTML='<p class="muted">अपने अनुरोध देखने के लिए लॉगिन करें।</p>';return}
- el.innerHTML='<p class="muted">अनुरोध लोड हो रहे हैं…</p>';
+ if(!currentUser){el.innerHTML='<p class="muted">अपने Return देखने के लिए Login करें।</p>';return}
+ el.innerHTML='<p class="muted">आपके अनुरोध लोड हो रहे हैं…</p>';
  try{
-  const snap=await db.collection("returnRequests").where("userId","==",currentUser.uid).limit(50).get();
-  const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
-  const labels={pending:"जाँच बाकी",approved:"रिटर्न मंजूर",rejected:"रिटर्न अस्वीकार",completed:"अनुरोध पूरा"};
-  el.innerHTML=rows.map(r=>'<article class="lineitem"><div class="liinfo"><strong>ऑर्डर #'+esc(r.orderId||"")+'</strong><small>'+esc(r.reason||"")+' · '+esc(r.message||"")+'</small><small>Return स्थिति: '+esc(labels[r.status]||r.status||"Pending")+'</small><small>Refund स्थिति: '+esc(({pending:"Pending",processing:"Processing",refunded:"Refunded"})[r.refundStatus]||"Pending")+'</small>'+(r.refundAmount!==undefined?'<small>Refund Amount: ₹'+Number(r.refundAmount).toLocaleString("en-IN")+'</small>':'')+(r.refundTransactionId?'<small>Transaction ID: '+esc(r.refundTransactionId)+'</small>':'')+(r.adminReply?'<small>Admin जवाब: '+esc(r.adminReply)+'</small>':'')+'</div></article>').join("")||'<p class="muted">अभी कोई Return Request नहीं है।</p>';
- }catch(e){el.innerHTML='<p class="muted">अनुरोध लोड नहीं हुए: '+esc(e.message)+'</p>'}
+  const response=await window.bmTrustedCall("customerReturns",{});
+  const rows=response.data?.requests||[];
+  el.innerHTML=rows.map(r=>'<article class="lineitem"><div class="liinfo"><strong>'+esc(r.productName||"Product")+' · Order #'+esc(String(r.orderId||"").slice(0,9))+'</strong><small>'+esc(r.reason||"")+(r.message?' · '+esc(r.message):"")+'</small><small>Return: '+esc(bmReturnStatusLabels[r.status]||r.status||"Pending")+'</small>'+(r.sellerNote?'<small>Seller Note: '+esc(r.sellerNote)+'</small>':'')+(r.status==="refunded"?'<small><b>Refund Completed:</b> '+money(r.refundAmount||0)+' · Ref: '+esc(r.refundTransactionId||"")+'</small>':'')+'</div></article>').join("")||'<p class="muted">अभी कोई Return Request नहीं है।</p>';
+ }catch(e){el.innerHTML='<p class="muted">Return status लोड नहीं हुआ: '+esc(e.message)+'</p>'}
 }
-document.addEventListener("submit",async e=>{
- const form=e.target.closest("#bmReturnForm");if(!form)return;e.preventDefault();
- const result=$("bmReturnResult"),btn=form.querySelector('button[type="submit"]');
- if(!currentUser){if(result)result.textContent="पहले लॉगिन करें, फिर रिटर्न अनुरोध भेजें।";return showAuth("रिटर्न अनुरोध के लिए लॉगिन करें",()=>showView("returnsView"))}
- if(!fbReady){result.textContent="Firebase कनेक्ट नहीं है।";return}
- const orderId=$("bmReturnOrderId").value.trim(),reason=$("bmReturnReason").value,message=$("bmReturnMessage").value.trim();
- if(message.length<10){result.textContent="कृपया कम से कम 10 अक्षरों में विवरण लिखें।";return}
- btn.disabled=true;btn.textContent="भेज रहे हैं…";
+function compressReturnPhoto(file){
+ return new Promise((resolve,reject)=>{
+  if(!file){resolve("");return}
+  if(!/^image\//i.test(file.type||"")){reject(new Error("कृपया image file चुनें।"));return}
+  if(file.size>8*1024*1024){reject(new Error("फोटो 8 MB से छोटी चुनें।"));return}
+  const reader=new FileReader();
+  reader.onerror=()=>reject(new Error("फोटो पढ़ी नहीं जा सकी।"));
+  reader.onload=()=>{
+   const img=new Image();
+   img.onerror=()=>reject(new Error("यह फोटो खुल नहीं पाई। दूसरी फोटो चुनें।"));
+   img.onload=()=>{
+    try{
+     let max=900,scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+     let canvas=document.createElement("canvas"),ctx=canvas.getContext("2d");
+     canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+     ctx.drawImage(img,0,0,canvas.width,canvas.height);
+     let data=canvas.toDataURL("image/jpeg",0.72);
+     if(data.length>400000){
+      const smaller=Math.min(0.72,700/Math.max(canvas.width,canvas.height));
+      const next=document.createElement("canvas");next.width=Math.max(1,Math.round(canvas.width*smaller));next.height=Math.max(1,Math.round(canvas.height*smaller));
+      next.getContext("2d").drawImage(canvas,0,0,next.width,next.height);data=next.toDataURL("image/jpeg",0.58);
+     }
+     if(data.length>400000){reject(new Error("फोटो छोटी करके भी बड़ी है। कृपया दूसरी फोटो चुनें।"));return}
+     resolve(data);
+    }catch(err){reject(new Error("फोटो compress नहीं हो पाई।"))}
+   };
+   img.src=String(reader.result||"");
+  };
+  reader.readAsDataURL(file);
+ });
+}
+async function openReturnFlow(orderId,productId){
+ if(!currentUser)return showAuth("Return Request के लिए Login करें",()=>openReturnFlow(orderId,productId));
+ if(!fbReady)return toast("Firebase कनेक्ट नहीं है।");
  try{
-  const order=await db.collection("orders").doc(orderId).get();
-  if(!order.exists||order.data().userId!==currentUser.uid){throw new Error("यह Order ID आपके अकाउंट से नहीं मिली।")}
-  if(order.data().status!=="डिलीवर"){throw new Error("रिटर्न केवल डिलीवर ऑर्डर के लिए भेज सकते हैं।")}
-  const existing=await db.collection("returnRequests").where("userId","==",currentUser.uid).where("orderId","==",orderId).limit(1).get();
-  if(!existing.empty)throw new Error("इस ऑर्डर के लिए Return Request पहले से मौजूद है।");
-  await db.collection("returnRequests").add({userId:currentUser.uid,name:currentUser.displayName||currentUser.email||"Customer",email:currentUser.email||"",orderId,reason,message,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp()});
-  result.textContent="आपका Return Request Admin को भेज दिया गया है।";form.reset();await loadMyReturnRequests();
- }catch(err){result.textContent="अनुरोध नहीं भेजा गया: "+err.message}
- finally{btn.disabled=false;btn.textContent="रिटर्न अनुरोध भेजें"}
-});
+  const snap=await db.collection("orders").doc(orderId).get();
+  if(!snap.exists||snap.data().userId!==currentUser.uid)throw new Error("यह Order आपके अकाउंट में नहीं मिला।");
+  const order={id:snap.id,...snap.data()};
+  if(order.status!=="डिलीवर"||!(order.paymentStatus==="Verified"||order.paymentStatus==="COD - Paid"))throw new Error("Return केवल डिलीवर और पूरा भुगतान हो चुके Order पर उपलब्ध है।");
+  const item=(order.items||[]).find(x=>String(x.productId||"")===String(productId));
+  if(!item)throw new Error("यह Product इस Order में नहीं मिला।");
+  let imageDataUrl="";
+  function stepOne(){
+   modal("Return & Refund · 1/2",'<div class="bm-return-flow"><style>.bm-return-flow{color:#17243b}.bm-rf-hero{background:linear-gradient(135deg,#08285e,#1769e8 72%,#dcae46);border-radius:20px;padding:18px;color:#fff;margin-bottom:16px;box-shadow:0 12px 28px #123c7728}.bm-rf-kicker{font-size:10px;letter-spacing:1.6px;font-weight:800;opacity:.8}.bm-rf-hero h3{margin:7px 0;font-size:21px}.bm-rf-hero p{margin:0;opacity:.9;font-size:12px;line-height:1.6}.bm-rf-step{display:flex;gap:8px;margin:12px 0 18px}.bm-rf-step span{flex:1;text-align:center;border-radius:30px;padding:8px;background:#eef3fa;color:#728097;font-size:11px;font-weight:800}.bm-rf-step span.active{background:#fff4d4;color:#7c5b13;border:1px solid #e7c978}.bm-rf-field{display:grid;gap:7px;margin:13px 0}.bm-rf-field label{font-size:12px;font-weight:800;color:#34425a}.bm-rf-field select,.bm-rf-field textarea,.bm-rf-field input{width:100%;border:1px solid #dce4f0;border-radius:13px;padding:12px;background:#fff;color:#17243b;outline:none}.bm-rf-field select:focus,.bm-rf-field textarea:focus,.bm-rf-field input:focus{border-color:#1769e8;box-shadow:0 0 0 3px #1769e81a}.bm-rf-product{border:1px solid #e6ebf2;background:#f8faff;border-radius:14px;padding:12px;display:flex;justify-content:space-between;gap:8px;font-size:13px}.bm-rf-upload{border:1px dashed #aab9d1;background:#f8faff;border-radius:14px;padding:15px}.bm-rf-upload small{display:block;color:#718096;line-height:1.5;margin-top:6px}.bm-rf-actions{display:flex;gap:9px;margin-top:18px}.bm-rf-actions button{flex:1;border-radius:14px!important;padding:13px!important}.bm-rf-primary{border:0;background:linear-gradient(110deg,#0b3475,#1769e8);color:#fff;font-weight:850}.bm-rf-secondary{border:1px solid #d7e0ee;background:#fff;color:#33435c;font-weight:800}</style><div class="bm-rf-hero"><div class="bm-rf-kicker">BHARATMART CARE</div><h3>Return your product</h3><p>आपके Product की सुरक्षा और सही जाँच के लिए विवरण भेजें।</p></div><div class="bm-rf-step"><span class="active">1 · कारण और फोटो</span><span>2 · UPI Details</span></div><div class="bm-rf-product"><span><b>'+esc(item.name||"Product")+'</b><br><small>Order #'+esc(orderId.slice(0,10).toUpperCase())+' · Qty '+Number(item.quantity||1)+'</small></span><b>'+money(Number(item.price||0)*Number(item.quantity||1))+'</b></div><form id="bmReturnStepOne"><div class="bm-rf-field"><label>Return का कारण</label><select id="bmReturnReasonNew" required><option value="">कारण चुनें</option><option>Product damaged / टूटा हुआ</option><option>Wrong product / गलत प्रोडक्ट</option><option>Missing item / सामान अधूरा</option><option>Quality issue / गुणवत्ता की समस्या</option><option>Not as described / विवरण से अलग</option><option>Other / अन्य कारण</option></select></div><div class="bm-rf-field"><label>समस्या का विवरण (वैकल्पिक)</label><textarea id="bmReturnMessageNew" rows="3" maxlength="600" placeholder="प्रोडक्ट में क्या समस्या है?"></textarea></div><div class="bm-rf-field"><label>Product की फोटो (वैकल्पिक)</label><div class="bm-rf-upload"><input id="bmReturnPhotoNew" type="file" accept="image/*"><small>एक फोटो चुनें। फोटो अपने-आप compress होकर सुरक्षित Return Request के साथ सेव होगी।</small><div id="bmReturnPhotoHint" class="muted"></div></div></div><div class="bm-rf-actions"><button type="button" class="bm-rf-secondary" id="bmReturnCancel">रद्द करें</button><button class="bm-rf-primary" type="submit">Next · आगे बढ़ें →</button></div></form></div>');
+   $("bmReturnCancel").onclick=closeModal;
+   $("bmReturnStepOne").onsubmit=async e=>{
+    e.preventDefault();
+    const reason=$("bmReturnReasonNew").value.trim();if(!reason)return toast("Return का कारण चुनें।");
+    const file=$("bmReturnPhotoNew").files?.[0];
+    const next=e.target.querySelector('button[type="submit"]');next.disabled=true;next.textContent="फोटो तैयार हो रही है…";
+    try{imageDataUrl=await compressReturnPhoto(file);stepTwo(reason,$("bmReturnMessageNew").value.trim())}
+    catch(err){toast(err.message)}
+    finally{next.disabled=false;next.textContent="Next · आगे बढ़ें →"}
+   };
+   $("bmReturnPhotoNew").onchange=()=>{$("bmReturnPhotoHint").textContent=$("bmReturnPhotoNew").files?.[0]?.name||""};
+  }
+  function stepTwo(reason,message){
+   modal("Return & Refund · 2/2",'<div class="bm-return-flow"><div class="bm-rf-hero"><div class="bm-rf-kicker">BHARATMART CARE</div><h3>Refund Details</h3><p>आपका Refund मंजूर होने पर रकम इसी UPI ID पर भेजी जाएगी।</p></div><div class="bm-rf-step"><span>✓ 1 · कारण और फोटो</span><span class="active">2 · UPI Details</span></div><div class="bm-rf-product"><span><b>'+esc(item.name||"Product")+'</b><br><small>Request के लिए चुना गया Product</small></span><b>'+money(Number(item.price||0)*Number(item.quantity||1))+'</b></div><form id="bmReturnStepTwo"><div class="bm-rf-field"><label>आपकी UPI ID</label><input id="bmReturnUpiNew" required maxlength="120" autocomplete="off" placeholder="example@okaxis"><small class="muted">UPI ID सही भरें। Admin इसी ID पर मैन्युअल Refund भेजेगा।</small></div><div class="notice">Submit करने के बाद Seller पहले Return Product मिलने की पुष्टि करेगा। Seller की मंजूरी के बाद Admin payment करेगा।</div><div class="bm-rf-actions"><button type="button" class="bm-rf-secondary" id="bmReturnBack">← Back</button><button class="bm-rf-primary" type="submit">Submit Request ✓</button></div><p id="bmReturnSubmitError" class="bm-form-result" aria-live="polite"></p></form></div>');
+   $("bmReturnBack").onclick=stepOne;
+   $("bmReturnStepTwo").onsubmit=async e=>{
+    e.preventDefault();
+    const upiId=$("bmReturnUpiNew").value.trim().replace(/\s/g,"");
+    if(!/^[A-Za-z0-9][A-Za-z0-9._-]{1,90}@[A-Za-z0-9][A-Za-z0-9.-]{1,40}$/.test(upiId))return toast("सही UPI ID भरें।");
+    const btn=e.target.querySelector('button[type="submit"]');btn.disabled=true;btn.textContent="Request भेजी जा रही है…";
+    try{
+     await window.bmTrustedCall("createReturnRequest",{orderId:orderId,productId:String(productId),reason:reason,message:message,upiId:upiId,imageDataUrl:imageDataUrl});
+     modal("Return Request Submitted",'<div class="bm-order-success"><div class="bm-order-success-icon">✓</div><h2>Request भेज दी गई!</h2><p>Seller को Return Request मिल गई है। Product Seller को मिलने और जाँच होने के बाद Admin Refund process करेगा।</p><div class="bm-order-status">Status: Seller confirmation pending<br>Refund UPI ID सुरक्षित रूप से Admin को भेज दी गई है।</div><div class="bm-order-actions"><button type="button" class="btn blue" id="bmReturnViewOrders">मेरे ऑर्डर देखें</button></div></div>');
+     $("bmReturnViewOrders").onclick=()=>{closeModal();showOrders()};
+    }catch(err){$("bmReturnSubmitError").textContent="Request नहीं भेजी गई: "+err.message;btn.disabled=false;btn.textContent="Submit Request ✓"}
+   };
+  }
+  stepOne();
+ }catch(err){toast(err.message||"Return page नहीं खुला।")}
+}
 function renderRecentProductsPage(){
  const el=$("recentProductsPage");if(!el)return;let ids=[];try{ids=JSON.parse(localStorage.getItem("bm_recent_products")||"[]")}catch(e){}
  const list=ids.map(id=>products.find(p=>p.id===id)).filter(Boolean);renderGrid("recentProductsPage",list);
