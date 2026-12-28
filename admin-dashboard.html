@@ -217,18 +217,17 @@ async function gate(user){
 async function safeGet(collection,query){try{return await query.get()}catch(e){console.warn(collection,e);return null}}
 async function loadAll(){
  $("pendingSummary").textContent="डेटा लोड हो रहा है…";
- const [p,s,o,t,r,v,c,b]=await Promise.all([
+ const [p,s,o,t,v,c,b]=await Promise.all([
   safeGet("products",db.collection("products")),
   safeGet("sellers",db.collection("sellers")),
   safeGet("orders",db.collection("orders").orderBy("createdAt","desc").limit(300)),
   safeGet("supportTickets",db.collection("supportTickets").orderBy("createdAt","desc").limit(250)),
-  safeGet("returnRequests",db.collection("returnRequests").orderBy("createdAt","desc").limit(250)),
   safeGet("reviews",db.collection("reviews").limit(300)),
   safeGet("coupons",db.collection("coupons")),
   safeGet("homepageBanners",db.collection("homepageBanners"))
  ]);
  products=p?p.docs.map(d=>({id:d.id,...d.data()})):[];sellers=s?s.docs.map(d=>({id:d.id,...d.data()})):[];orders=o?o.docs.map(d=>({id:d.id,...d.data()})):[];
- supportTickets=t?t.docs.map(d=>({id:d.id,...d.data()})):[];returnRequests=r?r.docs.map(d=>({id:d.id,...d.data()})):[];reviews=v?v.docs.map(d=>({id:d.id,...d.data()})):[];coupons=c?c.docs.map(d=>({id:d.id,...d.data()})):[];banners=b?b.docs.map(d=>({id:d.id,...d.data()})):[];supportRulesReady=!!t&&!!r;
+ supportTickets=t?t.docs.map(d=>({id:d.id,...d.data()})):[];returnRequests=[];reviews=v?v.docs.map(d=>({id:d.id,...d.data()})):[];coupons=c?c.docs.map(d=>({id:d.id,...d.data()})):[];banners=b?b.docs.map(d=>({id:d.id,...d.data()})):[];supportRulesReady=!!t;
  renderAll();
 }
 function renderAll(){
