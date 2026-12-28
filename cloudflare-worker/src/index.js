@@ -1155,7 +1155,7 @@ async function decideSellerReturn(env, user, body) {
 async function getAdminRefunds(env, user) {
   if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
   const token = await googleAccessToken(env);
-  const rows = await queryCollection(env, token, "returnRequests");
+  const rows = await queryCollectionByField(env, token, "returnRequests", "status", "IN", ["seller_approved", "refunded"]);
   const requests = rows.filter(row => Number(row.fields.workflowVersion) === 2).map(row => {
     const r = row.fields || {};
     return {
@@ -1171,7 +1171,7 @@ async function getAdminRefunds(env, user) {
       itemSubtotal: Number(r.itemSubtotal || 0),
       reason: String(r.reason || ""),
       message: String(r.message || ""),
-      imageDataUrl: String(r.imageDataUrl || ""),
+      imageDataUrl: r.status === "seller_approved" ? String(r.imageDataUrl || "") : "",
       status: String(r.status || "requested"),
       sellerNote: String(r.sellerNote || ""),
       refundAmount: r.refundAmount === undefined ? null : Number(r.refundAmount),
