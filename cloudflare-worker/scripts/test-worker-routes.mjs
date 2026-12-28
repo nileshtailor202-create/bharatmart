@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import worker, { canExposeFulfilmentDetails, sellerStatusTransitionAllowed, isVerifiedDeliveredPurchase } from "../src/index.js";
+import worker, { canExposeFulfilmentDetails, sellerStatusTransitionAllowed, isVerifiedDeliveredPurchase, isEligibleReturnOrder } from "../src/index.js";
 import fs from "node:fs";
 
 const workerSource = fs.readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
@@ -44,6 +44,43 @@ assert.equal(isVerifiedDeliveredPurchase({
   userId: "buyer-1", status: "डिलीवर", paymentStatus: "Verified",
   items: [{ productId: "prod-2" }]
 }, "buyer-1", "prod-1"), false, "buyers may review only products in their order");
+assert.equal(isEligibleReturnOrder({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "Verified",
+  items: [{ productId: "prod-1", sellerId: "seller-1", price: 120, quantity: 1 }]
+}, "buyer-1", "prod-1"), true, "verified delivered UPI items may request a return");
+assert.equal(isEligibleReturnOrder({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "COD - Paid",
+  items: [{ productId: "prod-1", sellerId: "seller-1", price: 120, quantity: 1 }]
+}, "buyer-1", "prod-1"), true, "paid COD items may request a return");
+assert.equal(isEligibleReturnOrder({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "COD - Due",
+  items: [{ productId: "prod-1", sellerId: "seller-1", price: 120, quantity: 1 }]
+}, "buyer-1", "prod-1"), false, "unpaid COD orders may not request a refund");
+assert.equal(isEligibleReturnOrder({
+  userId: "buyer-1", status: "भेज दिया", paymentStatus: "Verified",
+  items: [{ productId: "prod-1", sellerId: "seller-1", price: 120, quantity: 1 }]
+}, "buyer-1", "prod-1"), false, "returns require delivered orders");
+assert.equal(isEligibleReturnOrder({
+  userId: "buyer-2", status: "डिलीवर", paymentStatus: "Verified",
+  items: [{ productId: "prod-1", sellerId: "seller-1", price: 120, quantity: 1 }]
+}, "buyer-1", "prod-1"), false, "customers may return only their own orders");
+assert.equal(isEligibleReturnOrder({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "Verified",
+  items: [{ productId: "prod-2", sellerId: "seller-1", price: 120, quantity: 1 }]
+}, "buyer-1", "prod-1"), false, "customers may return only ordered products");
+assert.equal(isEligibleReturnOrder({
+  userId: "buyer-1", status: "डिलीवर", paymentStatus: "Verified",
+  items: [{ productId: "prod-1", price: 120, quantity: 1 }]
+}, "buyer-1", "prod-1"), false, "a returned item must be mapped to an approved seller");
+assert.match(workerSource, /async function createCustomerReturnRequest[\s\S]*?async function getCustomerReturns/,
+  "customer return requests should be written through the trusted Worker");
+assert.match(workerSource, /async function completeAdminRefund[\s\S]*?async function getSellerOrders/,
+  "admin refund completion should be a trusted server-side action");
+assert.match(workerSource, /r\.sellerId !== user\.uid/,
+  "seller return operations must verify ownership server-side");
+assert.match(workerSource, /adminUser\(user\)/,
+  "admin refund endpoints must verify admin identity server-side");
+
 const sellerProjection = workerSource.match(/async function getSellerOrders[\s\S]*?async function updateSellerOrderStatus/);
 assert.ok(sellerProjection, "seller order projection should exist");
 assert.match(sellerProjection[0], /sellerId:\s*user\.uid/, "seller items must include the authenticated seller ID expected by seller-orders.js");
@@ -105,7 +142,7 @@ assert.equal(health.headers.get("Cache-Control"), "no-store");
 const healthData = await health.json();
 assert.equal(healthData.ok, true);
 assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
-assert.equal(healthData.version, "1.1.5");
+assert.equal(healthData.version, "1.1.6");
 
 const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
 assert.equal(preflight.status, 204, "CORS preflight should return 204");
@@ -129,7 +166,14 @@ for (const route of [
   "/admin-set-commission",
   "/admin-mark-settlement-paid",
   "/delivery-orders",
-  "/delivery-status"
+  "/delivery-status",
+  "/create-return-request",
+  "/customer-returns",
+  "/seller-returns",
+  "/seller-confirm-return",
+  "/seller-decide-return",
+  "/admin-refunds",
+  "/admin-refund-complete"
 ]) {
   const response = await call(route, { method: "POST", body: {} });
   assert.equal(response.status, 401, route + " should require a Firebase login token");
