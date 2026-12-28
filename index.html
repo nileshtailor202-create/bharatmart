@@ -439,7 +439,7 @@ const firebaseConfig={apiKey:"AIzaSyA4qAhS3ag3CpsPJrwnMxpCSuPtQ-5cBbk",authDomai
 const ADMIN_UID="75DjndtGTyTvmX2zwMoHxVoHyn42";
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let auth=null,db=null,functionsApi=null,currentUser=null,fbReady=false,products=[],mode="shop",category="",search="",cart=JSON.parse(localStorage.getItem("bm_cart")||"[]"),wishlist=JSON.parse(localStorage.getItem("bm_wishlist")||"[]"),orders=[];
+let auth=null,db=null,functionsApi=null,currentUser=null,fbReady=false,bmRefundUnsubscribe=null,products=[],mode="shop",category="",search="",cart=JSON.parse(localStorage.getItem("bm_cart")||"[]"),wishlist=JSON.parse(localStorage.getItem("bm_wishlist")||"[]"),orders=[];
 let activeHomepageBanner=null,activeHomepageBanners=[],activeHomepageBannerIndex=0;
 const cats=[["सभी","✨"],["मोबाइल","📱"],["इलेक्ट्रॉनिक्स","🎧"],["फैशन","👕"],["घर और किचन","🏠"],["ब्यूटी","🧴"],["Grocery","🥦"],["खिलौने","🧸"],["अन्य","🎁"]];
 const demo=[
@@ -645,6 +645,34 @@ async function loadMyReturnRequests(){
   el.innerHTML=rows.map(r=>'<article class="lineitem"><div class="liinfo"><strong>'+esc(r.productName||"Product")+' · Order #'+esc(String(r.orderId||"").slice(0,9))+'</strong><small>'+esc(r.reason||"")+(r.message?' · '+esc(r.message):"")+'</small><small>Return: '+esc(bmReturnStatusLabels[r.status]||r.status||"Pending")+'</small>'+(r.sellerNote?'<small>Seller Note: '+esc(r.sellerNote)+'</small>':'')+(r.status==="refunded"?'<small><b>Refund Completed:</b> '+money(r.refundAmount||0)+' · Ref: '+esc(r.refundTransactionId||"")+'</small>':'')+'</div></article>').join("")||'<p class="muted">अभी कोई Return Request नहीं है।</p>';
  }catch(e){el.innerHTML='<p class="muted">Return status लोड नहीं हुआ: '+esc(e.message)+'</p>'}
 }
+
+function bmRefundSeenIds(){
+ try{return JSON.parse(localStorage.getItem("bm_refund_popup_seen")||"[]")}catch(e){return []}
+}
+function bmShowRefundCompletedPopup(refund){
+ if(!refund||!refund.id)return;
+ const seen=bmRefundSeenIds();
+ if(seen.includes(refund.id))return;
+ seen.push(refund.id);
+ try{localStorage.setItem("bm_refund_popup_seen",JSON.stringify(seen.slice(-100)))}catch(e){}
+ setTimeout(()=>{
+  modal("Refund Completed",'<div class="bm-order-success"><div class="bm-order-success-icon">✓</div><h2>आपका Refund पूरा हो गया!</h2><p>'+esc(refund.productName||"Product")+' के लिए Admin ने Refund भेजकर पुष्टि कर दी है।</p><div class="bm-order-status">Refund Amount: '+money(refund.refundAmount||0)+'<br>Transaction ID: '+esc(refund.refundTransactionId||"")+'</div><div class="bm-order-actions"><button class="btn blue" id="bmRefundPopupClose">ठीक है</button></div></div>');
+  $("bmRefundPopupClose")?.addEventListener("click",closeModal);
+ },250);
+}
+function bmWatchRefundCompletions(user){
+ if(bmRefundUnsubscribe){try{bmRefundUnsubscribe()}catch(e){}bmRefundUnsubscribe=null}
+ if(!user||!db)return;
+ try{
+  bmRefundUnsubscribe=db.collection("returnRequests").where("userId","==",user.uid).onSnapshot(snapshot=>{
+   const seen=bmRefundSeenIds();
+   const completed=snapshot.docs.map(doc=>({id:doc.id,...doc.data()}))
+    .filter(r=>Number(r.workflowVersion)===2&&r.status==="refunded"&&!seen.includes(r.id))
+    .sort((a,b)=>Date.parse(b.refundCompletedAt?.toDate?.()||b.updatedAt?.toDate?.()||0)-Date.parse(a.refundCompletedAt?.toDate?.()||a.updatedAt?.toDate?.()||0));
+   if(completed.length)bmShowRefundCompletedPopup(completed[0]);
+  },error=>console.warn("BharatMart refund status listener",error));
+ }catch(error){console.warn("BharatMart refund status listener could not start",error)}
+}
 function compressReturnPhoto(file){
  return new Promise((resolve,reject)=>{
   if(!file){resolve("");return}
@@ -838,15 +866,8 @@ async function showOrders(){
    return '<article class="order-track-card"><div class="order-track-head"><div><strong>ऑर्डर #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><small>'+esc(date)+'</small></div><span class="statuspill">'+esc(status)+'</span></div>'+progress+(cancelled&&o.cancellationReason?'<div class="order-track-meta"><span>रद्द करने का कारण</span><strong>'+esc(o.cancellationReason)+'</strong></div>':'')+(failed&&o.deliveryNote?'<div class="order-track-meta"><span>डिलीवरी असफल होने का कारण</span><strong>'+esc(o.deliveryNote)+'</strong></div>':'')+'<p class="order-track-items">'+lines+'</p><div class="order-track-meta"><span>कुल भुगतान</span><strong>'+money(o.total)+'</strong></div><div class="order-track-meta"><span>भुगतान तरीका</span><span>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</span></div>'+sellerProgress+'<div class="order-track-meta"><span>डिलीवरी पता</span><span>'+esc(o.address||"—")+'</span></div><div class="order-track-meta"><span>पिनकोड</span><span>'+esc(o.pincode||"—")+'</span></div>'+(o.trackingId?'<div class="order-track-meta"><span>कूरियर ट्रैकिंग ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(returnItems?'<div class="bm-return-order-box"><b>Return & Refund</b>'+returnItems+'</div>':'')+(status==="नया"?'<button class="btn danger cancel-order-btn" data-cancel-order="'+esc(o.id)+'">ऑर्डर रद्द करें</button>':'')+'<button class="btn secondary" type="button" data-print-order="'+esc(o.id)+'">रसीद प्रिंट / सेव PDF</button></article>';
   }).join("");
   el.innerHTML=cards||'<div class="empty">अभी कोई ऑर्डर नहीं है। खरीदारी शुरू करने के लिए प्रोडक्ट देखें।</div>';
-  const seen=(()=>{try{return JSON.parse(localStorage.getItem("bm_refund_popup_seen")||"[]")}catch(e){return []}})();
-  const completed=returnRows.find(r=>r.status==="refunded"&&!seen.includes(r.id));
-  if(completed){
-   seen.push(completed.id);try{localStorage.setItem("bm_refund_popup_seen",JSON.stringify(seen.slice(-100)))}catch(e){}
-   setTimeout(()=>{
-    modal("Refund Completed",'<div class="bm-order-success"><div class="bm-order-success-icon">✓</div><h2>आपका Refund पूरा हो गया!</h2><p>'+esc(completed.productName||"Product")+' के लिए Admin ने Refund भेजकर पुष्टि कर दी है।</p><div class="bm-order-status">Refund Amount: '+money(completed.refundAmount||0)+'<br>Transaction ID: '+esc(completed.refundTransactionId||"")+'</div><div class="bm-order-actions"><button class="btn blue" id="bmRefundPopupClose">ठीक है</button></div></div>');
-    $("bmRefundPopupClose")?.addEventListener("click",closeModal);
-   },250);
-  }
+  const completed=returnRows.filter(r=>r.status==="refunded"&&!bmRefundSeenIds().includes(r.id)).sort((a,b)=>Date.parse(b.refundCompletedAt||b.updatedAt||0)-Date.parse(a.refundCompletedAt||a.updatedAt||0))[0];
+  if(completed)bmShowRefundCompletedPopup(completed);
  }catch(e){el.innerHTML='<div class="empty">ऑर्डर लोड नहीं हुए: '+esc(e.message)+'</div>'}
 }
 document.addEventListener("click",e=>{
@@ -891,7 +912,7 @@ document.addEventListener("click",async e=>{let d=e.target.closest("[data-delete
 document.addEventListener("click",async e=>{const b=e.target.closest("[data-save-tracking]");if(!b)return;if(!isAdmin())return toast("Admin अनुमति नहीं");const id=b.dataset.saveTracking,input=document.querySelector('[data-tracking-input="'+id+'"]'),trackingId=(input?.value||"").trim();if(!trackingId)return toast("कूरियर ट्रैकिंग नंबर भरें");b.disabled=true;try{await db.collection("orders").doc(id).update({trackingId});toast("ट्रैकिंग नंबर सेव हो गया");await renderAdminOrders()}catch(err){b.disabled=false;toast("ट्रैकिंग सेव नहीं हुई: "+err.message)}});
 document.addEventListener("change",async e=>{let s=e.target.closest("[data-order]");if(!s)return;if(!isAdmin())return toast("Admin अनुमति नहीं");const id=s.dataset.order,next=s.value;s.disabled=true;try{const ref=db.collection("orders").doc(id),snap=await ref.get();if(!snap.exists)throw new Error("Order नहीं मिला।");const order=snap.data()||{},current=order.status||"नया";const transitions={"नया":["प्रोसेसिंग","रद्द"],"प्रोसेसिंग":["भेज दिया","रद्द","डिलीवरी असफल"],"भेज दिया":["डिलीवर","डिलीवरी असफल"],"डिलीवरी असफल":["भेज दिया","रद्द"],"डिलीवर":[],"रद्द":[]};if(!(transitions[current]||[]).includes(next))throw new Error("यह Order Status बदलाव अनुमत नहीं है।");if(["UPI","QR"].includes(order.paymentMethod)&&order.paymentStatus!=="Verified"&&next!=="रद्द")throw new Error("Online Payment Verified होने के बाद ही Order आगे बढ़ेगा।");if(!confirm("Order #"+id.slice(0,9)+" को "+next+" करना है?")){s.value=current;return}if(next==="रद्द"){const response=await window.bmTrustedCall("cancel",{orderId:id,reason:"Admin द्वारा रद्द"},functionsApi);toast(response.data?.refundPending?"Order रद्द हुआ, Stock लौटाया और Refund Pending बना।":"Order रद्द हुआ और Stock लौटाया।")}else{await ref.update({status:next,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});toast("ऑर्डर स्टेटस अपडेट हुआ")}await renderAdminOrders()}catch(err){toast("अपडेट नहीं हुआ: "+err.message);s.disabled=false;await renderAdminOrders()}});
 function loadProducts(){let query=isAdmin()?db.collection("products"):db.collection("products").where("status","==","approved");return query.get().then(s=>{let cloud=s.docs.map(d=>({id:d.id,...d.data()}));products=cloud.length?cloud:demo;renderAll();if(category)renderCategoryPage();renderWishlistPage();renderCartPage();renderRecentProducts();if(isAdmin())renderAdminProducts();if(!cloud.length)console.info("Firebase में अभी कोई प्रोडक्ट नहीं है; डेमो सूची दिखाई जा रही है।")}).catch(e=>{console.warn(e);products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("डेमो प्रोडक्ट दिख रहे हैं; Firebase उत्पाद लोड नहीं हुए")})}
-try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();functionsApi=typeof firebase.functions==="function"?firebase.app().functions("asia-south1"):null;fbReady=true;loadHomepageBanners();auth.onAuthStateChanged(async u=>{currentUser=u;renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
+try{firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();functionsApi=typeof firebase.functions==="function"?firebase.app().functions("asia-south1"):null;fbReady=true;loadHomepageBanners();auth.onAuthStateChanged(async u=>{currentUser=u;bmWatchRefundCompletions(u);renderProfile();if(isAdmin())renderAdmin();try{await loadProducts()}catch{} });}catch(e){products=[...demo];renderAll();renderWishlistPage();renderCartPage();toast("Firebase कनेक्शन जाँचें")}
 updateCounts();renderAll();renderCartPage();renderWishlistPage();
 // SEO category deep links: open the matching live category inside the storefront.
 const categorySlugs={mobile:"मोबाइल",electronics:"इलेक्ट्रॉनिक्स",fashion:"फैशन","home-kitchen":"घर और किचन",beauty:"ब्यूटी",grocery:"Grocery",toys:"खिलौने"};
