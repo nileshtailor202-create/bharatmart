@@ -1184,6 +1184,7 @@ async function getAdminRefunds(env, user) {
       itemPrice: Number(r.itemPrice || 0),
       quantity: Number(r.quantity || 1),
       itemSubtotal: Number(r.itemSubtotal || 0),
+      maxRefundAmount: Number(r.maxRefundAmount === undefined ? r.itemSubtotal || 0 : r.maxRefundAmount),
       reason: String(r.reason || ""),
       message: String(r.message || ""),
       imageDataUrl: r.status === "seller_approved" ? String(r.imageDataUrl || "") : "",
