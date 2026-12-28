@@ -152,7 +152,7 @@ assert.equal(health.headers.get("Cache-Control"), "no-store");
 const healthData = await health.json();
 assert.equal(healthData.ok, true);
 assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
-assert.equal(healthData.version, "1.1.6");
+assert.equal(healthData.version, "1.1.7");
 
 const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
 assert.equal(preflight.status, 204, "CORS preflight should return 204");
