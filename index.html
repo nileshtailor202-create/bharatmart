@@ -805,8 +805,13 @@ async function showOrders(){
  const el=$("myOrdersPage");
  el.innerHTML='<div class="empty">ऑर्डर लोड हो रहे हैं…</div>';
  try{
-  const snap=await db.collection("orders").where("userId","==",currentUser.uid).get();
+  const [snap,returnsResponse]=await Promise.all([
+   db.collection("orders").where("userId","==",currentUser.uid).get(),
+   window.bmTrustedCall("customerReturns",{}).catch(()=>({data:{requests:[]}}))
+  ]);
   const arr=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+  const returnRows=returnsResponse.data?.requests||[];
+  const returnMap=new Map(returnRows.map(r=>[String(r.orderId)+"_"+String(r.productId),r]));
   const stages=["नया","प्रोसेसिंग","भेज दिया","डिलीवर"];
   const sellerLabels={"नया":"ऑर्डर मिला","तैयारी में":"तैयारी में","भेजने के लिए तैयार":"भेजने के लिए तैयार","भेज दिया":"विक्रेता ने भेज दिया","डिलीवर":"विक्रेता द्वारा डिलीवर"};
   const cards=arr.map(o=>{
@@ -815,11 +820,39 @@ async function showOrders(){
    const cancelled=status==="रद्द",idx=stages.indexOf(status);
    const failed=status==="डिलीवरी असफल";const progress=cancelled?'<div class="track-cancel">✕ यह ऑर्डर रद्द किया गया है</div>':failed?'<div class="track-cancel">⚠ डिलीवरी सफल नहीं हुई। डिलीवरी टीम दोबारा प्रयास कर सकती है।</div>':'<div class="track-steps">'+stages.map((st,i)=>'<div class="track-step '+(i<=idx?'done':'')+'"><span class="track-dot">'+(i<idx?'✓':i===idx?'●':'')+'</span><small>'+st+'</small></div>').join("")+'</div>';
    const sellerProgress=Object.entries(o.sellerStatuses||{}).map(([sellerId,sellerStatus])=>'<div class="order-track-meta"><span>Seller अपडेट</span><strong>'+esc(sellerLabels[sellerStatus]||sellerStatus||"अपडेट नहीं")+'</strong></div>').join("");
-   return '<article class="order-track-card"><div class="order-track-head"><div><strong>ऑर्डर #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><small>'+esc(date)+'</small></div><span class="statuspill">'+esc(status)+'</span></div>'+progress+(cancelled&&o.cancellationReason?'<div class="order-track-meta"><span>रद्द करने का कारण</span><strong>'+esc(o.cancellationReason)+'</strong></div>':'')+(failed&&o.deliveryNote?'<div class="order-track-meta"><span>डिलीवरी असफल होने का कारण</span><strong>'+esc(o.deliveryNote)+'</strong></div>':'')+'<p class="order-track-items">'+lines+'</p><div class="order-track-meta"><span>कुल भुगतान</span><strong>'+money(o.total)+'</strong></div><div class="order-track-meta"><span>भुगतान तरीका</span><span>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</span></div>'+sellerProgress+'<div class="order-track-meta"><span>डिलीवरी पता</span><span>'+esc(o.address||"—")+'</span></div><div class="order-track-meta"><span>पिनकोड</span><span>'+esc(o.pincode||"—")+'</span></div>'+(o.trackingId?'<div class="order-track-meta"><span>कूरियर ट्रैकिंग ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(status==="नया"?'<button class="btn danger cancel-order-btn" data-cancel-order="'+esc(o.id)+'">ऑर्डर रद्द करें</button>':'')+'<button class="btn secondary" type="button" data-print-order="'+esc(o.id)+'">रसीद प्रिंट / सेव PDF</button></article>';
+   const isPaid=o.paymentStatus==="Verified"||o.paymentStatus==="COD - Paid";
+   const returnItems=items.map(item=>{
+    const key=String(o.id)+"_"+String(item.productId||"");
+    const request=returnMap.get(key);
+    if(request){
+     const label=bmReturnStatusLabels[request.status]||request.status||"Processing";
+     return '<div class="order-track-meta"><span>'+esc(item.name||"Product")+' · Return</span><strong>'+esc(label)+'</strong></div>'+
+      (request.status==="seller_rejected"&&request.sellerNote?'<small class="muted">Seller Note: '+esc(request.sellerNote)+'</small>':'')+
+      (request.status==="refunded"?'<div class="notice good" style="margin-top:8px">✓ Refund Completed · '+money(request.refundAmount||0)+'</div>':'');
+    }
+    if(status==="डिलीवर"&&isPaid){
+     return '<div class="order-track-meta"><span>'+esc(item.name||"Product")+'</span><button class="btn secondary" type="button" data-return-order="'+esc(o.id)+'" data-return-product="'+esc(item.productId||"")+'">↩ Return / Refund</button></div>';
+    }
+    return "";
+   }).join("");
+   return '<article class="order-track-card"><div class="order-track-head"><div><strong>ऑर्डर #'+esc(o.id.slice(0,8).toUpperCase())+'</strong><small>'+esc(date)+'</small></div><span class="statuspill">'+esc(status)+'</span></div>'+progress+(cancelled&&o.cancellationReason?'<div class="order-track-meta"><span>रद्द करने का कारण</span><strong>'+esc(o.cancellationReason)+'</strong></div>':'')+(failed&&o.deliveryNote?'<div class="order-track-meta"><span>डिलीवरी असफल होने का कारण</span><strong>'+esc(o.deliveryNote)+'</strong></div>':'')+'<p class="order-track-items">'+lines+'</p><div class="order-track-meta"><span>कुल भुगतान</span><strong>'+money(o.total)+'</strong></div><div class="order-track-meta"><span>भुगतान तरीका</span><span>'+esc(o.paymentMethod||"COD")+' · '+esc(o.paymentStatus||"Pending")+'</span></div>'+sellerProgress+'<div class="order-track-meta"><span>डिलीवरी पता</span><span>'+esc(o.address||"—")+'</span></div><div class="order-track-meta"><span>पिनकोड</span><span>'+esc(o.pincode||"—")+'</span></div>'+(o.trackingId?'<div class="order-track-meta"><span>कूरियर ट्रैकिंग ID</span><strong>'+esc(o.trackingId)+'</strong></div>':'')+(returnItems?'<div class="bm-return-order-box"><b>Return & Refund</b>'+returnItems+'</div>':'')+(status==="नया"?'<button class="btn danger cancel-order-btn" data-cancel-order="'+esc(o.id)+'">ऑर्डर रद्द करें</button>':'')+'<button class="btn secondary" type="button" data-print-order="'+esc(o.id)+'">रसीद प्रिंट / सेव PDF</button></article>';
   }).join("");
   el.innerHTML=cards||'<div class="empty">अभी कोई ऑर्डर नहीं है। खरीदारी शुरू करने के लिए प्रोडक्ट देखें।</div>';
+  const seen=(()=>{try{return JSON.parse(localStorage.getItem("bm_refund_popup_seen")||"[]")}catch(e){return []}})();
+  const completed=returnRows.find(r=>r.status==="refunded"&&!seen.includes(r.id));
+  if(completed){
+   seen.push(completed.id);try{localStorage.setItem("bm_refund_popup_seen",JSON.stringify(seen.slice(-100)))}catch(e){}
+   setTimeout(()=>{
+    modal("Refund Completed",'<div class="bm-order-success"><div class="bm-order-success-icon">✓</div><h2>आपका Refund पूरा हो गया!</h2><p>'+esc(completed.productName||"Product")+' के लिए Admin ने Refund भेजकर पुष्टि कर दी है।</p><div class="bm-order-status">Refund Amount: '+money(completed.refundAmount||0)+'<br>Transaction ID: '+esc(completed.refundTransactionId||"")+'</div><div class="bm-order-actions"><button class="btn blue" id="bmRefundPopupClose">ठीक है</button></div></div>');
+    $("bmRefundPopupClose")?.addEventListener("click",closeModal);
+   },250);
+  }
  }catch(e){el.innerHTML='<div class="empty">ऑर्डर लोड नहीं हुए: '+esc(e.message)+'</div>'}
 }
+document.addEventListener("click",e=>{
+ const request=e.target.closest("[data-return-order]");
+ if(request){e.preventDefault();openReturnFlow(request.dataset.returnOrder,request.dataset.returnProduct);return}
+});
 async function printOrderReceipt(orderId,popup){
  if(!currentUser||!fbReady){popup?.close();return toast("रसीद देखने के लिए लॉगिन करें");}
  try{
