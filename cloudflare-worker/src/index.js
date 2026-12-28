@@ -978,6 +978,17 @@ export function isEligibleReturnOrder(order, userId, productId) {
   );
 }
 
+export function calculateReturnRefundCap(order, item) {
+  const gross = Math.round(Number(item && item.price || 0) * Number(item && item.quantity || 1) * 100) / 100;
+  if (!Number.isFinite(gross) || gross <= 0) return 0;
+  const subtotalRaw = Number(order && order.subtotal);
+  const subtotal = Number.isFinite(subtotalRaw) && subtotalRaw > 0 ? subtotalRaw : gross;
+  const discountRaw = Number(order && order.couponDiscount || 0);
+  const discount = Number.isFinite(discountRaw) ? Math.min(subtotal, Math.max(0, discountRaw)) : 0;
+  const allocatedDiscount = Math.min(gross, discount * gross / subtotal);
+  return Math.max(0, Math.round((gross - allocatedDiscount) * 100) / 100);
+}
+
 async function stableReturnRequestId(userId, orderId, productId) {
   const digest = new Uint8Array(await crypto.subtle.digest(
     "SHA-256", new TextEncoder().encode(userId + ":" + orderId + ":" + productId)
@@ -1024,6 +1035,8 @@ async function createCustomerReturnRequest(env, user, body) {
   const quantity = Number(item.quantity || 1);
   const itemPrice = Math.round(Number(item.price) * 100) / 100;
   const itemSubtotal = Math.round(itemPrice * quantity * 100) / 100;
+  const maxRefundAmount = calculateReturnRefundCap(order, item);
+  if (maxRefundAmount <= 0) fail("Discount के बाद इस Product पर Refund की रकम शून्य है।", 409);
   const now = timestampNow();
   const request = {
     workflowVersion: 2,
@@ -1036,6 +1049,7 @@ async function createCustomerReturnRequest(env, user, body) {
     itemPrice: itemPrice,
     quantity: quantity,
     itemSubtotal: itemSubtotal,
+    maxRefundAmount: maxRefundAmount,
     reason: reason,
     message: message,
     upiId: upiId,
@@ -1061,6 +1075,7 @@ async function getCustomerReturns(env, user) {
       productName: String(r.productName || "Product"),
       quantity: Number(r.quantity || 1),
       itemSubtotal: Number(r.itemSubtotal || 0),
+      maxRefundAmount: Number(r.maxRefundAmount === undefined ? r.itemSubtotal || 0 : r.maxRefundAmount),
       reason: String(r.reason || ""),
       message: String(r.message || ""),
       status: String(r.status || "requested"),
@@ -1203,9 +1218,9 @@ async function completeAdminRefund(env, user, body) {
   if (Number(r.workflowVersion) !== 2 || r.status !== "seller_approved") {
     fail("Refund केवल Seller की मंजूरी के बाद पूरा किया जा सकता है।", 409);
   }
-  const maxAmount = Math.round(Number(r.itemSubtotal || 0) * 100) / 100;
+  const maxAmount = Math.round(Number(r.maxRefundAmount === undefined ? r.itemSubtotal || 0 : r.maxRefundAmount) * 100) / 100;
   if (!Number.isFinite(maxAmount) || maxAmount <= 0 || amount > maxAmount) {
-    fail("Refund Amount इस Product की कुल कीमत से अधिक नहीं हो सकता।", 400);
+    fail("Refund Amount discount के बाद स्वीकृत Product value से अधिक नहीं हो सकता।", 400);
   }
   const now = timestampNow();
   const patch = {
