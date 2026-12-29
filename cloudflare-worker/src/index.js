@@ -1316,6 +1316,49 @@ async function createCustomerReview(env, user, body) {
   return { reviewId: reviewId, productId: productId, created: true };
 }
 
+async function updateAdminOrderStatus(env, user, body) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  const next = cleanString(body.status, 40, "Order status");
+  if (!/^[A-Za-z0-9_-]+$/.test(orderId) ||
+      !["प्रोसेसिंग", "भेज दिया", "डिलीवर", "डिलीवरी असफल", "रद्द"].includes(next)) {
+    fail("Order ID या status सही नहीं है।", 400);
+  }
+  if (next === "रद्द") {
+    return cancelOrderAndRestoreStock(env, user, {
+      orderId: orderId,
+      reason: "Admin द्वारा रद्द"
+    });
+  }
+  const token = await googleAccessToken(env);
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "orders", orderId);
+  const snapshots = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshots.get(ref);
+  if (!snap) fail("Order नहीं मिला।", 404);
+  const order = snap.fields || {};
+  const current = String(order.status || "नया");
+  const transitions = {
+    "नया": ["प्रोसेसिंग"],
+    "प्रोसेसिंग": ["भेज दिया", "डिलीवरी असफल"],
+    "भेज दिया": ["डिलीवर", "डिलीवरी असफल"],
+    "डिलीवरी असफल": ["भेज दिया"],
+    "डिलीवर": [],
+    "रद्द": []
+  };
+  if (!(transitions[current] || []).includes(next)) {
+    fail("यह Order Status बदलाव अनुमत नहीं है। पहले वाला status: " + current, 409);
+  }
+  if (["UPI", "QR"].includes(order.paymentMethod) && order.paymentStatus !== "Verified") {
+    fail("Online Payment Verified होने के बाद ही Order आगे बढ़ेगा।", 409);
+  }
+  const patch = { status: next, updatedAt: timestampNow() };
+  await commitWrites(env, token, transaction, [
+    updateWrite(ref, patch, ["status", "updatedAt"], snap.updateTime)
+  ]);
+  return { orderId: orderId, status: next };
+}
+
 async function updateSellerOrderStatus(env, user, body) {
   const token = await approvedRoleToken(env, user, "sellers", "Seller");
   const orderId = cleanString(body.orderId, 128, "Order ID");
@@ -1346,9 +1389,10 @@ async function updateSellerOrderStatus(env, user, body) {
   if (currentSellerStatus === next) {
     return { orderId: orderId, sellerStatus: next, unchanged: true };
   }
+  const sellerStatuses = Object.assign({}, order.sellerStatuses || {}, { [user.uid]: next });
   const write = updateWrite(ref, {
-    sellerStatuses: { [user.uid]: next }
-  }, ["sellerStatuses." + user.uid], snap.updateTime);
+    sellerStatuses: sellerStatuses
+  }, ["sellerStatuses"], snap.updateTime);
   await commitWrites(env, token, transaction, [write]);
   return { orderId: orderId, sellerStatus: next };
 }
@@ -1494,7 +1538,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1507,6 +1551,7 @@ export default {
         "/create-review": () => createCustomerReview(env, user, body),
         "/seller-orders": () => getSellerOrders(env, user),
         "/seller-order-status": () => updateSellerOrderStatus(env, user, body),
+        "/admin-order-status": () => updateAdminOrderStatus(env, user, body),
         "/seller-finance": () => getSellerFinance(env, user),
         "/admin-finance": () => getAdminFinance(env, user),
         "/admin-set-commission": () => setAdminCommission(env, user, body),
