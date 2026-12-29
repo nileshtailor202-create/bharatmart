@@ -6,6 +6,7 @@
     createReview: { path: "/create-review" },
     sellerOrders: { path: "/seller-orders" },
     sellerOrderStatus: { path: "/seller-order-status" },
+    adminOrderStatus: { path: "/admin-order-status" },
     sellerFinance: { path: "/seller-finance" },
     adminFinance: { path: "/admin-finance" },
     adminSetCommission: { path: "/admin-set-commission" },
