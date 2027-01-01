@@ -2,6 +2,8 @@
   "use strict";
   const routes = {
     checkout: { path: "/checkout", callable: "createCheckoutOrder" },
+    notificationRegister: { path: "/notification-register" },
+    notificationUnregister: { path: "/notification-unregister" },
     cancel: { path: "/cancel", callable: "cancelOrderAndRestoreStock" },
     createReview: { path: "/create-review" },
     sellerOrders: { path: "/seller-orders" },
