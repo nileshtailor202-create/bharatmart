@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.9";
+const API_VERSION = "1.1.10";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -969,7 +969,7 @@ function clientDate(value) {
 
 export function isEligibleReturnOrder(order, userId, productId) {
   if (!order || order.userId !== userId || order.status !== "डिलीवर") return false;
-  if (!(order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid" || order.paymentStatus === "COD - Due")) return false;
+  if (!(order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid")) return false;
   return Array.isArray(order.items) && order.items.some(item =>
     item && String(item.productId || "") === productId &&
     /^[A-Za-z0-9_-]{1,128}$/.test(String(item.sellerId || "")) &&
@@ -1316,6 +1316,35 @@ async function createCustomerReview(env, user, body) {
   return { reviewId: reviewId, productId: productId, created: true };
 }
 
+async function adminMarkCodPaid(env, user, body) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  if (!/^[A-Za-z0-9_-]+$/.test(orderId)) fail("Order ID सही नहीं है।", 400);
+  const token = await googleAccessToken(env);
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "orders", orderId);
+  const snapshots = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshots.get(ref);
+  if (!snap) fail("Order नहीं मिला।", 404);
+  const order = snap.fields || {};
+  if (order.paymentMethod !== "COD" || order.paymentStatus !== "COD - Due") {
+    fail("यह COD Payment अब Due नहीं है। Refresh करके दोबारा जाँचें।", 409);
+  }
+  if (order.status !== "डिलीवर") {
+    fail("COD भुगतान की पुष्टि केवल Order डिलीवर होने के बाद करें।", 409);
+  }
+  const now = timestampNow();
+  await commitWrites(env, token, transaction, [
+    updateWrite(ref, {
+      paymentStatus: "COD - Paid",
+      codPaidAt: now,
+      codPaidConfirmedBy: user.uid,
+      updatedAt: now
+    }, ["paymentStatus", "codPaidAt", "codPaidConfirmedBy", "updatedAt"], snap.updateTime)
+  ]);
+  return { orderId, paymentStatus: "COD - Paid" };
+}
+
 async function updateAdminOrderStatus(env, user, body) {
   if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
   const orderId = cleanString(body.orderId, 128, "Order ID");
@@ -1538,7 +1567,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1552,6 +1581,7 @@ export default {
         "/seller-orders": () => getSellerOrders(env, user),
         "/seller-order-status": () => updateSellerOrderStatus(env, user, body),
         "/admin-order-status": () => updateAdminOrderStatus(env, user, body),
+        "/admin-mark-cod-paid": () => adminMarkCodPaid(env, user, body),
         "/seller-finance": () => getSellerFinance(env, user),
         "/admin-finance": () => getAdminFinance(env, user),
         "/admin-set-commission": () => setAdminCommission(env, user, body),
