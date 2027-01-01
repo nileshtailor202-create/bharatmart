@@ -461,6 +461,16 @@ function toast(m){$("toast").textContent=m;$("toast").classList.add("show");setT
 function isAdmin(){return !!currentUser&&currentUser.uid===ADMIN_UID}
 const BM_VAPID_KEY="BPWvZJXgMyRPVMzSb4dmaooeCxeAKGffo6uERKNUNjHFE7d6xMmLV3oHvEBCJnDexFG9DQegQbUbAS2MrRm9XoQ";
 let bmMessaging=null,bmPushRegistration=null;
+async function bmSyncPushToken(){
+ if(!currentUser||Notification.permission!=="granted"||!window.isSecureContext||!("serviceWorker" in navigator))return;
+ try{
+  if(!await firebase.messaging.isSupported())return;
+  bmPushRegistration=await navigator.serviceWorker.register("./sw.js?v=100",{scope:"./",updateViaCache:"none"});
+  bmMessaging=bmMessaging||firebase.messaging();
+  const token=await bmMessaging.getToken({vapidKey:BM_VAPID_KEY,serviceWorkerRegistration:bmPushRegistration});
+  if(token)await window.bmTrustedCall("notificationRegister",{token,platform:/Android/i.test(navigator.userAgent)?"android-web":"web"});
+ }catch(error){console.warn("Push token sync failed",error)}
+}
 async function bmPreparePushButton(){
  const button=$("bmPushEnable");
  if(!button)return;
@@ -469,6 +479,7 @@ async function bmPreparePushButton(){
  let ok=false;try{ok=await firebase.messaging.isSupported()}catch(e){}
  if(!ok){button.style.display="none";return}
  button.style.display=Notification.permission==="granted"?"none":"block";
+ if(Notification.permission==="granted")void bmSyncPushToken();
 }
 async function bmEnablePush(){
  const button=$("bmPushEnable");
