@@ -5,6 +5,7 @@
     notificationRegister: { path: "/notification-register" },
     notificationUnregister: { path: "/notification-unregister" },
     notifyPaymentVerified: { path: "/notify-payment-verified" },
+    notifyRefundCompleted: { path: "/notify-refund-completed" },
     cancel: { path: "/cancel", callable: "cancelOrderAndRestoreStock" },
     createReview: { path: "/create-review" },
     sellerOrders: { path: "/seller-orders" },
