@@ -479,7 +479,7 @@ async function bmEnablePush(){
   if(!await firebase.messaging.isSupported())throw new Error("यह Browser Push Notification सपोर्ट नहीं करता।");
   const permission=await Notification.requestPermission();
   if(permission!=="granted")throw new Error("Notification permission नहीं मिली। Browser Settings में अनुमति दें।");
-  bmPushRegistration=await navigator.serviceWorker.register("./firebase-messaging-sw.js?v=1",{scope:"./"});
+  bmPushRegistration=await navigator.serviceWorker.register("./sw.js?v=100",{scope:"./",updateViaCache:"none"});
   bmMessaging=bmMessaging||firebase.messaging();
   const token=await bmMessaging.getToken({vapidKey:BM_VAPID_KEY,serviceWorkerRegistration:bmPushRegistration});
   if(!token)throw new Error("FCM token नहीं मिला। दोबारा कोशिश करें।");
@@ -942,7 +942,7 @@ if("serviceWorker" in navigator){
  window.addEventListener("load",async()=>{
   try{
    const hadController=!!navigator.serviceWorker.controller;
-   const reg=await navigator.serviceWorker.register("./sw.js?v=99",{updateViaCache:"none"});
+   const reg=await navigator.serviceWorker.register("./sw.js?v=100",{updateViaCache:"none"});
    let reloading=false;
    const showUpdateNotice=()=>{
     let n=document.getElementById("bmAutoUpdateNotice");
