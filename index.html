@@ -711,7 +711,7 @@ async function openReturnFlow(orderId,productId){
   const snap=await db.collection("orders").doc(orderId).get();
   if(!snap.exists||snap.data().userId!==currentUser.uid)throw new Error("यह Order आपके अकाउंट में नहीं मिला।");
   const order={id:snap.id,...snap.data()};
-  if(order.status!=="डिलीवर"||!(order.paymentStatus==="Verified"||order.paymentStatus==="COD - Paid"||order.paymentStatus==="COD - Due"))throw new Error("Return केवल डिलीवर हुए Order पर उपलब्ध है।");
+  if(order.status!=="डिलीवर"||!(order.paymentStatus==="Verified"||order.paymentStatus==="COD - Paid"))throw new Error("Return केवल डिलीवर और पूरा भुगतान हो चुके Order पर उपलब्ध है।");
   const item=(order.items||[]).find(x=>String(x.productId||"")===String(productId));
   if(!item)throw new Error("यह Product इस Order में नहीं मिला।");
   let imageDataUrl="";
@@ -858,7 +858,7 @@ async function showOrders(){
       (request.status==="seller_rejected"&&request.sellerNote?'<small class="muted">Seller Note: '+esc(request.sellerNote)+'</small>':'')+
       (request.status==="refunded"?'<div class="notice good" style="margin-top:8px">✓ Refund Completed · '+money(request.refundAmount||0)+'</div>':'');
     }
-    if(status==="डिलीवर"&&(isPaid||o.paymentStatus==="COD - Due")){
+    if(status==="डिलीवर"&&isPaid){
      return '<div class="order-track-meta"><span>'+esc(item.name||"Product")+'</span><button class="btn secondary" type="button" data-return-order="'+esc(o.id)+'" data-return-product="'+esc(item.productId||"")+'">↩ Return / Refund</button></div>';
     }
     return "";
