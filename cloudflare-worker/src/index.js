@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.12";
+const API_VERSION = "1.1.13";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -408,8 +408,7 @@ async function sendPushToUser(env, uid, title, body, url) {
         body: JSON.stringify({ message: {
           token: pushToken,
           notification: { title: String(title).slice(0, 80), body: String(body).slice(0, 180) },
-          data: { title: String(title).slice(0, 80), body: String(body).slice(0, 180), url: String(url || "./").slice(0, 300) },
-          webpush: { fcmOptions: { link: String(url || "./").slice(0, 300) } }
+          data: { title: String(title).slice(0, 80), body: String(body).slice(0, 180), url: String(url || "./").slice(0, 300) }
         } })
       });
       if (!response.ok) {
@@ -1439,6 +1438,7 @@ async function adminMarkCodPaid(env, user, body) {
       updatedAt: now
     }, ["paymentStatus", "codPaidAt", "codPaidConfirmedBy", "updatedAt"], snap.updateTime)
   ]);
+  await sendPushToUser(env, order.userId, "COD भुगतान प्राप्त", "आपके Order का COD भुगतान Admin ने प्राप्त होने की पुष्टि कर दी है।", "./");
   return { orderId, paymentStatus: "COD - Paid" };
 }
 
