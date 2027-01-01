@@ -187,7 +187,8 @@ for (const route of [
   "/admin-refunds",
   "/admin-refund-complete",
   "/notification-register",
-  "/notification-unregister"
+  "/notification-unregister",
+  "/notify-payment-verified"
 ]) {
   const response = await call(route, { method: "POST", body: {} });
   assert.equal(response.status, 401, route + " should require a Firebase login token");
