@@ -152,7 +152,7 @@ assert.equal(health.headers.get("Cache-Control"), "no-store");
 const healthData = await health.json();
 assert.equal(healthData.ok, true);
 assert.equal(healthData.project, env.FIREBASE_PROJECT_ID);
-assert.equal(healthData.version, "1.1.13");
+assert.equal(healthData.version, "1.1.14");
 
 const preflight = await call("/checkout", { method: "OPTIONS", origin: allowedOrigin });
 assert.equal(preflight.status, 204, "CORS preflight should return 204");
@@ -188,7 +188,8 @@ for (const route of [
   "/admin-refund-complete",
   "/notification-register",
   "/notification-unregister",
-  "/notify-payment-verified"
+  "/notify-payment-verified",
+  "/notify-refund-completed"
 ]) {
   const response = await call(route, { method: "POST", body: {} });
   assert.equal(response.status, 401, route + " should require a Firebase login token");
