@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.8";
+const API_VERSION = "1.1.9";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -969,7 +969,7 @@ function clientDate(value) {
 
 export function isEligibleReturnOrder(order, userId, productId) {
   if (!order || order.userId !== userId || order.status !== "डिलीवर") return false;
-  if (!(order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid")) return false;
+  if (!(order.paymentStatus === "Verified" || order.paymentStatus === "COD - Paid" || order.paymentStatus === "COD - Due")) return false;
   return Array.isArray(order.items) && order.items.some(item =>
     item && String(item.productId || "") === productId &&
     /^[A-Za-z0-9_-]{1,128}$/.test(String(item.sellerId || "")) &&
