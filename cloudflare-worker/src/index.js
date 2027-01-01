@@ -429,6 +429,22 @@ async function sendPushToUsers(env, uids, title, body, url) {
   await Promise.all(unique.map(uid => sendPushToUser(env, uid, title, body, url)));
 }
 
+async function notifyRefundCompleted(env, user, body) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const requestId = cleanString(body.requestId, 128, "Refund Request ID");
+  const token = await googleAccessToken(env);
+  const ref = docName(env, "returnRequests", requestId);
+  const docs = await batchGet(env, token, undefined, [ref]);
+  const snap = docs.get(ref);
+  if (!snap) fail("Refund Request नहीं मिला।", 404);
+  const request = snap.fields || {};
+  if (request.refundStatus !== "refunded" && request.status !== "refunded") {
+    fail("Refund पूरा होने के बाद ही notification भेज सकते हैं।", 409);
+  }
+  await sendPushToUser(env, request.userId, "Refund पूरा हुआ", "आपके BharatMart Return का Refund record अपडेट हो गया है।", "./");
+  return { notified: true };
+}
+
 async function notifyPaymentVerified(env, user, body) {
   if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
   const orderId = cleanString(body.orderId, 128, "Order ID");
@@ -1667,7 +1683,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete", "/notification-register", "/notification-unregister", "/notify-payment-verified"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete", "/notification-register", "/notification-unregister", "/notify-payment-verified", "/notify-refund-completed"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1697,7 +1713,8 @@ export default {
         "/admin-refund-complete": () => completeAdminRefund(env, user, body),
         "/notification-register": () => registerNotificationToken(env, user, body),
         "/notification-unregister": () => unregisterNotificationToken(env, user, body),
-        "/notify-payment-verified": () => notifyPaymentVerified(env, user, body)
+        "/notify-payment-verified": () => notifyPaymentVerified(env, user, body),
+        "/notify-refund-completed": () => notifyRefundCompleted(env, user, body)
       };
       const result = await handlers[url.pathname]();
       return jsonResponse(Object.assign({ ok: true }, result), 200, headers);
