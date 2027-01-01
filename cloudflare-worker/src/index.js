@@ -430,6 +430,23 @@ async function sendPushToUsers(env, uids, title, body, url) {
   await Promise.all(unique.map(uid => sendPushToUser(env, uid, title, body, url)));
 }
 
+async function notifyPaymentVerified(env, user, body) {
+  if (!adminUser(user)) fail("Admin अनुमति जरूरी है।", 403);
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(orderId)) fail("Order ID सही नहीं है।", 400);
+  const token = await googleAccessToken(env);
+  const ref = docName(env, "orders", orderId);
+  const docs = await batchGet(env, token, undefined, [ref]);
+  const snap = docs.get(ref);
+  if (!snap) fail("Order नहीं मिला।", 404);
+  const order = snap.fields || {};
+  if (order.paymentStatus !== "Verified" || !["UPI", "QR"].includes(order.paymentMethod)) {
+    fail("Payment Verified होने के बाद ही notification भेज सकते हैं।", 409);
+  }
+  await sendPushToUsers(env, [order.userId, ...(Array.isArray(order.sellerIds) ? order.sellerIds : [])], "Payment Verified", "आपके Order की Payment Admin ने Verify कर दी है।", "./");
+  return { notified: true };
+}
+
 async function registerNotificationToken(env, user, body) {
   const token = cleanString(body.token, 4096, "Notification token");
   if (token.length < 80 || !/^[A-Za-z0-9:_-]+$/.test(token)) fail("Notification token सही नहीं है।", 400);
@@ -1650,7 +1667,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete", "/notification-register", "/notification-unregister"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete", "/notification-register", "/notification-unregister", "/notify-payment-verified"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1679,7 +1696,8 @@ export default {
         "/admin-refunds": () => getAdminRefunds(env, user),
         "/admin-refund-complete": () => completeAdminRefund(env, user, body),
         "/notification-register": () => registerNotificationToken(env, user, body),
-        "/notification-unregister": () => unregisterNotificationToken(env, user, body)
+        "/notification-unregister": () => unregisterNotificationToken(env, user, body),
+        "/notify-payment-verified": () => notifyPaymentVerified(env, user, body)
       };
       const result = await handlers[url.pathname]();
       return jsonResponse(Object.assign({ ok: true }, result), 200, headers);
