@@ -7,6 +7,7 @@
     sellerOrders: { path: "/seller-orders" },
     sellerOrderStatus: { path: "/seller-order-status" },
     adminOrderStatus: { path: "/admin-order-status" },
+    adminMarkCodPaid: { path: "/admin-mark-cod-paid" },
     sellerFinance: { path: "/seller-finance" },
     adminFinance: { path: "/admin-finance" },
     adminSetCommission: { path: "/admin-set-commission" },
