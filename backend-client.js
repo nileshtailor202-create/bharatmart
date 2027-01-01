@@ -4,6 +4,7 @@
     checkout: { path: "/checkout", callable: "createCheckoutOrder" },
     notificationRegister: { path: "/notification-register" },
     notificationUnregister: { path: "/notification-unregister" },
+    notifyPaymentVerified: { path: "/notify-payment-verified" },
     cancel: { path: "/cancel", callable: "cancelOrderAndRestoreStock" },
     createReview: { path: "/create-review" },
     sellerOrders: { path: "/seller-orders" },
