@@ -1465,6 +1465,7 @@ async function updateAdminOrderStatus(env, user, body) {
   await commitWrites(env, token, transaction, [
     updateWrite(ref, patch, ["status", "updatedAt"], snap.updateTime)
   ]);
+  await sendPushToUser(env, order.userId, "Order Status अपडेट", "आपके Order का नया Status: " + next, "./");
   return { orderId: orderId, status: next };
 }
 
