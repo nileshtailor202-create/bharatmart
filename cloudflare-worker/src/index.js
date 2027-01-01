@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.14";
+const API_VERSION = "1.1.15";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -1364,6 +1364,7 @@ async function getSellerOrders(env, user) {
       }));
     if (!items.length) return null;
     const paymentReady = canExposeFulfilmentDetails(order);
+    const shipment = (order.sellerShipments || {})[user.uid] || {};
     return {
       id: id,
       createdAt: clientDate(order.createdAt),
@@ -1570,18 +1571,20 @@ async function saveSellerIndiaPostTracking(env, user, body) {
   }
   const now = timestampNow();
   const sellerStatuses = Object.assign({}, order.sellerStatuses || {}, { [user.uid]: "भेज दिया" });
-  const patch = {
+  const sellerShipments = Object.assign({}, order.sellerShipments || {});
+  const shipment = {
     shippingProvider: "India Post",
     trackingId: trackingId,
     trackingUrl: "https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx",
-    shippedAt: now,
-    sellerStatuses: sellerStatuses
+    shippedAt: now
   };
+  sellerShipments[user.uid] = shipment;
+  const patch = { sellerShipments: sellerShipments, sellerStatuses: sellerStatuses };
   await commitWrites(env, token, transaction, [
-    updateWrite(ref, patch, ["shippingProvider", "trackingId", "trackingUrl", "shippedAt", "sellerStatuses"], snap.updateTime)
+    updateWrite(ref, patch, ["sellerShipments", "sellerStatuses"], snap.updateTime)
   ]);
   await sendPushToUser(env, order.userId, "आपका Order India Post से भेज दिया गया", "India Post Tracking Number: " + trackingId, "./");
-  return { orderId: orderId, shippingProvider: "India Post", trackingId: trackingId, trackingUrl: patch.trackingUrl, sellerStatus: "भेज दिया" };
+  return { orderId: orderId, shippingProvider: "India Post", trackingId: trackingId, trackingUrl: shipment.trackingUrl, sellerStatus: "भेज दिया" };
 }
 
 async function getDeliveryOrders(env, user) {
