@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.10";
+const API_VERSION = "1.1.11";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -105,7 +105,7 @@ async function googleAccessToken(env) {
   const header = base64UrlText(JSON.stringify({ alg: "RS256", typ: "JWT" }));
   const claims = base64UrlText(JSON.stringify({
     iss: account.client_email,
-    scope: "https://www.googleapis.com/auth/datastore",
+    scope: "https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging",
     aud: account.token_uri || TOKEN_ENDPOINT,
     iat: now,
     exp: now + 3600
@@ -385,6 +385,36 @@ function cleanString(value, max, field) {
   const out = value.trim();
   if (!out || out.length > max) fail(field + " सही भरें।", 400);
   return out;
+}
+
+async function notificationTokenId(uid, token) {
+  const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(uid + ":" + token)));
+  return Array.from(bytes).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function registerNotificationToken(env, user, body) {
+  const token = cleanString(body.token, 4096, "Notification token");
+  if (token.length < 80 || !/^[A-Za-z0-9:_-]+$/.test(token)) fail("Notification token सही नहीं है।", 400);
+  const platform = ["android-web", "web"].includes(body.platform) ? body.platform : "web";
+  const id = await notificationTokenId(user.uid, token);
+  const accessToken = await googleAccessToken(env);
+  const now = timestampNow();
+  await firestoreRequest(env, accessToken, ":commit", {
+    writes: [updateWrite(docName(env, "pushTokens", id), {
+      uid: user.uid, token: token, platform: platform, updatedAt: now, createdAt: now
+    }, ["uid", "token", "platform", "updatedAt", "createdAt"])]
+  });
+  return { registered: true };
+}
+
+async function unregisterNotificationToken(env, user, body) {
+  const token = cleanString(body.token, 4096, "Notification token");
+  const id = await notificationTokenId(user.uid, token);
+  const accessToken = await googleAccessToken(env);
+  await firestoreRequest(env, accessToken, ":commit", {
+    writes: [{ delete: docName(env, "pushTokens", id) }]
+  });
+  return { unregistered: true };
 }
 
 function adminUser(user) {
@@ -1567,7 +1597,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete", "/notification-register", "/notification-unregister"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1594,7 +1624,9 @@ export default {
         "/seller-confirm-return": () => confirmSellerReturn(env, user, body),
         "/seller-decide-return": () => decideSellerReturn(env, user, body),
         "/admin-refunds": () => getAdminRefunds(env, user),
-        "/admin-refund-complete": () => completeAdminRefund(env, user, body)
+        "/admin-refund-complete": () => completeAdminRefund(env, user, body),
+        "/notification-register": () => registerNotificationToken(env, user, body),
+        "/notification-unregister": () => unregisterNotificationToken(env, user, body)
       };
       const result = await handlers[url.pathname]();
       return jsonResponse(Object.assign({ ok: true }, result), 200, headers);
