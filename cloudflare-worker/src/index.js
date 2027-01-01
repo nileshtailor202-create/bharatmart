@@ -1376,6 +1376,10 @@ async function getSellerOrders(env, user) {
       pincode: paymentReady ? String(order.pincode || "") : "",
       paymentMethod: String(order.paymentMethod || "COD"),
       paymentStatus: String(order.paymentStatus || "Pending"),
+      shippingProvider: String(shipment.shippingProvider || ""),
+      trackingId: String(shipment.trackingId || ""),
+      trackingUrl: String(shipment.trackingUrl || ""),
+      shippedAt: clientDate(shipment.shippedAt),
       items: items
     };
   }).filter(Boolean);
