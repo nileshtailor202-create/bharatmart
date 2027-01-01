@@ -83,6 +83,7 @@ assert.equal(calculateReturnRefundCap({ subtotal: 100, couponDiscount: 100 }, { 
 assert.equal(calculateReturnRefundCap({ subtotal: 0 }, { price: 100, quantity: 1 }), 100,
   "a missing legacy subtotal safely falls back to the item value");
 assert.ok(workerSource.includes("sellerShipments[user.uid] = shipment"), "India Post tracking must be stored per seller after ownership validation");
+assert.match(workerSource, /next === "भेज दिया" && !\(\(order\.sellerShipments \|\| \{\}\)\)\[user\.uid\]/, "seller cannot mark an order shipped without a saved tracking number");
 assert.match(workerSource, /async function createCustomerReturnRequest[\s\S]*?async function getCustomerReturns/,
   "customer return requests should be written through the trusted Worker");
 assert.match(workerSource, /async function completeAdminRefund[\s\S]*?async function getSellerOrders/,
