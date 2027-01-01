@@ -1534,6 +1534,9 @@ async function updateSellerOrderStatus(env, user, body) {
   if (!sellerStatusTransitionAllowed(currentSellerStatus, next)) {
     fail("Seller Order status पीछे नहीं किया जा सकता। केवल आगे का status चुनें।", 409);
   }
+  if (next === "भेज दिया" && !((order.sellerShipments || {})[user.uid] || {}).trackingId) {
+    fail("पहले India Post Tracking Number सेव करें, उसके बाद ही Order को भेज दिया करें।", 409);
+  }
   if (currentSellerStatus === next) {
     return { orderId: orderId, sellerStatus: next, unchanged: true };
   }
