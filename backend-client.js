@@ -10,6 +10,7 @@
     createReview: { path: "/create-review" },
     sellerOrders: { path: "/seller-orders" },
     sellerOrderStatus: { path: "/seller-order-status" },
+    sellerIndiaPostTracking: { path: "/seller-india-post-tracking" },
     adminOrderStatus: { path: "/admin-order-status" },
     adminMarkCodPaid: { path: "/admin-mark-cod-paid" },
     sellerFinance: { path: "/seller-finance" },
