@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.11";
+const API_VERSION = "1.1.12";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -392,6 +392,44 @@ async function notificationTokenId(uid, token) {
   return Array.from(bytes).map(x => x.toString(16).padStart(2, "0")).join("");
 }
 
+async function sendPushToUser(env, uid, title, body, url) {
+  if (!uid) return;
+  try {
+    const token = await googleAccessToken(env);
+    const rows = await queryCollectionByField(env, token, "pushTokens", "uid", "EQUAL", uid);
+    if (!rows.length) return;
+    const endpoint = "https://fcm.googleapis.com/v1/projects/" + encodeURIComponent(env.FIREBASE_PROJECT_ID) + "/messages:send";
+    await Promise.all(rows.map(async row => {
+      const pushToken = String((row.fields || {}).token || "");
+      if (!pushToken) return;
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify({ message: {
+          token: pushToken,
+          notification: { title: String(title).slice(0, 80), body: String(body).slice(0, 180) },
+          data: { title: String(title).slice(0, 80), body: String(body).slice(0, 180), url: String(url || "./").slice(0, 300) },
+          webpush: { fcmOptions: { link: String(url || "./").slice(0, 300) } }
+        } })
+      });
+      if (!response.ok) {
+        const detail = await response.text().catch(() => "");
+        console.warn("FCM delivery failed", response.status, detail.slice(0, 300));
+        if (response.status === 404 || response.status === 400) {
+          await firestoreRequest(env, token, ":commit", { writes: [{ delete: docName(env, "pushTokens", row.id) }] }).catch(() => {});
+        }
+      }
+    }));
+  } catch (error) {
+    console.warn("Push notification could not be sent", String(error && error.message || error).slice(0, 300));
+  }
+}
+
+async function sendPushToUsers(env, uids, title, body, url) {
+  const unique = Array.from(new Set((uids || []).filter(uid => typeof uid === "string" && uid)));
+  await Promise.all(unique.map(uid => sendPushToUser(env, uid, title, body, url)));
+}
+
 async function registerNotificationToken(env, user, body) {
   const token = cleanString(body.token, 4096, "Notification token");
   if (token.length < 80 || !/^[A-Za-z0-9:_-]+$/.test(token)) fail("Notification token सही नहीं है।", 400);
@@ -632,6 +670,12 @@ async function createCheckoutOrder(request, env, user, body) {
   }
   writes.push(createWrite(orderRef, order));
   await commitWrites(env, accessToken, transaction, writes);
+  if (paymentMethod === "COD") {
+    await sendPushToUsers(env, sellers.concat(["75DjndtGTyTvmX2zwMoHxVoHyn42"]), "नया Order मिला", "BharatMart पर नया COD Order आया है।", "./");
+  } else {
+    await sendPushToUser(env, "75DjndtGTyTvmX2zwMoHxVoHyn42", "नई Payment Request", "एक नए Order की UPI/QR payment verification बाकी है।", "./");
+  }
+  await sendPushToUser(env, uid, "Order सफलतापूर्वक दर्ज", "आपका Order " + requestId.slice(0, 16) + " दर्ज हो गया है।", "./");
   return { orderId: requestId, total: total, subtotal: subtotal, couponDiscount: couponDiscount, reused: false };
 }
 
@@ -1090,6 +1134,8 @@ async function createCustomerReturnRequest(env, user, body) {
   };
   if (imageDataUrl) request.imageDataUrl = imageDataUrl;
   await commitWrites(env, token, transaction, [createWrite(returnRef, request)]);
+  await sendPushToUsers(env, [request.sellerId, "75DjndtGTyTvmX2zwMoHxVoHyn42"], "नई Return Request", "एक ग्राहक ने Return Request भेजी है।", "./");
+  await sendPushToUser(env, user.uid, "Return Request दर्ज", "आपकी Return Request सफलतापूर्वक भेज दी गई है।", "./");
   return { requestId: requestId, status: "requested", orderId: orderId, productId: productId };
 }
 
@@ -1170,6 +1216,7 @@ async function confirmSellerReturn(env, user, body) {
     ? { status: "return_received", sellerDecision: "received", sellerNote: note, returnReceivedAt: now, updatedAt: now }
     : { status: "seller_rejected", sellerDecision: "rejected_before_receipt", sellerNote: note || "Seller ने Return स्वीकार नहीं किया।", sellerDecidedAt: now, updatedAt: now };
   await commitWrites(env, token, transaction, [updateWrite(ref, patch, Object.keys(patch), snap.updateTime)]);
+  await sendPushToUser(env, r.userId, action === "received" ? "Return प्राप्त हुआ" : "Return Request अपडेट", action === "received" ? "Seller ने आपका Return प्राप्त होने की पुष्टि की है।" : "Seller ने Return Request पर निर्णय दिया है।", "./");
   return { requestId: requestId, status: patch.status };
 }
 
@@ -1194,6 +1241,8 @@ async function decideSellerReturn(env, user, body) {
     ? { status: "seller_approved", sellerDecision: "approved", sellerNote: note, sellerApprovedAt: now, updatedAt: now }
     : { status: "seller_rejected", sellerDecision: "rejected_after_inspection", sellerNote: note || "जाँच के बाद Seller ने Return अस्वीकार किया।", sellerDecidedAt: now, updatedAt: now };
   await commitWrites(env, token, transaction, [updateWrite(ref, patch, Object.keys(patch), snap.updateTime)]);
+  await sendPushToUser(env, r.userId, action === "approve" ? "Refund मंजूर" : "Return Request अपडेट", action === "approve" ? "Seller ने आपका Refund मंजूर किया है।" : "Seller ने Return Request पर निर्णय दिया है।", "./");
+  if (action === "approve") await sendPushToUser(env, "75DjndtGTyTvmX2zwMoHxVoHyn42", "Refund प्रक्रिया के लिए तैयार", "Seller ने Return मंजूर किया है। Admin Panel में Refund देखें।", "./");
   return { requestId: requestId, status: patch.status };
 }
 
@@ -1264,6 +1313,7 @@ async function completeAdminRefund(env, user, body) {
     updatedAt: now
   };
   await commitWrites(env, token, transaction, [updateWrite(ref, patch, Object.keys(patch), snap.updateTime)]);
+  await sendPushToUser(env, r.userId, "Refund पूरा हुआ", "आपका Refund ₹" + amount.toFixed(2) + " प्रोसेस कर दिया गया है।", "./");
   return { requestId: requestId, status: "refunded", refundAmount: amount, refundTransactionId: transactionRef };
 }
 
@@ -1453,6 +1503,7 @@ async function updateSellerOrderStatus(env, user, body) {
     sellerStatuses: sellerStatuses
   }, ["sellerStatuses"], snap.updateTime);
   await commitWrites(env, token, transaction, [write]);
+  await sendPushToUser(env, order.userId, "Order की तैयारी अपडेट", "Seller ने आपके Order की स्थिति अपडेट की है: " + next, "./");
   return { orderId: orderId, sellerStatus: next };
 }
 
@@ -1545,6 +1596,7 @@ async function updateDeliveryStatus(env, user, body) {
     }
   }
   await commitWrites(env, token, transaction, writes);
+  await sendPushToUser(env, order.userId, next === "डिलीवर" ? "Order डिलीवर हो गया" : "Delivery Status अपडेट", "आपके Order का नया Status: " + next, "./");
   return {
     orderId: orderId,
     status: next,
