@@ -1541,6 +1541,49 @@ async function updateSellerOrderStatus(env, user, body) {
   return { orderId: orderId, sellerStatus: next };
 }
 
+async function saveSellerIndiaPostTracking(env, user, body) {
+  const token = await approvedRoleToken(env, user, "sellers", "Seller");
+  const orderId = cleanString(body.orderId, 128, "Order ID");
+  const trackingId = cleanString(body.trackingId, 30, "India Post tracking number").toUpperCase();
+  if (!/^[A-Za-z0-9_-]+$/.test(orderId)) fail("Order ID सही नहीं है।", 400);
+  if (!/^[A-Z0-9]{8,20}$/.test(trackingId)) {
+    fail("India Post Consignment Number 8 से 20 अक्षरों/अंकों का सही भरें।", 400);
+  }
+  const transaction = await beginTransaction(env, token);
+  const ref = docName(env, "orders", orderId);
+  const snapshots = await batchGet(env, token, transaction, [ref]);
+  const snap = snapshots.get(ref);
+  if (!snap) fail("Order नहीं मिला।", 404);
+  const order = snap.fields || {};
+  const ownsItem = (Array.isArray(order.items) ? order.items : [])
+    .some(item => item && item.sellerId === user.uid);
+  if (!ownsItem || !(Array.isArray(order.sellerIds) && order.sellerIds.includes(user.uid))) {
+    fail("यह Order आपके Seller account का नहीं है।", 403);
+  }
+  if (["रद्द", "डिलीवर"].includes(order.status)) fail("बंद हो चुके Order की tracking नहीं बदली जा सकती।", 409);
+  if (!(order.paymentMethod === "COD" || order.paymentStatus === "Verified")) {
+    fail("Admin payment Verified होने के बाद ही dispatch कर सकते हैं।", 409);
+  }
+  const currentSellerStatus = (order.sellerStatuses || {})[user.uid] || "नया";
+  if (!["भेजने के लिए तैयार", "भेज दिया"].includes(currentSellerStatus)) {
+    fail("पहले Order को 'भेजने के लिए तैयार' करें।", 409);
+  }
+  const now = timestampNow();
+  const sellerStatuses = Object.assign({}, order.sellerStatuses || {}, { [user.uid]: "भेज दिया" });
+  const patch = {
+    shippingProvider: "India Post",
+    trackingId: trackingId,
+    trackingUrl: "https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx",
+    shippedAt: now,
+    sellerStatuses: sellerStatuses
+  };
+  await commitWrites(env, token, transaction, [
+    updateWrite(ref, patch, ["shippingProvider", "trackingId", "trackingUrl", "shippedAt", "sellerStatuses"], snap.updateTime)
+  ]);
+  await sendPushToUser(env, order.userId, "आपका Order India Post से भेज दिया गया", "India Post Tracking Number: " + trackingId, "./");
+  return { orderId: orderId, shippingProvider: "India Post", trackingId: trackingId, trackingUrl: patch.trackingUrl, sellerStatus: "भेज दिया" };
+}
+
 async function getDeliveryOrders(env, user) {
   const token = await approvedRoleToken(env, user, "deliveryAgents", "Delivery Partner");
   const docs = await queryOrdersByField(env, token, "deliveryAgentId", "EQUAL", user.uid);
@@ -1683,7 +1726,7 @@ export default {
         return jsonResponse({ ok: false, error: message }, status, headers);
       }
     }
-    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete", "/notification-register", "/notification-unregister", "/notify-payment-verified", "/notify-refund-completed"].includes(url.pathname)) {
+    if (request.method !== "POST" || !["/checkout", "/cancel", "/create-review", "/seller-orders", "/seller-order-status", "/seller-india-post-tracking", "/admin-order-status", "/admin-mark-cod-paid", "/seller-finance", "/admin-finance", "/admin-set-commission", "/admin-mark-settlement-paid", "/delivery-orders", "/delivery-status", "/create-return-request", "/customer-returns", "/seller-returns", "/seller-confirm-return", "/seller-decide-return", "/admin-refunds", "/admin-refund-complete", "/notification-register", "/notification-unregister", "/notify-payment-verified", "/notify-refund-completed"].includes(url.pathname)) {
       return jsonResponse({ ok: false, error: "Route not found." }, 404, headers);
     }
     try {
@@ -1696,6 +1739,7 @@ export default {
         "/create-review": () => createCustomerReview(env, user, body),
         "/seller-orders": () => getSellerOrders(env, user),
         "/seller-order-status": () => updateSellerOrderStatus(env, user, body),
+        "/seller-india-post-tracking": () => saveSellerIndiaPostTracking(env, user, body),
         "/admin-order-status": () => updateAdminOrderStatus(env, user, body),
         "/admin-mark-cod-paid": () => adminMarkCodPaid(env, user, body),
         "/seller-finance": () => getSellerFinance(env, user),
