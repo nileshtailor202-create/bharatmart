@@ -177,12 +177,23 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
  <div class="panel" style="margin-top:14px"><h3>Completed Refund History</h3><div id="adminRefundHistory"><div class="empty">अभी कोई Refund पूरा नहीं हुआ।</div></div></div>
 </section>
 </main></div>
-<nav class="bm-mobile-bottom-nav" id="bmMobileNav" aria-label="Admin account and navigation">
+<nav class="bm-mobile-bottom-nav" id="bmMobileNav" aria-label="Dashboard navigation">
  <button type="button" data-tab="overview" class="active"><span class="bm-nav-icon">⌂</span><small>Home</small></button>
- <button type="button" data-tab="orders"><span class="bm-nav-icon">▤</span><small>Orders</small></button>
+ <button type="button" data-tab="products"><span class="bm-nav-icon">▣</span><small>Products</small></button>
  <button type="button" data-tab="sellers"><span class="bm-nav-icon">♙</span><small>Sellers</small></button>
  <button type="button" data-tab="payments"><span class="bm-nav-icon">₹</span><small>Payments</small></button>
- <button type="button" data-more-toggle aria-expanded="false" aria-label="Account menu"><span class="bm-nav-icon">♙</span><small>Account</small></button>
+ <button type="button" data-tab="orders"><span class="bm-nav-icon">▤</span><small>Orders</small></button>
+ <button type="button" data-tab="analytics"><span class="bm-nav-icon">▥</span><small>Analytics</small></button>
+ <button type="button" data-tab="coupons"><span class="bm-nav-icon">🎟</span><small>Coupons</small></button>
+ <button type="button" data-tab="banners"><span class="bm-nav-icon">🖼</span><small>Banners</small></button>
+ <button type="button" data-tab="modules"><span class="bm-nav-icon">⚙</span><small>Modules</small></button>
+ <button type="button" data-tab="support"><span class="bm-nav-icon">🎧</span><small>Support</small></button>
+ <button type="button" data-tab="refunds"><span class="bm-nav-icon">↩</span><small>Refunds</small></button>
+ <button type="button" data-tab="dispatch"><span class="bm-nav-icon">🚚</span><small>Delivery</small></button>
+ <button type="button" data-tab="inventory"><span class="bm-nav-icon">📦</span><small>Inventory</small></button>
+ <button type="button" data-tab="reviews"><span class="bm-nav-icon">⭐</span><small>Reviews</small></button>
+ <button type="button" data-tab="customers"><span class="bm-nav-icon">👥</span><small>Customers</small></button>
+ <button type="button" data-mobile-logout><span class="bm-nav-icon">↪</span><small>Logout</small></button>
 </nav>
 </div>
 <div id="toast"></div>
@@ -199,8 +210,7 @@ function finishAuthBoot(){const b=$("authBoot");if(b&&!b.classList.contains("is-
 function statusPill(s){const v=String(s||"pending");const cls=v==="approved"||v==="डिलीवर"?"good":v==="rejected"||v==="रद्द"?"bad":"warn";return '<span class="pill '+cls+'">'+esc(v)+'</span>'}
 function activeTab(id){document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===id))}
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)activeTab(b.dataset.tab)});
-$("bmMobileNav").addEventListener("click",e=>{const more=e.target.closest("[data-more-toggle]");if(more){const open=document.querySelector(".sidebar").classList.toggle("bm-menu-open");more.setAttribute("aria-expanded",String(open));return}const b=e.target.closest("[data-tab]");if(b){activeTab(b.dataset.tab);document.querySelector(".sidebar").classList.remove("bm-menu-open");$("bmMobileNav").querySelector("[data-more-toggle]").setAttribute("aria-expanded","false")}});
-document.addEventListener("click",e=>{if(!e.target.closest(".sidebar")&&!e.target.closest("#bmMobileNav")){document.querySelector(".sidebar").classList.remove("bm-menu-open");$("bmMobileNav").querySelector("[data-more-toggle]").setAttribute("aria-expanded","false")}});
+$("bmMobileNav").addEventListener("click",e=>{const out=e.target.closest("[data-mobile-logout]");if(out){auth.signOut();return}const b=e.target.closest("[data-tab]");if(b)activeTab(b.dataset.tab)});
 
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("email").value.trim(),password=$("password").value;const msg=$("loginMsg"),btn=$("loginButton");if(!email||!password){msg.textContent="कृपया Email और Password दोनों भरें।";msg.style.color="#c33c48";return}if(!auth){msg.textContent="Firebase Login अभी लोड नहीं हुआ। Internet चालू करके पेज Refresh करें।";msg.style.color="#c33c48";return}btn.disabled=true;btn.textContent="Login हो रहा है…";msg.textContent="Firebase से सुरक्षित Login जाँचा जा रहा है…";msg.style.color="#526078";try{await auth.signInWithEmailAndPassword(email,password)}catch(err){const messages={"auth/invalid-email":"Email सही नहीं है।","auth/user-not-found":"इस Email से Admin अकाउंट नहीं मिला।","auth/wrong-password":"Password गलत है।","auth/invalid-credential":"Email या Password गलत है।","auth/too-many-requests":"कई बार गलत प्रयास हुए हैं। कुछ देर बाद कोशिश करें।","auth/network-request-failed":"Internet कनेक्शन जाँचें और फिर कोशिश करें।","auth/operation-not-allowed":"Firebase में Email/Password Login चालू नहीं है।"};msg.textContent=messages[err.code]||("Login Error: "+(err.message||err.code||"अज्ञात समस्या"));msg.style.color="#c33c48"}finally{btn.disabled=false;btn.textContent="Secure Login"}});
 $("logout").onclick=()=>auth.signOut();
