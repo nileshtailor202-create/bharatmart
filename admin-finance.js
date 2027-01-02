@@ -29,7 +29,7 @@
     root.innerHTML = data.sellers.map(seller =>
       '<tr><td><b>' + esc(seller.name || "Seller") + '</b><br><small>#' + esc(seller.id.slice(0, 12)) + '</small></td>' +
       '<td>' + esc(seller.status) + '</td><td><input type="number" min="0" max="50" step="0.01" data-bm-commission-rate="' + esc(seller.id) +
-      '" value="' + (seller.commissionRate == null ? "" : esc(seller.commissionRate)) + '" placeholder="उदा. 10" style="width:100px;padding:8px;border:1px solid #d9e1ed;border-radius:9px"></td>' +
+      '" value="' + (seller.commissionRate == null ? "2" : esc(seller.commissionRate)) + '" placeholder="उदा. 10" style="width:100px;padding:8px;border:1px solid #d9e1ed;border-radius:9px"></td>' +
       '<td><button type="button" class="btn secondary" data-bm-save-commission="' + esc(seller.id) + '" ' + (seller.status !== "approved" ? "disabled" : "") + '>Save Rate</button></td></tr>'
     ).join("") || '<tr><td colspan="4" class="empty">अभी Seller records नहीं मिले।</td></tr>';
   }
