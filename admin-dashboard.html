@@ -192,6 +192,9 @@ let auth,db,functionsApi=null,products=[],sellers=[],orders=[],supportTickets=[]
 const $=id=>document.getElementById(id), money=n=>"₹"+Number(n||0).toLocaleString("en-IN"), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(window._toastTimer);window._toastTimer=setTimeout(()=>t.style.display="none",2800)}
 function finishAuthBoot(){const b=$("authBoot");if(b&&!b.classList.contains("is-done")){b.classList.add("is-done");setTimeout(()=>b.remove(),360)}}
+/* Fail open if Firebase auth initialization stalls: expose the login form instead of an endless splash. */
+setTimeout(()=>{const boot=$("authBoot");if(boot&&!boot.classList.contains("is-done")){finishAuthBoot();const login=$("login"),app=$("app");if(login&&(!app||getComputedStyle(app).display==="none"))login.style.display="grid";const msg=$("loginMsg");if(msg&&!msg.textContent.trim())msg.textContent="Firebase से जवाब नहीं मिला। Internet जाँचकर पेज Refresh करें; अगर समस्या रहे तो स्क्रीनशॉट भेजें।";}},12000);
+window.addEventListener("error",e=>{if($("authBoot")&&!$("authBoot").classList.contains("is-done")){finishAuthBoot();const login=$("login"),msg=$("loginMsg");if(login)login.style.display="grid";if(msg)msg.textContent="Dashboard script error: "+(e.message||"लोडिंग में समस्या")+" — स्क्रीनशॉट भेजें।";}});
 function statusPill(s){const v=String(s||"pending");const cls=v==="approved"||v==="डिलीवर"?"good":v==="rejected"||v==="रद्द"?"bad":"warn";return '<span class="pill '+cls+'">'+esc(v)+'</span>'}
 function activeTab(id){document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===id))}
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)activeTab(b.dataset.tab)});
