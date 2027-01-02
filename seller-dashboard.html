@@ -93,7 +93,7 @@ $("nav").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.t
 $("bmSidebarToggle").addEventListener("click",()=>{const open=document.body.classList.toggle("bm-sidebar-open");$("bmSidebarToggle").setAttribute("aria-expanded",String(open));$("bmSidebarToggle").setAttribute("aria-label",open?"मेन्यू बंद करें":"मेन्यू खोलें")});
 $("bmDrawerBackdrop").addEventListener("click",()=>{document.body.classList.remove("bm-sidebar-open");$("bmSidebarToggle").setAttribute("aria-expanded","false");$("bmSidebarToggle").setAttribute("aria-label","मेन्यू खोलें")});
 $("nav").addEventListener("click",e=>{if(e.target.closest("[data-tab]")&&window.matchMedia("(max-width: 950px)").matches){document.body.classList.remove("bm-sidebar-open");$("bmSidebarToggle").setAttribute("aria-expanded","false");$("bmSidebarToggle").setAttribute("aria-label","मेन्यू खोलें")}});document.addEventListener("click",e=>{const b=e.target.closest("[data-goto]");if(b)tab(b.dataset.goto)});
-$("bmMobileNav").addEventListener("click",e=>{const out=e.target.closest("[data-mobile-logout]");if(out){auth.signOut();return}const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.tab)});
+$("bmMobileNav")?.addEventListener("click",e=>{const out=e.target.closest("[data-mobile-logout]");if(out){auth.signOut();return}const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.tab)});
 
 $("loginForm").onsubmit=async e=>{e.preventDefault();$("loginMsg").textContent="Login जाँच रहे हैं…";try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value)}catch(err){$("loginMsg").textContent=err.message}};
 $("logout").onclick=()=>auth.signOut();$("refresh").onclick=loadData;$("cancelEdit").onclick=resetForm;
