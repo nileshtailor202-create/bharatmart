@@ -14,6 +14,7 @@
     panel.innerHTML =
       '<div class="pagehead"><div><h2>Seller Commission & Settlements</h2><p>Delivery पूरी होने और payment receive होने के बाद seller-wise earning तथा manual payout दर्ज करें।</p></div><button type="button" class="btn secondary" id="bmAdminFinanceRefresh">Refresh</button></div>' +
       '<div class="notice">पहले Seller की commission rate सेट करें। Payout को Paid तभी करें जब बैंक/UPI से वास्तविक transfer पूरा हो चुका हो। यह स्क्रीन पैसा transfer नहीं करती; केवल reference दर्ज करती है।</div>' +
+      '<div class="stats" style="margin:14px 0"><div class="stat"><small>Total Commission</small><strong id="bmTotalCommission">—</strong></div><div class="stat"><small>Seller Payable Pending</small><strong id="bmPendingPayable">—</strong></div><div class="stat"><small>Seller Paid</small><strong id="bmSellerPaidTotal">—</strong></div><div class="stat"><small>Settlement Orders</small><strong id="bmSettlementCount">—</strong></div></div>' +
       '<h3 style="margin-top:18px">Commission Rates (0–50%)</h3><div class="table-wrap"><table><thead><tr><th>Seller</th><th>Status</th><th>Commission %</th><th>Action</th></tr></thead><tbody id="bmCommissionRows"><tr><td colspan="4">Finance data लोड हो रहा है…</td></tr></tbody></table></div>' +
       '<h3 style="margin-top:20px">Delivered Orders — Seller Payout Ledger</h3><div class="toolbar"><input id="bmSettlementSearch" type="search" placeholder="Order ID / Seller खोजें…"><select id="bmSettlementFilter"><option value="all">सभी</option><option value="pending">Pending</option><option value="rate_required">Rate required</option><option value="paid">Paid</option></select></div>' +
       '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Seller</th><th>Gross</th><th>Commission</th><th>Seller Net</th><th>Status / Payout</th></tr></thead><tbody id="bmSettlementRows"><tr><td colspan="6">Settlement data लोड हो रहा है…</td></tr></tbody></table></div>' +
@@ -61,6 +62,14 @@
     try {
       const result = await window.bmTrustedCall("adminFinance", {});
       data = result?.data || { sellers: [], settlements: [] };
+      const rows = data.settlements || [];
+      const commission = rows.reduce((sum, row) => sum + Number(row.commissionAmount || 0), 0);
+      const pending = rows.filter(row => row.status !== "paid").reduce((sum, row) => sum + Number(row.netAmount || 0), 0);
+      const paid = rows.filter(row => row.status === "paid").reduce((sum, row) => sum + Number(row.netAmount || 0), 0);
+      if ($("bmTotalCommission")) $("bmTotalCommission").textContent = money(commission);
+      if ($("bmPendingPayable")) $("bmPendingPayable").textContent = money(pending);
+      if ($("bmSellerPaidTotal")) $("bmSellerPaidTotal").textContent = money(paid);
+      if ($("bmSettlementCount")) $("bmSettlementCount").textContent = rows.length;
       renderSellers(); renderSettlements();
     } catch (error) {
       if (root) root.innerHTML = '<tr><td colspan="6" class="empty">Ledger नहीं खुला: ' + esc(error.message) + '</td></tr>';
