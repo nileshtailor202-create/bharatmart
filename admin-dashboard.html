@@ -288,8 +288,23 @@ function renderPayments(){
  $("payVerifiedCount").textContent=all.filter(o=>o.paymentStatus==="Verified").length;
  $("payRejectedCount").textContent=all.filter(o=>o.paymentStatus==="Rejected").length;
  $("payCodCount").textContent=all.filter(o=>(o.paymentMethod||"COD")==="COD").length;
- const rows=all.filter(o=>(f==="all"||(f==="COD - Due"?(o.paymentMethod==="COD"||o.paymentStatus==="COD - Due"):o.paymentStatus===f))&&(!q||[o.id,o.customerName,o.phone,o.utrId,o.paymentMethod,o.paymentStatus].join(" ").toLowerCase().includes(q)));
- $("paymentRows").innerHTML=rows.map(o=>'<tr><td><b>#'+esc(o.id.slice(0,9))+'</b></td><td>'+esc(o.customerName||"Customer")+'<br>'+esc(o.phone||"")+'</td><td>'+esc(o.paymentMethod||"COD")+(o.utrId?'<br><b>UTR: '+esc(o.utrId)+'</b>':'<br><small>Delivery पर भुगतान</small>')+'</td><td><b>'+money(o.total)+'</b></td><td>'+statusPill(o.paymentStatus||"Pending")+'</td><td>'+(o.paymentMethod==="COD"&&o.paymentStatus==="COD - Due"&&o.status==="डिलीवर"?'<button class="btn" data-cod-paid="'+esc(o.id)+'">COD भुगतान प्राप्त</button>':o.paymentMethod==="COD"?'<span class="pill warn">'+(o.paymentStatus==="COD - Paid"?"COD Paid":"Cash on Delivery · "+esc(o.paymentStatus||"Due"))+'</span>':o.paymentStatus==="Verification Pending"?'<div class="actions"><button class="btn" data-payment-approve="'+esc(o.id)+'">Verify & Approve</button><button class="btn danger" data-payment-reject="'+esc(o.id)+'">Reject</button></div>':o.paymentStatus==="Verified"?'<span class="pill good">Verified</span>':o.paymentStatus==="Rejected"?'<span class="pill bad">Rejected</span>':'<span class="muted">No action</span>')+'</td></tr>').join("")||'<tr><td colspan="6" class="empty">इस filter में कोई Payment नहीं है।</td></tr>';
+ const rows=all.filter(o=>(f==="all"||(f==="COD - Due"?(o.paymentMethod==="COD"||o.paymentStatus==="COD - Due"):o.paymentStatus===f))&&(!q||[o.id,o.customerName,o.phone,o.utrId,o.paymentMethod,o.paymentStatus,...(o.items||[]).map(x=>x.name),...(o.sellerIds||[])].join(" ").toLowerCase().includes(q)));
+ $("paymentRows").innerHTML=rows.map(o=>{
+  const items=(o.items||[]).map(item=>{
+   const product=products.find(p=>p.id===(item.productId||item.id));
+   const sid=item.sellerId||item.sellerUid||(o.sellerIds||[]).find(id=>id===product?.sellerId)||product?.sellerId||"";
+   const seller=sellers.find(s=>s.id===sid);
+   const image=item.imageUrl||item.image||item.photoUrl||product?.imageUrl||product?.image||"";
+   const upi=seller?.upiId||seller?.upi||seller?.upiAddress||seller?.paymentUpi||"";
+   const line=Number(item.price||item.sellingPrice||0)*Number(item.quantity||1);
+   const rate=Number(seller?.commissionRate??2),commission=Math.round(line*rate)/100;
+   return '<div style="display:flex;gap:9px;align-items:center;min-width:230px;margin:5px 0"><img src="'+esc(image)+'" alt="" onerror="this.style.display=\'none\'" style="width:48px;height:48px;object-fit:cover;border-radius:9px;background:#f1f4f8"><div><b>'+esc(item.name||product?.name||"Product")+'</b><br><small>'+esc(seller?.shopName||seller?.name||sid||"Seller not linked")+' · '+money(line)+'</small><br><small>Seller UPI: '+(upi?esc(upi):'Seller profile में UPI ID नहीं')+'</small><br><small>Commission '+esc(rate)+'%: '+money(commission)+' · Seller net: '+money(line-commission)+'</small></div></div>';
+  }).join("")||'<span class="muted">Product details उपलब्ध नहीं</span>';
+  const created=o.createdAt?.toDate?.();
+  const time=created?created.toLocaleString("en-IN"):"—";
+  const sellerIds=[...new Set((o.items||[]).map(x=>x.sellerId||x.sellerUid).filter(Boolean).concat(o.sellerIds||[]))];
+  return '<tr><td><b>#'+esc(o.id.slice(0,9))+'</b><br><small>'+esc(time)+'</small><br><small>Order: '+esc(o.status||"नया")+'</small></td><td>'+esc(o.customerName||"Customer")+'<br>'+esc(o.phone||"")+'<br><small>'+esc(o.address||"")+'</small></td><td>'+items+'</td><td>'+esc(o.paymentMethod||"COD")+'<br><b>UTR: '+esc(o.utrId||"—")+'</b><br><small>Payment time: '+esc(o.paymentSubmittedAt?.toDate?.().toLocaleString("en-IN")||o.paymentTime||"—")+'</small></td><td><b>'+money(o.total)+'</b><br>'+statusPill(o.paymentStatus||"Pending")+'</td><td>'+(o.paymentMethod==="COD"&&o.paymentStatus==="COD - Due"&&o.status==="डिलीवर"?'<button class="btn" data-cod-paid="'+esc(o.id)+'">COD भुगतान प्राप्त</button>':o.paymentMethod==="COD"?'<span class="pill warn">'+(o.paymentStatus==="COD - Paid"?"COD Paid":"Cash on Delivery · "+esc(o.paymentStatus||"Due"))+'</span>':o.paymentStatus==="Verification Pending"?'<div class="actions"><button class="btn" data-payment-approve="'+esc(o.id)+'">Verify & Approve</button><button class="btn danger" data-payment-reject="'+esc(o.id)+'">Reject</button></div>':o.paymentStatus==="Verified"?'<span class="pill good">Verified</span>':o.paymentStatus==="Rejected"?'<span class="pill bad">Rejected</span>':'<span class="muted">No action</span>')+'</td></tr>';
+ }).join("")||'<tr><td colspan="6" class="empty">इस filter में कोई Payment नहीं है।</td></tr>';
 }
 function renderAdminCoupons(){
  const q=($("couponSearch")?.value||"").toLowerCase(),f=$("couponFilter")?.value||"all";
@@ -357,7 +372,7 @@ $("exportAnalytics").onclick=()=>csv("bharatmart-products.csv",[["Product ID","N
 try{if(!window.firebase){throw new Error("Firebase SDK लोड नहीं हुआ")}firebase.initializeApp(firebaseConfig);auth=firebase.auth();db=firebase.firestore();functionsApi=typeof firebase.functions==="function"?firebase.app().functions("asia-south1"):null;auth.onAuthStateChanged(user=>{gate(user).catch(err=>{$("login").style.display="grid";$("app").style.display="none";$("loginMsg").textContent="Admin Dashboard Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"})},err=>{finishAuthBoot();$("loginMsg").textContent="Firebase Auth Error: "+(err.message||err);$("loginMsg").style.color="#c33c48"});$("loginMsg").textContent="Firebase तैयार है। Admin Email और Password डालकर Login करें।";$("loginMsg").style.color="#187044"}catch(err){console.error("BharatMart Admin initialization failed",err);finishAuthBoot();$("loginMsg").textContent="Admin Login शुरू नहीं हो पाया: "+err.message;$("loginMsg").style.color="#c33c48"}
 </script><script src="./admin-operations.js?v=1"></script>
 <script src="./admin-delivery.js?v=3"></script>
-<script src="./admin-finance.js?v=1"></script>
+<script src="./admin-finance.js?v=2"></script>
 <script src="./admin-refunds.js?v=2"></script>
 
 <script src="./bharatmart-dashboard-mobile.js?v=1"></script>
