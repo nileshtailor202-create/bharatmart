@@ -160,3 +160,17 @@ td,th{padding:13px 14px}
  .table-wrap tbody td{padding:6px!important}
 }
 @media(prefers-reduced-motion:reduce){.sidebar.bm-menu-open{animation:none!important}}
+
+
+/* Account-first premium mobile dashboard menu */
+@media(max-width:950px){
+ .bm-mobile-bottom-nav{grid-template-columns:repeat(5,minmax(0,1fr));padding-top:9px}
+ .bm-mobile-bottom-nav button{min-height:48px;gap:3px;border-radius:14px}
+ .bm-mobile-bottom-nav button:last-child .bm-nav-icon{background:linear-gradient(145deg,#eaf2ff,#dce9ff);color:#1769e8;box-shadow:inset 0 0 0 1px #cbdfff,0 3px 9px rgba(40,116,240,.10)}
+ .bm-mobile-bottom-nav button:last-child[aria-expanded="true"]{color:#1769e8}
+ .sidebar.bm-menu-open{border:1px solid #dce7f6!important;border-radius:24px!important;padding:14px!important;box-shadow:0 22px 65px rgba(8,34,73,.24)!important}
+ .bm-menu-hint{font-size:10px!important;letter-spacing:1.05px!important;font-weight:900!important;color:#1769e8!important;padding:7px 12px 12px!important}
+ .sidebar .nav button{min-height:50px!important;border:1px solid #edf1f7!important;background:linear-gradient(120deg,#fff,#fbfdff)!important;box-shadow:0 2px 7px rgba(18,50,95,.025)!important}
+ .sidebar .nav button.active{border-color:#dce8ff!important;background:linear-gradient(110deg,#eaf2ff,#f8faff)!important}
+ .sidebar .nav button small{color:#8290a4!important;font-weight:600!important}
+}
