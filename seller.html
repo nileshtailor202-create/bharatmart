@@ -29,7 +29,7 @@ h2{margin-top:0}
 <h2>Seller Login / Registration</h2>
 <input id="name" placeholder="आपका नाम (नए Seller के लिए)">
 <input id="email" type="email" placeholder="Email">
-<input id="password" type="password" placeholder="Password">
+<input id="password" type="password" placeholder="Password"><input id="upiId" type="text" required maxlength="120" placeholder="Seller UPI ID (जैसे name@okaxis)">
 <button onclick="registerSeller()">नया Seller अकाउंट बनाएँ</button>
 <button class="secondary" onclick="loginSeller()">Login करें</button>
 <p id="message"></p>
@@ -102,7 +102,8 @@ async function registerSeller() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
 
-  if (!name || !email || password.length < 6) {
+  const upiId = document.getElementById("upiId").value.trim();
+  if (!name || !email || password.length < 6 || !/^[A-Za-z0-9._-]{2,256}@[A-Za-z][A-Za-z0-9.-]{1,63}$/.test(upiId)) {
     showMessage("message", "नाम और Email भरें। Password कम से कम 6 अक्षर का हो।");
     return;
   }
@@ -113,6 +114,7 @@ async function registerSeller() {
       uid: result.user.uid,
       name: name,
       email: email,
+      upiId: upiId,
       status: "pending",
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
