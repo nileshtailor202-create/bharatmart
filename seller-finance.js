@@ -27,7 +27,7 @@
     $("bmSellerEligible").textContent = money(totals.eligible);
     $("bmSellerPending").textContent = money(totals.pending);
     $("bmSellerPaid").textContent = money(totals.paid);
-    $("bmSellerRate").textContent = result.commissionRate == null ? "Not set" : Number(result.commissionRate) + "%";
+    $("bmSellerRate").textContent = result.commissionRate == null ? "2%" : Number(result.commissionRate) + "%";
     const note = $("bmSellerFinanceNote");
     if (note) note.textContent = totals.rateRequired
       ? totals.rateRequired + " delivered order(s) के लिए Admin को commission rate सेट करनी है।"
