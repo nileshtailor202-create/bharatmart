@@ -32,8 +32,10 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
 <div id="authBoot" class="bm-auth-boot" role="status" aria-label="Login स्थिति जाँची जा रही है"><div><img src="./assets/bharatmart-logo.svg?v=3" alt="BharatMart"><span></span></div></div>
 <div id="login" class="login-wrap"><form id="loginForm" class="login-card" novalidate><h1>Bharat<span>Mart</span></h1><h2>Admin Login</h2><p class="muted">सिर्फ अधिकृत Admin अकाउंट से प्रवेश करें।</p><div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" required></div><div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div><button id="loginButton" type="submit" class="btn" style="width:100%">Secure Login</button><p id="loginMsg" role="status" aria-live="polite" style="min-height:22px;margin:12px 0;line-height:1.5;color:#526078;font-size:14px">Login system लोड हो रहा है…</p><a href="./" class="muted">← BharatMart पर वापस जाएँ</a></form></div>
 <div id="app">
-<header class="topbar"><div class="brand">BHARAT<span>MART</span> <small style="font-size:10px;font-weight:500;opacity:.8">ADMIN CONSOLE</small></div><div class="top-actions"><span id="adminEmail" style="font-size:12px"></span></div></header>
+<header class="topbar">
+<button type="button" class="bm-sidebar-toggle" id="bmSidebarToggle" aria-label="मेन्यू खोलें" aria-expanded="false">☰</button><div class="brand">BHARAT<span>MART</span> <small style="font-size:10px;font-weight:500;opacity:.8">ADMIN CONSOLE</small></div><div class="top-actions"><span id="adminEmail" style="font-size:12px"></span></div></header>
 <div class="shell">
+<div class="bm-drawer-backdrop" id="bmDrawerBackdrop" aria-hidden="true"></div>
 <aside class="sidebar"><div class="bm-menu-hint">ACCOUNT · सभी Admin विकल्प</div><nav class="nav" id="nav">
 <button class="active" data-tab="overview">▦ Overview<small>Business summary</small></button>
 <button data-tab="products">▣ Products<small>Catalog & approvals</small></button>
@@ -177,24 +179,7 @@ main{min-width:0;padding:24px}.pagehead{display:flex;justify-content:space-betwe
  <div class="panel" style="margin-top:14px"><h3>Completed Refund History</h3><div id="adminRefundHistory"><div class="empty">अभी कोई Refund पूरा नहीं हुआ।</div></div></div>
 </section>
 </main></div>
-<nav class="bm-mobile-bottom-nav" id="bmMobileNav" aria-label="Dashboard navigation">
- <button type="button" data-tab="overview" class="active"><span class="bm-nav-icon">⌂</span><small>Home</small></button>
- <button type="button" data-tab="products"><span class="bm-nav-icon">▣</span><small>Products</small></button>
- <button type="button" data-tab="sellers"><span class="bm-nav-icon">♙</span><small>Sellers</small></button>
- <button type="button" data-tab="payments"><span class="bm-nav-icon">₹</span><small>Payments</small></button>
- <button type="button" data-tab="orders"><span class="bm-nav-icon">▤</span><small>Orders</small></button>
- <button type="button" data-tab="analytics"><span class="bm-nav-icon">▥</span><small>Analytics</small></button>
- <button type="button" data-tab="coupons"><span class="bm-nav-icon">🎟</span><small>Coupons</small></button>
- <button type="button" data-tab="banners"><span class="bm-nav-icon">🖼</span><small>Banners</small></button>
- <button type="button" data-tab="modules"><span class="bm-nav-icon">⚙</span><small>Modules</small></button>
- <button type="button" data-tab="support"><span class="bm-nav-icon">🎧</span><small>Support</small></button>
- <button type="button" data-tab="refunds"><span class="bm-nav-icon">↩</span><small>Refunds</small></button>
- <button type="button" data-tab="dispatch"><span class="bm-nav-icon">🚚</span><small>Delivery</small></button>
- <button type="button" data-tab="inventory"><span class="bm-nav-icon">📦</span><small>Inventory</small></button>
- <button type="button" data-tab="reviews"><span class="bm-nav-icon">⭐</span><small>Reviews</small></button>
- <button type="button" data-tab="customers"><span class="bm-nav-icon">👥</span><small>Customers</small></button>
- <button type="button" data-mobile-logout><span class="bm-nav-icon">↪</span><small>Logout</small></button>
-</nav>
+
 </div>
 <div id="toast"></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script><script src="./backend-config.js?v=1"></script><script src="./backend-client.js?v=4"></script>
@@ -210,6 +195,9 @@ function finishAuthBoot(){const b=$("authBoot");if(b&&!b.classList.contains("is-
 function statusPill(s){const v=String(s||"pending");const cls=v==="approved"||v==="डिलीवर"?"good":v==="rejected"||v==="रद्द"?"bad":"warn";return '<span class="pill '+cls+'">'+esc(v)+'</span>'}
 function activeTab(id){document.querySelectorAll(".section").forEach(x=>x.classList.toggle("active",x.id===id));document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x.dataset.tab===id))}
 $("nav").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(b)activeTab(b.dataset.tab)});
+$("bmSidebarToggle").addEventListener("click",()=>{const open=document.body.classList.toggle("bm-sidebar-open");$("bmSidebarToggle").setAttribute("aria-expanded",String(open));$("bmSidebarToggle").setAttribute("aria-label",open?"मेन्यू बंद करें":"मेन्यू खोलें")});
+$("bmDrawerBackdrop").addEventListener("click",()=>{document.body.classList.remove("bm-sidebar-open");$("bmSidebarToggle").setAttribute("aria-expanded","false");$("bmSidebarToggle").setAttribute("aria-label","मेन्यू खोलें")});
+$("nav").addEventListener("click",e=>{if(e.target.closest("[data-tab]")&&window.matchMedia("(max-width: 950px)").matches){document.body.classList.remove("bm-sidebar-open");$("bmSidebarToggle").setAttribute("aria-expanded","false");$("bmSidebarToggle").setAttribute("aria-label","मेन्यू खोलें")}});
 $("bmMobileNav").addEventListener("click",e=>{const out=e.target.closest("[data-mobile-logout]");if(out){auth.signOut();return}const b=e.target.closest("[data-tab]");if(b)activeTab(b.dataset.tab)});
 
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();const email=$("email").value.trim(),password=$("password").value;const msg=$("loginMsg"),btn=$("loginButton");if(!email||!password){msg.textContent="कृपया Email और Password दोनों भरें।";msg.style.color="#c33c48";return}if(!auth){msg.textContent="Firebase Login अभी लोड नहीं हुआ। Internet चालू करके पेज Refresh करें।";msg.style.color="#c33c48";return}btn.disabled=true;btn.textContent="Login हो रहा है…";msg.textContent="Firebase से सुरक्षित Login जाँचा जा रहा है…";msg.style.color="#526078";try{await auth.signInWithEmailAndPassword(email,password)}catch(err){const messages={"auth/invalid-email":"Email सही नहीं है।","auth/user-not-found":"इस Email से Admin अकाउंट नहीं मिला।","auth/wrong-password":"Password गलत है।","auth/invalid-credential":"Email या Password गलत है।","auth/too-many-requests":"कई बार गलत प्रयास हुए हैं। कुछ देर बाद कोशिश करें।","auth/network-request-failed":"Internet कनेक्शन जाँचें और फिर कोशिश करें।","auth/operation-not-allowed":"Firebase में Email/Password Login चालू नहीं है।"};msg.textContent=messages[err.code]||("Login Error: "+(err.message||err.code||"अज्ञात समस्या"));msg.style.color="#c33c48"}finally{btn.disabled=false;btn.textContent="Secure Login"}});
