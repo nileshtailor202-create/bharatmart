@@ -1,4 +1,4 @@
-const API_VERSION = "1.1.15";
+const API_VERSION = "1.1.16";
 const TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token";
 let cachedAccessToken = "";
 let cachedAccessTokenExpiry = 0;
@@ -597,7 +597,7 @@ async function createCheckoutOrder(request, env, user, body) {
     if (!seller || seller.fields.status !== "approved") {
       fail("इस product का Seller अभी approved नहीं है।", 409);
     }
-    sellerCommissionRates[id] = validCommissionRate(seller.fields.commissionRate);
+    sellerCommissionRates[id] = validCommissionRate(seller.fields.commissionRate) ?? 2;
   }
 
   let couponSnap = null;
@@ -912,7 +912,7 @@ function settlementRate(order, sellerId, seller, payout) {
     const snapshotRate = validCommissionRate(orderRates[sellerId]);
     if (snapshotRate !== null) return snapshotRate;
   }
-  return validCommissionRate(seller && seller.commissionRate);
+  return validCommissionRate(seller && seller.commissionRate) ?? 2;
 }
 
 function settlementView(orderId, order, sellerId, seller, payout) {
@@ -955,7 +955,7 @@ async function getSellerFinance(env, user) {
     return settlementView(id, order, user.uid, seller, payoutDocs.get(ref)?.fields || null);
   }).sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
   return {
-    commissionRate: validCommissionRate(seller.commissionRate),
+    commissionRate: validCommissionRate(seller.commissionRate) ?? 2,
     settlements: rows,
     totals: {
       eligible: rows.reduce((sum, row) => sum + (row.netAmount === null ? 0 : row.netAmount), 0),
@@ -995,7 +995,7 @@ async function getAdminFinance(env, user) {
       id: row.id,
       name: String((row.fields && (row.fields.shopName || row.fields.name)) || "Seller"),
       status: String((row.fields && row.fields.status) || "pending"),
-      commissionRate: validCommissionRate(row.fields && row.fields.commissionRate)
+      commissionRate: validCommissionRate(row.fields && row.fields.commissionRate) ?? 2
     })).sort((a, b) => a.name.localeCompare(b.name)),
     settlements: settlements
   };
